@@ -3,8 +3,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
 import { getAuth } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import { getFirestore } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
-export const firebaseConfig = {
-  apiKey: "REMPLACE_PAR_TA_CLE_API",
+const firebaseConfig = {
+  apiKey: "TA_CLE_API_FIREBASE",
   authDomain: "dma-danse-moderne-academy.firebaseapp.com",
   projectId: "dma-danse-moderne-academy",
   storageBucket: "dma-danse-moderne-academy.firebasestorage.app",
@@ -16,3 +16,5 @@ const app = initializeApp(firebaseConfig);
 
 export const auth = getAuth(app);
 export const db = getFirestore(app);
+
+export { firebaseConfig };
