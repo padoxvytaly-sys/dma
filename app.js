@@ -5,19 +5,18 @@ import {
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 import {
   doc,
   getDoc
-} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
-// Navigation principale
+// Navigation
 const pages = document.querySelectorAll(".page");
 
 function afficherPage(id) {
   pages.forEach(page => page.classList.remove("active"));
-
   const page = document.getElementById(id);
   if (page) page.classList.add("active");
 }
@@ -25,13 +24,13 @@ function afficherPage(id) {
 document.querySelectorAll("[data-page]").forEach(bouton => {
   bouton.addEventListener("click", () => {
     const id = bouton.dataset.page;
+    const section = document.getElementById(id);
 
-    if (document.getElementById(id)?.classList.contains("memberPage")) {
-      document.querySelectorAll(".memberPage").forEach(section => {
-        section.style.display = "none";
+    if (section?.classList.contains("memberPage")) {
+      document.querySelectorAll(".memberPage").forEach(element => {
+        element.style.display = "none";
       });
-
-      document.getElementById(id).style.display = "block";
+      section.style.display = "block";
     } else {
       afficherPage(id);
     }
@@ -49,7 +48,7 @@ document.getElementById("closeLogin").addEventListener("click", () => {
   loginDialog.close();
 });
 
-// Transformer l'identifiant en adresse technique Firebase
+// Identifiant vers email Firebase
 function identifiantVersEmail(identifiant) {
   return identifiant.trim().toLowerCase() + "@dma-login.invalid";
 }
@@ -75,7 +74,7 @@ document.getElementById("loginForm").addEventListener("submit", async evenement 
     document.getElementById("loginForm").reset();
 
   } catch (error) {
-    console.error(error);
+    console.error("Erreur de connexion :", error);
     erreur.textContent = "Identifiant ou mot de passe incorrect.";
   }
 });
@@ -85,11 +84,18 @@ document.getElementById("logoutButton").addEventListener("click", async () => {
   await signOut(auth);
 });
 
-// Vérification du compte connecté
+// Vérification du profil
 onAuthStateChanged(auth, async utilisateur => {
+  const loginButton = document.getElementById("loginButton");
+  const logoutButton = document.getElementById("logoutButton");
+  const ongletGestion = document.querySelector('[data-page="gestion"]');
+  const gestion = document.getElementById("gestion");
+  const gestionComptes = document.getElementById("accountManagement");
+
   if (!utilisateur) {
-    document.getElementById("loginButton").style.display = "inline-block";
-    document.getElementById("logoutButton").style.display = "none";
+    loginButton.style.display = "inline-block";
+    logoutButton.style.display = "none";
+    ongletGestion.style.display = "none";
     afficherPage("accueil");
     return;
   }
@@ -106,48 +112,63 @@ onAuthStateChanged(auth, async utilisateur => {
 
     const profil = profilSnap.data();
 
-    if (profil.active === false) {
+    if (profil.active !== true) {
       alert("Ce compte est désactivé.");
       await signOut(auth);
       return;
     }
 
-    document.getElementById("loginButton").style.display = "none";
-    document.getElementById("logoutButton").style.display = "inline-block";
+    // Récupération des rôles multiples
+    const roles = Array.isArray(profil.roles) ? profil.roles : [];
+
+    if (roles.length === 0) {
+      alert("Aucun rôle n'est associé à ce compte.");
+      await signOut(auth);
+      return;
+    }
+
+    const estAdmin = roles.includes("admin");
+    const estCoach = roles.includes("coach");
+    const estDanseur = roles.includes("danseur");
+
+    loginButton.style.display = "none";
+    logoutButton.style.display = "inline-block";
 
     document.getElementById("userInfo").textContent =
       "Connecté : " + (profil.username || "Membre") +
-      " — Rôle : " + (profil.role || "non défini");
+      " — Rôles : " + roles.join(", ");
 
     afficherPage("espaceMembre");
 
-    // Afficher les fonctions selon le rôle
-    const role = profil.role;
+    // Gestion visible pour les admins et les coachs
+    ongletGestion.style.display =
+      (estAdmin || estCoach) ? "inline-block" : "none";
 
-    const ongletGestion = document.querySelector('[data-page="gestion"]');
-    const gestion = document.getElementById("gestion");
-
-    if (role === "admin" || role === "coach") {
-      ongletGestion.style.display = "inline-block";
-    } else {
-      ongletGestion.style.display = "none";
+    if (!estAdmin && !estCoach) {
       gestion.style.display = "none";
     }
 
-    // Seuls les administrateurs voient la gestion des comptes
-    const gestionComptes = document.getElementById("accountManagement");
-
-    if (role === "admin") {
+    // Informations selon les autorisations
+    if (estAdmin) {
       gestionComptes.textContent =
-        "La gestion des comptes administrateurs sera activée dans une prochaine étape.";
-    } else if (role === "coach") {
+        "Espace administrateur : gestion des comptes, des actualités, des horaires et des spectacles.";
+    } else if (estCoach) {
       gestionComptes.textContent =
-        "Les coachs pourront créer uniquement des comptes danseurs.";
+        "Espace coach : création de comptes danseurs et gestion des activités autorisées.";
+    } else if (estDanseur) {
+      gestionComptes.textContent =
+        "Espace danseur : consulte tes informations et les programmes DMA.";
     }
 
+    document.querySelectorAll(".memberPage").forEach(element => {
+      element.style.display = "none";
+    });
+
+    document.getElementById("tableauBord").style.display = "block";
+
   } catch (error) {
-    console.error(error);
-    alert("Impossible de charger ton profil DMA.");
+    console.error("Erreur de chargement du profil :", error);
+    alert("Impossible de charger ton profil DMA. Vérifie les règles Firestore et la console du navigateur.");
     await signOut(auth);
   }
 });
