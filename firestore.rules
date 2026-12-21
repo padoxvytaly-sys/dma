@@ -1,0 +1,75 @@
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function estConnecte() {
+      return request.auth != null;
+    }
+
+    function monProfil() {
+      return get(
+        /databases/$(database)/documents/users/$(request.auth.uid)
+      ).data;
+    }
+
+    function estActif() {
+      return estConnecte() && monProfil().active == true;
+    }
+
+    function estAdmin() {
+      return estActif() && monProfil().role == "admin";
+    }
+
+    function estCoach() {
+      return estActif() && monProfil().role == "coach";
+    }
+
+    function estMembre() {
+      return estActif() &&
+        monProfil().role in ["admin", "coach", "danseur"];
+    }
+
+    match /users/{userId} {
+      allow read: if estAdmin() || (estActif() && request.auth.uid == userId);
+      allow create, delete: if estAdmin();
+      allow update: if estAdmin() ||
+        (estActif() &&
+         request.auth.uid == userId &&
+         request.resource.data.role == resource.data.role &&
+         request.resource.data.active == resource.data.active);
+    }
+
+    match /news/{documentId} {
+      allow read: if true;
+      allow write: if estAdmin();
+    }
+
+    match /schedules/{documentId} {
+      allow read: if true;
+      allow write: if estAdmin();
+    }
+
+    match /messages/{messageId} {
+      allow read: if estMembre();
+      allow create: if estMembre()
+        && request.resource.data.senderId == request.auth.uid;
+      allow update, delete: if estAdmin();
+    }
+
+    match /conversations/{conversationId} {
+      allow read, write: if estAdmin() || estMembre();
+    }
+
+    match /files/{fileId} {
+      allow read: if estMembre();
+      allow write: if estAdmin() || estCoach();
+    }
+
+    match /shows/{showId} {
+      allow read: if estMembre();
+      allow write: if estAdmin() || estCoach();
+    }
+  }
+}

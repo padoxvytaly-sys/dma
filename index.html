@@ -1,0 +1,100 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111827">
+  <title>DMA - Danse Moderne Academy</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <header class="header">
+    <h1>DMA</h1>
+    <p>Danse Moderne Academy</p>
+    <button id="loginButton">Connexion</button>
+  </header>
+
+  <nav class="navigation">
+    <button data-page="accueil">Accueil</button>
+    <button data-page="actualites">Actualités</button>
+    <button data-page="horaires">Horaires</button>
+  </nav>
+
+  <main>
+    <section id="accueil" class="page active">
+      <h2>Bienvenue à la DMA</h2>
+      <p>Retrouvez ici toutes les informations de votre école de danse.</p>
+    </section>
+
+    <section id="actualites" class="page">
+      <h2>Actualités</h2>
+      <div id="newsList">Aucune actualité pour le moment.</div>
+    </section>
+
+    <section id="horaires" class="page">
+      <h2>Horaires des groupes</h2>
+      <div id="scheduleList">Les horaires seront bientôt disponibles.</div>
+    </section>
+
+    <section id="espaceMembre" class="page">
+      <h2>Espace membre</h2>
+      <p id="userInfo"></p>
+
+      <nav class="memberNavigation">
+        <button data-page="tableauBord">Tableau de bord</button>
+        <button data-page="messages">Messagerie</button>
+        <button data-page="fichiers">Cloud DMA</button>
+        <button data-page="spectacles">Spectacles</button>
+        <button data-page="gestion">Gestion</button>
+      </nav>
+
+      <section id="tableauBord" class="memberPage">
+        <h3>Tableau de bord</h3>
+        <p>Bienvenue dans ton espace DMA.</p>
+      </section>
+
+      <section id="messages" class="memberPage">
+        <h3>Messagerie</h3>
+        <div id="messageList"></div>
+      </section>
+
+      <section id="fichiers" class="memberPage">
+        <h3>Cloud DMA</h3>
+        <div id="fileList"></div>
+      </section>
+
+      <section id="spectacles" class="memberPage">
+        <h3>Programmes des spectacles</h3>
+        <div id="showList"></div>
+      </section>
+
+      <section id="gestion" class="memberPage">
+        <h3>Gestion des comptes</h3>
+        <div id="accountManagement"></div>
+      </section>
+
+      <button id="logoutButton">Déconnexion</button>
+    </section>
+  </main>
+
+  <dialog id="loginDialog">
+    <form id="loginForm">
+      <h2>Connexion DMA</h2>
+      <label for="username">Identifiant</label>
+      <input id="username" type="text" required>
+
+      <label for="password">Mot de passe</label>
+      <input id="password" type="password" required>
+
+      <button type="submit">Se connecter</button>
+      <button type="button" id="closeLogin">Annuler</button>
+
+      <p id="loginError"></p>
+    </form>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

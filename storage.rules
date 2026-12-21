@@ -1,0 +1,44 @@
+
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function estConnecte() {
+      return request.auth != null;
+    }
+
+    function monProfil() {
+      return firestore.get(
+        /databases/(default)/documents/users/$(request.auth.uid)
+      ).data;
+    }
+
+    function estActif() {
+      return estConnecte() && monProfil().active == true;
+    }
+
+    function estAdmin() {
+      return estActif() && monProfil().role == "admin";
+    }
+
+    function estCoach() {
+      return estActif() && monProfil().role == "coach";
+    }
+
+    function estMembre() {
+      return estActif() &&
+        monProfil().role in ["admin", "coach", "danseur"];
+    }
+
+    match /public/{allPaths=**} {
+      allow read: if true;
+      allow write: if estAdmin();
+    }
+
+    match /membres/{allPaths=**} {
+      allow read: if estMembre();
+      allow write: if estAdmin() || estCoach();
+    }
+  }
+}
