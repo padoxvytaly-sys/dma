@@ -12,56 +12,104 @@ import {
   getDoc
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
-// Navigation
-const pages = document.querySelectorAll(".page");
+const $ = (id) => document.getElementById(id);
 
-function afficherPage(id) {
-  pages.forEach(page => page.classList.remove("active"));
-  const page = document.getElementById(id);
-  if (page) page.classList.add("active");
+const loginDialog = $("loginDialog");
+const loginForm = $("loginForm");
+const loginButton = $("loginButton");
+const logoutButton = $("logoutButton");
+const loginError = $("loginError");
+
+let profilConnecte = null;
+
+// Convertit l'identifiant DMA en adresse technique Firebase.
+function identifiantVersEmail(identifiant) {
+  return identifiant.trim().toLowerCase() + "@dma-login.invalid";
 }
 
+// Masque toutes les pages.
+function masquerToutesLesPages() {
+  document.querySelectorAll(".page").forEach(page => {
+    page.classList.remove("active");
+  });
+
+  document.querySelectorAll(".memberPage").forEach(page => {
+    page.style.display = "none";
+  });
+}
+
+// Affiche une page publique ou l'espace membre.
+function afficherPage(id) {
+  masquerToutesLesPages();
+
+  const page = $(id);
+  if (page) {
+    page.classList.add("active");
+  }
+}
+
+// Affiche une page réservée aux membres.
+function afficherPageMembre(id) {
+  if (!profilConnecte) return;
+
+  const page = $(id);
+  if (!page || !page.classList.contains("memberPage")) return;
+
+  masquerToutesLesPages();
+  page.style.display = "block";
+}
+
+// Navigation générale.
 document.querySelectorAll("[data-page]").forEach(bouton => {
   bouton.addEventListener("click", () => {
     const id = bouton.dataset.page;
-    const section = document.getElementById(id);
+    const destination = $(id);
 
-    if (section?.classList.contains("memberPage")) {
-      document.querySelectorAll(".memberPage").forEach(element => {
-        element.style.display = "none";
-      });
-      section.style.display = "block";
+    if (!destination) return;
+
+    if (destination.classList.contains("memberPage")) {
+      afficherPageMembre(id);
     } else {
       afficherPage(id);
     }
   });
 });
 
-// Fenêtre de connexion
-const loginDialog = document.getElementById("loginDialog");
-
-document.getElementById("loginButton").addEventListener("click", () => {
+// Ouvrir la fenêtre de connexion.
+loginButton?.addEventListener("click", () => {
+  loginError.textContent = "";
   loginDialog.showModal();
 });
 
-document.getElementById("closeLogin").addEventListener("click", () => {
+// Fermer la fenêtre.
+$("closeLogin")?.addEventListener("click", () => {
   loginDialog.close();
 });
 
-// Identifiant vers email Firebase
-function identifiantVersEmail(identifiant) {
-  return identifiant.trim().toLowerCase() + "@dma-login.invalid";
-}
+// Fermer en cliquant à l'extérieur de la fenêtre.
+loginDialog?.addEventListener("click", evenement => {
+  if (evenement.target === loginDialog) {
+    loginDialog.close();
+  }
+});
 
-// Connexion
-document.getElementById("loginForm").addEventListener("submit", async evenement => {
+// Connexion.
+loginForm?.addEventListener("submit", async evenement => {
   evenement.preventDefault();
 
-  const identifiant = document.getElementById("username").value;
-  const motDePasse = document.getElementById("password").value;
-  const erreur = document.getElementById("loginError");
+  const identifiant = $("username").value.trim();
+  const motDePasse = $("password").value;
 
-  erreur.textContent = "";
+  loginError.textContent = "";
+
+  if (!identifiant || !motDePasse) {
+    loginError.textContent = "Remplis les deux champs.";
+    return;
+  }
+
+  const bouton = loginForm.querySelector('button[type="submit"]');
+  bouton.disabled = true;
+  bouton.textContent = "Connexion...";
 
   try {
     await signInWithEmailAndPassword(
@@ -71,54 +119,63 @@ document.getElementById("loginForm").addEventListener("submit", async evenement 
     );
 
     loginDialog.close();
-    document.getElementById("loginForm").reset();
+    loginForm.reset();
 
-  } catch (error) {
-    console.error("Erreur de connexion :", error);
-    erreur.textContent = "Identifiant ou mot de passe incorrect.";
+  } catch (erreur) {
+    console.error("Erreur de connexion :", erreur);
+    loginError.textContent = "Identifiant ou mot de passe incorrect.";
+  } finally {
+    bouton.disabled = false;
+    bouton.textContent = "Se connecter";
   }
 });
 
-// Déconnexion
-document.getElementById("logoutButton").addEventListener("click", async () => {
-  await signOut(auth);
+// Déconnexion.
+logoutButton?.addEventListener("click", async () => {
+  try {
+    await signOut(auth);
+  } catch (erreur) {
+    console.error("Erreur de déconnexion :", erreur);
+    alert("La déconnexion n'a pas fonctionné.");
+  }
 });
 
-// Vérification du profil
+// Chargement du profil après connexion.
 onAuthStateChanged(auth, async utilisateur => {
-  const loginButton = document.getElementById("loginButton");
-  const logoutButton = document.getElementById("logoutButton");
-  const ongletGestion = document.querySelector('[data-page="gestion"]');
-  const gestion = document.getElementById("gestion");
-  const gestionComptes = document.getElementById("accountManagement");
+  profilConnecte = null;
 
   if (!utilisateur) {
     loginButton.style.display = "inline-block";
     logoutButton.style.display = "none";
-    ongletGestion.style.display = "none";
+
+    const ongletGestion = document.querySelector('[data-page="gestion"]');
+    const carteGestion = $("gestionCard");
+
+    if (ongletGestion) ongletGestion.style.display = "none";
+    if (carteGestion) carteGestion.style.display = "none";
+
     afficherPage("accueil");
     return;
   }
 
   try {
-    const profilRef = doc(db, "users", utilisateur.uid);
-    const profilSnap = await getDoc(profilRef);
+    const profilReference = doc(db, "users", utilisateur.uid);
+    const profilDocument = await getDoc(profilReference);
 
-    if (!profilSnap.exists()) {
+    if (!profilDocument.exists()) {
       alert("Profil DMA introuvable. Contacte un administrateur.");
       await signOut(auth);
       return;
     }
 
-    const profil = profilSnap.data();
+    const profil = profilDocument.data();
 
     if (profil.active !== true) {
-      alert("Ce compte est désactivé.");
+      alert("Ce compte est désactivé. Contacte un administrateur.");
       await signOut(auth);
       return;
     }
 
-    // Récupération des rôles multiples
     const roles = Array.isArray(profil.roles) ? profil.roles : [];
 
     if (roles.length === 0) {
@@ -127,6 +184,12 @@ onAuthStateChanged(auth, async utilisateur => {
       return;
     }
 
+    profilConnecte = {
+      uid: utilisateur.uid,
+      username: profil.username || "Membre",
+      roles
+    };
+
     const estAdmin = roles.includes("admin");
     const estCoach = roles.includes("coach");
     const estDanseur = roles.includes("danseur");
@@ -134,41 +197,55 @@ onAuthStateChanged(auth, async utilisateur => {
     loginButton.style.display = "none";
     logoutButton.style.display = "inline-block";
 
-    document.getElementById("userInfo").textContent =
-      "Connecté : " + (profil.username || "Membre") +
+    $("userInfo").textContent =
+      "Connecté : " + profilConnecte.username +
       " — Rôles : " + roles.join(", ");
+
+    $("dashboardInfo").textContent =
+      "Identifiant : " + profilConnecte.username +
+      " | Tes rôles : " + roles.join(", ");
+
+    // Afficher la gestion uniquement aux admins et aux coachs.
+    const ongletGestion = document.querySelector('[data-page="gestion"]');
+    const carteGestion = $("gestionCard");
+
+    const peutGerer = estAdmin || estCoach;
+
+    if (ongletGestion) {
+      ongletGestion.style.display = peutGerer ? "inline-block" : "none";
+    }
+
+    if (carteGestion) {
+      carteGestion.style.display = peutGerer ? "flex" : "none";
+    }
+
+    // Texte adapté aux autorisations.
+    if (estAdmin) {
+      $("accountManagement").textContent =
+        "Espace administrateur. Tu peux consulter les fonctions de gestion DMA. " +
+        "La création, la modification et la désactivation des comptes devront " +
+        "être reliées à une procédure sécurisée côté serveur.";
+    } else if (estCoach) {
+      $("accountManagement").textContent =
+        "Espace coach. Les coachs pourront créer uniquement des comptes danseurs. " +
+        "Ils ne pourront pas créer de comptes coach ou administrateur, " +
+        "ni modifier les rôles ou désactiver les comptes.";
+    } else if (estDanseur) {
+      $("accountManagement").textContent =
+        "Espace danseur. Tu peux consulter tes informations, tes horaires " +
+        "et les programmes réservés aux membres.";
+    }
 
     afficherPage("espaceMembre");
 
-    // Gestion visible pour les admins et les coachs
-    ongletGestion.style.display =
-      (estAdmin || estCoach) ? "inline-block" : "none";
+  } catch (erreur) {
+    console.error("Erreur de chargement du profil DMA :", erreur);
 
-    if (!estAdmin && !estCoach) {
-      gestion.style.display = "none";
-    }
+    alert(
+      "Impossible de charger ton profil DMA. " +
+      "Vérifie les règles Firestore et la configuration Firebase."
+    );
 
-    // Informations selon les autorisations
-    if (estAdmin) {
-      gestionComptes.textContent =
-        "Espace administrateur : gestion des comptes, des actualités, des horaires et des spectacles.";
-    } else if (estCoach) {
-      gestionComptes.textContent =
-        "Espace coach : création de comptes danseurs et gestion des activités autorisées.";
-    } else if (estDanseur) {
-      gestionComptes.textContent =
-        "Espace danseur : consulte tes informations et les programmes DMA.";
-    }
-
-    document.querySelectorAll(".memberPage").forEach(element => {
-      element.style.display = "none";
-    });
-
-    document.getElementById("tableauBord").style.display = "block";
-
-  } catch (error) {
-    console.error("Erreur de chargement du profil :", error);
-    alert("Impossible de charger ton profil DMA. Vérifie les règles Firestore et la console du navigateur.");
     await signOut(auth);
   }
 });
