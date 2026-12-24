@@ -1,5 +1,7 @@
 
-import { auth, db } from "./firebase-config.js";
+import { auth, db, firebaseConfig } from "./firebase-config.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signOut as signOutSecondary } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 import {
   signInWithEmailAndPassword,
@@ -9,7 +11,13 @@ import {
 
 import {
   doc,
-  getDoc
+  getDoc,
+  getDocs,
+  collection,
+  setDoc,
+  updateDoc,
+  onSnapshot,
+  serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const $ = (id) => document.getElementById(id);
@@ -22,6 +30,9 @@ const loginError = $("loginError");
 
 let profilConnecte = null;
 let chargementProfil = false;
+let arretEcouteComptes = null;
+const appSecondaire = initializeApp(firebaseConfig, "DMAAccountCreator");
+const authSecondaire = getAuth(appSecondaire);
 
 function identifiantVersEmail(identifiant) {
   return identifiant.trim().toLowerCase() + "@dma-login.invalid";
@@ -165,7 +176,13 @@ logoutButton?.addEventListener("click", async () => {
   }
 });
 
-// Affichage selon le rôle
+// Gestion des comptes DMA
+function echapperHTML(valeur) {
+  return String(valeur ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[c]);
+}
+
 function appliquerRoles(roles) {
   const ongletGestion = $("gestionTab");
   const estAdmin = roles.includes("admin");
@@ -176,20 +193,168 @@ function appliquerRoles(roles) {
   }
 
   const gestion = $("gestion");
-  if (!estAdmin && !estCoach && gestion) {
-    gestion.classList.remove("active");
-  }
+  if (!estAdmin && !estCoach && gestion) gestion.classList.remove("active");
 
   if (estAdmin) {
-    $("accountManagement").textContent =
-      "Espace administrateur. Les fonctions de gestion des comptes, " +
-      "des actualités, des horaires et des contenus seront raccordées " +
-      "aux opérations sécurisées.";
+    afficherGestionComptes();
   } else if (estCoach) {
     $("accountManagement").textContent =
-      "Espace coach. La création de comptes sera limitée aux danseurs. " +
-      "Un coach ne pourra pas créer de compte administrateur ou coach.";
+      "Espace coach. La gestion des comptes est réservée aux administrateurs.";
   }
+}
+
+function afficherGestionComptes() {
+  const zone = $("accountManagement");
+  if (!zone || !profilConnecte?.roles.includes("admin")) return;
+
+  zone.innerHTML = `
+    <div class="content-card" style="margin-top:16px">
+      <h3>Créer un compte membre</h3>
+      <form id="createMemberForm">
+        <label for="newUsername">Identifiant</label>
+        <input id="newUsername" type="text" minlength="3" maxlength="40"
+          autocomplete="off" required
+          style="width:100%;box-sizing:border-box;padding:12px;margin:7px 0 12px;border-radius:9px">
+        <label for="newPassword">Mot de passe provisoire (8 caractères minimum)</label>
+        <input id="newPassword" type="password" minlength="8"
+          autocomplete="new-password" required
+          style="width:100%;box-sizing:border-box;padding:12px;margin:7px 0 12px;border-radius:9px">
+        <fieldset style="border:1px solid #64748b;border-radius:10px;padding:14px">
+          <legend>Rôles du membre (plusieurs choix possibles)</legend>
+          <label><input type="checkbox" name="newRole" value="danseur" checked> Danseur / danseuse</label>
+          <label><input type="checkbox" name="newRole" value="coach"> Coach</label>
+          <label><input type="checkbox" name="newRole" value="admin"> Administrateur</label>
+        </fieldset>
+        <button class="primary-button" type="submit" style="width:100%;margin-top:16px">Créer le compte</button>
+        <p id="createMemberMessage" class="status-message" role="status"></p>
+      </form>
+    </div>
+    <div style="border-top:1px solid #64748b;margin:20px 0"></div>
+    <h3>Comptes existants : activation et désactivation</h3>
+    <div id="memberAccountsList" aria-live="polite">Chargement des comptes...</div>
+  `;
+
+  const form = $("createMemberForm");
+  form.addEventListener("submit", creerCompteMembre);
+  ecouterComptesMembres();
+}
+
+async function creerCompteMembre(evenement) {
+  evenement.preventDefault();
+  const message = $("createMemberMessage");
+  const bouton = $("createMemberForm").querySelector('button[type="submit"]');
+  if (!profilConnecte?.roles.includes("admin")) {
+    message.textContent = "Accès réservé aux administrateurs.";
+    return;
+  }
+
+  const username = $("newUsername").value.trim().toLowerCase();
+  const password = $("newPassword").value;
+  const roles = [...document.querySelectorAll('input[name="newRole"]:checked')].map(x => x.value);
+  const rolesAutorises = ["danseur", "coach", "admin"];
+
+  if (!/^[a-z0-9._-]{3,40}$/.test(username)) {
+    message.textContent = "Identifiant invalide : utilise 3 à 40 lettres, chiffres, points, tirets ou underscores.";
+    return;
+  }
+  if (password.length < 8) {
+    message.textContent = "Le mot de passe doit contenir au moins 8 caractères.";
+    return;
+  }
+  if (!roles.length || roles.some(role => !rolesAutorises.includes(role))) {
+    message.textContent = "Sélectionne au moins un rôle valide.";
+    return;
+  }
+
+  bouton.disabled = true;
+  bouton.textContent = "Création...";
+  message.textContent = "";
+
+  let nouvelUtilisateur = null;
+  try {
+    const email = identifiantVersEmail(username);
+    const resultat = await createUserWithEmailAndPassword(authSecondaire, email, password);
+    nouvelUtilisateur = resultat.user;
+
+    // Le compte est créé avec une session Firebase secondaire :
+    // la session de l'administrateur principal reste ouverte.
+    await setDoc(doc(db, "users", nouvelUtilisateur.uid), {
+      username,
+      roles,
+      active: true,
+      createdAt: serverTimestamp(),
+      createdBy: profilConnecte.uid
+    });
+
+    await signOutSecondary(authSecondaire);
+    $("createMemberForm").reset();
+    message.textContent = "Compte créé avec succès. Il apparaît dans la liste.";
+  } catch (erreur) {
+    console.error("Création du compte DMA :", erreur);
+    if (nouvelUtilisateur) {
+      message.textContent = "Le compte de connexion a été créé, mais son profil n'a pas pu être enregistré. Vérifie les règles Firestore avant de réessayer.";
+      try { await signOutSecondary(authSecondaire); } catch (_) {}
+    } else if (erreur.code === "auth/email-already-in-use") {
+      message.textContent = "Cet identifiant existe déjà.";
+    } else if (erreur.code === "auth/weak-password") {
+      message.textContent = "Choisis un mot de passe plus robuste.";
+    } else {
+      message.textContent = "Impossible de créer le compte : " + (erreur.code || erreur.message || "erreur inconnue");
+    }
+  } finally {
+    bouton.disabled = false;
+    bouton.textContent = "Créer le compte";
+  }
+}
+
+function ecouterComptesMembres() {
+  if (arretEcouteComptes) arretEcouteComptes();
+  const liste = $("memberAccountsList");
+  if (!liste || !profilConnecte?.roles.includes("admin")) return;
+
+  arretEcouteComptes = onSnapshot(collection(db, "users"), instantane => {
+    const comptes = instantane.docs.map(d => ({ uid: d.id, ...d.data() }))
+      .sort((a, b) => String(a.username || "").localeCompare(String(b.username || ""), "fr"));
+
+    if (!comptes.length) {
+      liste.textContent = "Aucun compte enregistré.";
+      return;
+    }
+
+    liste.innerHTML = comptes.map(compte => {
+      const roles = Array.isArray(compte.roles) ? compte.roles : (compte.role ? [compte.role] : []);
+      const actif = compte.active === true;
+      return `
+        <article class="content-card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div>
+            <strong>${echapperHTML(compte.username || "Membre")}</strong>
+            <div class="status-message">${echapperHTML(roles.join(", ") || "Aucun rôle")} · ${actif ? "Actif" : "Désactivé"}</div>
+          </div>
+          ${compte.uid === profilConnecte.uid
+            ? '<span class="status-message">Ton compte</span>'
+            : '<button type="button" class="secondary-button" data-toggle-user="' + echapperHTML(compte.uid) + '" data-active="' + String(actif) + '">' + (actif ? "Désactiver" : "Activer") + '</button>'}
+        </article>`;
+    }).join("");
+
+    liste.querySelectorAll("[data-toggle-user]").forEach(bouton => {
+      bouton.addEventListener("click", async () => {
+        if (!profilConnecte?.roles.includes("admin")) return;
+        const uid = bouton.dataset.toggleUser;
+        const nouvelEtat = bouton.dataset.active !== "true";
+        bouton.disabled = true;
+        try {
+          await updateDoc(doc(db, "users", uid), { active: nouvelEtat });
+        } catch (erreur) {
+          console.error("Modification du compte :", erreur);
+          alert("Impossible de modifier ce compte. Vérifie les règles Firestore.");
+          bouton.disabled = false;
+        }
+      });
+    });
+  }, erreur => {
+    console.error("Lecture des comptes :", erreur);
+    liste.textContent = "Impossible de charger les comptes. Vérifie les règles Firestore.";
+  });
 }
 
 // Vérification du profil Firebase
@@ -197,6 +362,7 @@ onAuthStateChanged(auth, async utilisateur => {
   profilConnecte = null;
 
   if (!utilisateur) {
+    if (arretEcouteComptes) { arretEcouteComptes(); arretEcouteComptes = null; }
     loginButton?.classList.remove("hidden");
     logoutButton?.classList.add("hidden");
     $("gestionTab")?.classList.add("hidden");
