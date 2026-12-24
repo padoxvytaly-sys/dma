@@ -391,7 +391,7 @@ onAuthStateChanged(auth, async utilisateur => {
       return;
     }
 
-    const roles = Array.isArray(profil.roles) ? profil.roles : [];
+    const roles = Array.isArray(profil.roles) ? profil.roles : (profil.role ? [profil.role] : []);
 
     const rolesAutorises = ["admin", "coach", "danseur"];
     const rolesValides = roles.filter(role => rolesAutorises.includes(role));
