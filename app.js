@@ -121,12 +121,14 @@ $("createUserForm")?.addEventListener("submit",async e=>{
     console.error(err);
     const messages={
       "functions/unauthenticated":"Ta session a expiré. Reconnecte-toi.",
-      "functions/permission-denied":"Seuls les administrateurs peuvent créer des comptes.",
-      "functions/already-exists":"Cet identifiant existe déjà.",
+      "functions/permission-denied":"Création refusée : ton compte n'est pas reconnu comme administrateur par le serveur.",
+      "functions/already-exists":"Cet identifiant existe déjà. Choisis-en un autre.",
       "functions/invalid-argument":"Vérifie le nom, l’identifiant et le mot de passe (8 caractères minimum).",
-      "functions/not-found":"La fonction de création n’est pas encore déployée sur le serveur."
+      "functions/not-found":"Le service de création n'est pas déployé sur Firebase. Le code est sur GitHub, mais le serveur doit encore être installé.",
+      "functions/unavailable":"Le serveur Firebase est indisponible. Réessaie plus tard.",
+      "functions/internal":"Le serveur n'a pas pu créer le compte. Vérifie les journaux de la fonction createDmaAccount dans Firebase."
     };
-    status("accountStatus",messages[err.code]||("Création impossible ("+(err.code||"erreur inconnue")+")."),true);
+    status("accountStatus",messages[err.code]||("Création impossible ("+(err.code||"erreur inconnue")+"). Consulte la console pour le détail."),true);
   }finally{btn.disabled=false;btn.textContent="Créer le compte";}
 });
 
