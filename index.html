@@ -12,311 +12,524 @@
 
 <body>
 
-  <header class="header">
-    <div class="logo">
-      <span class="logo-mark">DMA</span>
-      <div>
-        <strong>Danse Moderne Academy</strong>
-        <small>Application officielle</small>
-      </div>
+<header class="header">
+  <div class="logo">
+    <span class="logo-mark">DMA</span>
+    <div>
+      <strong>Danse Moderne Academy</strong>
+      <small>Application officielle</small>
     </div>
+  </div>
 
-    <nav class="navigation">
-      <button data-page="accueil">Accueil</button>
-      <button data-page="actualites">Actualités</button>
-      <button data-page="horaires">Horaires</button>
-      <button data-page="spectacles">Spectacles</button>
-    </nav>
+  <nav class="navigation">
+    <button data-page="accueil">Accueil</button>
+    <button data-page="actualites">Actualités</button>
+    <button data-page="horaires">Horaires</button>
+    <button data-page="spectacles">Spectacles</button>
+  </nav>
 
-    <div class="account-actions">
-      <button id="loginButton" class="primary-button">Connexion</button>
-      <button id="logoutButton" class="secondary-button" style="display:none">
-        Déconnexion
+  <div class="account-actions">
+    <button id="loginButton" class="primary-button">Connexion</button>
+    <button id="logoutButton" class="secondary-button" style="display:none">
+      Déconnexion
+    </button>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- ACCUEIL -->
+  <section id="accueil" class="page active">
+    <div class="hero">
+      <p class="eyebrow">DANSE MODERNE ACADEMY</p>
+      <h1>Bienvenue chez DMA</h1>
+      <p>
+        Retrouvez les actualités, les horaires et les informations
+        de votre école de danse.
+      </p>
+      <button class="primary-button" data-page="actualites">
+        Découvrir DMA
       </button>
     </div>
-  </header>
 
-  <main class="container">
+    <div class="section-grid">
+      <article class="info-card">
+        <h2>Actualités</h2>
+        <p>Les dernières informations de DMA.</p>
+        <button data-page="actualites">Voir les actualités</button>
+      </article>
 
-    <!-- ACCUEIL PUBLIC -->
-    <section id="accueil" class="page active">
-      <div class="hero">
-        <p class="eyebrow">DANSE MODERNE ACADEMY</p>
-        <h1>Bienvenue chez DMA</h1>
-        <p>
-          Retrouvez les actualités, les horaires et les informations
-          de votre école de danse.
-        </p>
-        <button class="primary-button" data-page="actualites">
-          Découvrir DMA
-        </button>
-      </div>
+      <article class="info-card">
+        <h2>Horaires</h2>
+        <p>Les horaires des cours de danse.</p>
+        <button data-page="horaires">Voir les horaires</button>
+      </article>
 
-      <div class="section-grid">
-        <article class="info-card">
-          <h2>Actualités</h2>
-          <p>Retrouvez les dernières informations de DMA.</p>
-          <button data-page="actualites">Voir les actualités</button>
-        </article>
+      <article class="info-card">
+        <h2>Spectacles</h2>
+        <p>Les informations concernant les spectacles.</p>
+        <button data-page="spectacles">Découvrir</button>
+      </article>
+    </div>
+  </section>
 
-        <article class="info-card">
-          <h2>Horaires</h2>
-          <p>Consultez les horaires des cours de danse.</p>
-          <button data-page="horaires">Voir les horaires</button>
-        </article>
+  <!-- ACTUALITÉS -->
+  <section id="actualites" class="page">
+    <div class="page-heading">
+      <p class="eyebrow">DMA</p>
+      <h1>Actualités</h1>
+      <p>Les dernières nouvelles de Danse Moderne Academy.</p>
+    </div>
 
-        <article class="info-card">
-          <h2>Spectacles</h2>
-          <p>Retrouvez les informations concernant les spectacles.</p>
-          <button data-page="spectacles">Découvrir</button>
-        </article>
-      </div>
-    </section>
+    <div class="content-card">
+      <h2>Bienvenue sur DMA</h2>
+      <p>Les actualités seront publiées ici.</p>
+    </div>
+  </section>
 
-    <!-- ACTUALITÉS -->
-    <section id="actualites" class="page">
-      <div class="page-heading">
-        <p class="eyebrow">DMA</p>
-        <h1>Actualités</h1>
-        <p>Les dernières nouvelles de Danse Moderne Academy.</p>
-      </div>
+  <!-- HORAIRES -->
+  <section id="horaires" class="page">
+    <div class="page-heading">
+      <p class="eyebrow">ORGANISATION</p>
+      <h1>Horaires des cours</h1>
+      <p>Consultez les horaires des groupes.</p>
+    </div>
 
-      <div class="content-card">
-        <h2>Bienvenue sur DMA</h2>
-        <p>
-          Les actualités de l'association seront publiées ici.
-        </p>
-      </div>
-    </section>
+    <div class="content-card">
+      <h2>Planning DMA</h2>
+      <p>Le planning sera affiché ici.</p>
+    </div>
+  </section>
 
-    <!-- HORAIRES -->
-    <section id="horaires" class="page">
-      <div class="page-heading">
-        <p class="eyebrow">ORGANISATION</p>
-        <h1>Horaires des cours</h1>
-        <p>Retrouvez les informations sur les groupes et les cours.</p>
-      </div>
+  <!-- SPECTACLES -->
+  <section id="spectacles" class="page">
+    <div class="page-heading">
+      <p class="eyebrow">ÉVÉNEMENTS</p>
+      <h1>Spectacles DMA</h1>
+      <p>Retrouvez les informations des spectacles.</p>
+    </div>
 
-      <div class="content-card">
-        <h2>Planning DMA</h2>
-        <p>Le planning des cours sera affiché dans cet espace.</p>
-      </div>
-    </section>
+    <div class="content-card">
+      <h2>Nos spectacles</h2>
+      <p>Les informations seront publiées ici.</p>
+    </div>
+  </section>
 
-    <!-- SPECTACLES PUBLICS -->
-    <section id="spectacles" class="page">
-      <div class="page-heading">
-        <p class="eyebrow">ÉVÉNEMENTS</p>
-        <h1>Spectacles DMA</h1>
-        <p>Retrouvez les informations générales sur les spectacles.</p>
-      </div>
+  <!-- ESPACE MEMBRE -->
+  <section id="espaceMembre" class="page">
+    <div class="page-heading">
+      <p class="eyebrow">ESPACE PRIVÉ</p>
+      <h1>Espace membre</h1>
+      <p id="userInfo">Connecté</p>
+    </div>
 
-      <div class="content-card">
-        <h2>Nos spectacles</h2>
-        <p>Les informations des prochains spectacles seront publiées ici.</p>
-      </div>
-    </section>
+    <div class="member-grid">
 
-    <!-- ESPACE MEMBRE -->
-    <section id="espaceMembre" class="page">
-      <div class="page-heading">
-        <p class="eyebrow">ESPACE PRIVÉ</p>
-        <h1>Espace membre</h1>
-        <p id="userInfo">Connecté</p>
-      </div>
+      <button class="member-card" data-page="tableauBord">
+        <span>🏠</span>
+        <strong>Tableau de bord</strong>
+        <small>Mon espace personnel</small>
+      </button>
 
-      <div class="member-grid">
-        <button class="member-card" data-page="tableauBord">
-          <span>🏠</span>
-          <strong>Tableau de bord</strong>
-          <small>Mon espace personnel</small>
-        </button>
+      <button class="member-card" data-page="messagerie">
+        <span>💬</span>
+        <strong>Messagerie</strong>
+        <small>Discussions privées et groupes</small>
+      </button>
 
-        <button class="member-card" data-page="messagerie">
-          <span>💬</span>
-          <strong>Messagerie</strong>
-          <small>Échanger avec les membres</small>
-        </button>
+      <button class="member-card" data-page="cloud">
+        <span>📁</span>
+        <strong>Cloud DMA</strong>
+        <small>Documents et fichiers</small>
+      </button>
 
-        <button class="member-card" data-page="cloud">
-          <span>📁</span>
-          <strong>Cloud DMA</strong>
-          <small>Documents et fichiers</small>
-        </button>
+      <button class="member-card" data-page="programmes">
+        <span>🎭</span>
+        <strong>Programmes</strong>
+        <small>Programmes des spectacles</small>
+      </button>
 
-        <button class="member-card" data-page="programmes">
-          <span>🎭</span>
-          <strong>Programmes</strong>
-          <small>Informations des spectacles</small>
-        </button>
+      <button class="member-card" data-page="horairesMembres">
+        <span>🗓️</span>
+        <strong>Mes horaires</strong>
+        <small>Planning des cours</small>
+      </button>
 
-        <button class="member-card" data-page="horairesMembres">
-          <span>🗓️</span>
-          <strong>Mes horaires</strong>
-          <small>Consulter les cours</small>
-        </button>
+      <button class="member-card" data-page="gestion" id="gestionCard">
+        <span>⚙️</span>
+        <strong>Gestion</strong>
+        <small>Accès selon les autorisations</small>
+      </button>
 
-        <button class="member-card" data-page="gestion" id="gestionCard">
-          <span>⚙️</span>
-          <strong>Gestion</strong>
-          <small>Accès selon les autorisations</small>
-        </button>
-      </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- TABLEAU DE BORD -->
-    <section id="tableauBord" class="memberPage" style="display:none">
-      <div class="page-heading">
-        <h1>Mon tableau de bord</h1>
-        <p>Bienvenue dans ton espace DMA.</p>
-      </div>
+  <!-- TABLEAU DE BORD -->
+  <section id="tableauBord" class="memberPage" style="display:none">
+    <div class="page-heading">
+      <h1>Mon tableau de bord</h1>
+      <p>Bienvenue dans ton espace DMA.</p>
+    </div>
 
-      <div class="content-card">
-        <h2>Mon compte</h2>
-        <p id="dashboardInfo">Tes informations personnelles apparaîtront ici.</p>
-      </div>
-    </section>
+    <div class="content-card">
+      <h2>Mon compte</h2>
+      <p id="dashboardInfo">Tes informations personnelles apparaîtront ici.</p>
+    </div>
+  </section>
 
-    <!-- MESSAGERIE -->
-    <section id="messagerie" class="memberPage" style="display:none">
-      <div class="page-heading">
-        <h1>Messagerie DMA</h1>
-        <p>Communication entre les membres.</p>
-      </div>
+  <!-- MESSAGERIE DMA -->
+  <section id="messagerie" class="memberPage" style="display:none">
 
-      <div class="content-card">
-        <h2>Messages</h2>
-        <p>La messagerie sera disponible après la mise en place de sa base de données.</p>
-      </div>
-    </section>
+    <div class="page-heading">
+      <p class="eyebrow">COMMUNICATION DMA</p>
+      <h1>Messagerie</h1>
+      <p>Discute avec les membres de Danse Moderne Academy.</p>
+    </div>
 
-    <!-- CLOUD -->
-    <section id="cloud" class="memberPage" style="display:none">
-      <div class="page-heading">
-        <h1>Cloud DMA</h1>
-        <p>Documents, musiques, photos et vidéos.</p>
-      </div>
+    <div class="messenger-layout">
 
-      <div class="content-card">
-        <h2>Fichiers partagés</h2>
-        <p>
-          L'espace de stockage sera configuré avec une solution compatible
-          avec notre objectif de gratuité.
-        </p>
-      </div>
-    </section>
+      <aside class="messenger-sidebar">
 
-    <!-- PROGRAMMES -->
-    <section id="programmes" class="memberPage" style="display:none">
-      <div class="page-heading">
-        <h1>Programmes des spectacles</h1>
-        <p>Informations réservées aux membres connectés.</p>
-      </div>
-
-      <div class="content-card">
-        <h2>Mes spectacles</h2>
-        <p>Les programmes seront ajoutés dans cet espace.</p>
-      </div>
-    </section>
-
-    <!-- HORAIRES MEMBRES -->
-    <section id="horairesMembres" class="memberPage" style="display:none">
-      <div class="page-heading">
-        <h1>Mes horaires</h1>
-        <p>Planning des groupes et des cours.</p>
-      </div>
-
-      <div class="content-card">
-        <h2>Mon planning</h2>
-        <p>Les horaires des groupes seront affichés ici.</p>
-      </div>
-    </section>
-
-    <!-- GESTION -->
-    <section id="gestion" class="memberPage" style="display:none">
-      <div class="page-heading">
-        <p class="eyebrow">ESPACE PRIVÉ</p>
-        <h1>Gestion DMA</h1>
-        <p>Accès réservé aux comptes autorisés.</p>
-      </div>
-
-      <div class="content-card">
-        <h2>Gestion des comptes</h2>
-        <div id="accountManagement">
-          Les fonctions de gestion seront disponibles ici.
+        <div class="messenger-sidebar-header">
+          <h2>Mes conversations</h2>
+          <button id="newConversationButton" type="button">
+            + Nouveau
+          </button>
         </div>
+
+        <input
+          id="conversationSearch"
+          type="search"
+          placeholder="Rechercher une conversation..."
+        >
+
+        <div id="conversationList">
+          <p class="messenger-empty">
+            Connecte-toi pour afficher tes conversations.
+          </p>
+        </div>
+
+      </aside>
+
+      <div class="messenger-chat">
+
+        <div class="chat-header">
+          <div>
+            <h2 id="chatTitle">Messagerie DMA</h2>
+            <p id="chatSubtitle">Sélectionne une conversation.</p>
+          </div>
+        </div>
+
+        <div
+          id="messageList"
+          class="message-list"
+          aria-live="polite"
+        >
+          <p class="messenger-empty">
+            Aucun message à afficher.
+          </p>
+        </div>
+
+        <form id="messageForm" class="message-form">
+
+          <textarea
+            id="messageInput"
+            maxlength="2000"
+            rows="2"
+            placeholder="Écris ton message..."
+            required
+          ></textarea>
+
+          <div class="message-form-footer">
+
+            <span id="moderationStatus">
+              Les messages sont soumis à un filtre automatique.
+            </span>
+
+            <button type="submit" id="sendMessageButton">
+              Envoyer
+            </button>
+
+          </div>
+
+        </form>
+
+        <p class="privacy-notice">
+          Les administrateurs DMA peuvent consulter les conversations,
+          y compris les conversations privées.
+        </p>
+
       </div>
 
-      <div class="section-grid">
-        <article class="info-card">
-          <h2>Actualités</h2>
-          <p>Gestion des publications.</p>
-        </article>
-
-        <article class="info-card">
-          <h2>Horaires</h2>
-          <p>Gestion des plannings.</p>
-        </article>
-
-        <article class="info-card">
-          <h2>Spectacles</h2>
-          <p>Gestion des événements et programmes.</p>
-        </article>
-      </div>
-    </section>
-
-  </main>
-
-  <footer class="footer">
-    <strong>DMA – Danse Moderne Academy</strong>
-    <p>Application officielle de l'association.</p>
-  </footer>
-
-  <!-- FENÊTRE DE CONNEXION -->
-  <dialog id="loginDialog" class="login-dialog">
-    <div class="dialog-header">
-      <div>
-        <p class="eyebrow">ESPACE MEMBRE</p>
-        <h2>Connexion DMA</h2>
-      </div>
-      <button id="closeLogin" class="close-button" type="button"
-        aria-label="Fermer">×</button>
     </div>
 
-    <form id="loginForm">
-      <label for="username">Identifiant</label>
-      <input
-        id="username"
-        name="username"
-        type="text"
-        autocomplete="username"
-        placeholder="Ton identifiant"
-        required
-      >
+    <!-- NOUVELLE CONVERSATION -->
+    <dialog id="newConversationDialog" class="login-dialog">
 
-      <label for="password">Mot de passe</label>
-      <input
-        id="password"
-        name="password"
-        type="password"
-        autocomplete="current-password"
-        placeholder="Ton mot de passe"
-        required
-      >
+      <div class="dialog-header">
+        <h2>Nouvelle conversation</h2>
 
-      <p id="loginError" class="error-message" role="alert"></p>
+        <button
+          type="button"
+          id="closeConversationDialog"
+          class="close-button"
+          aria-label="Fermer"
+        >×</button>
+      </div>
 
-      <button type="submit" class="primary-button full-width">
-        Se connecter
-      </button>
-    </form>
+      <form id="newConversationForm">
 
-    <p class="dialog-note">
-      En cas de problème de connexion, contacte un administrateur DMA.
-    </p>
-  </dialog>
+        <label for="conversationType">
+          Type de conversation
+        </label>
 
-  <script type="module" src="app.js"></script>
+        <select id="conversationType" required>
+          <option value="private">Conversation privée</option>
+          <option value="group">Groupe de discussion</option>
+        </select>
+
+        <label for="conversationTitle">
+          Nom du groupe
+        </label>
+
+        <input
+          id="conversationTitle"
+          type="text"
+          maxlength="60"
+          placeholder="Exemple : Groupe Moderne"
+        >
+
+        <label for="conversationMembers">
+          Identifiants DMA des participants
+        </label>
+
+        <input
+          id="conversationMembers"
+          type="text"
+          placeholder="Exemple : membre1, membre2"
+          required
+        >
+
+        <p class="dialog-note">
+          Pour une conversation privée, indique un seul participant.
+          Pour un groupe, sépare les identifiants par des virgules.
+        </p>
+
+        <p id="conversationError" class="error-message"></p>
+
+        <button type="submit" class="primary-button full-width">
+          Créer la conversation
+        </button>
+
+      </form>
+
+    </dialog>
+
+    <!-- SIGNALEMENT -->
+    <dialog id="reportDialog" class="login-dialog">
+
+      <div class="dialog-header">
+        <h2>Signaler un message</h2>
+
+        <button
+          type="button"
+          id="closeReportDialog"
+          class="close-button"
+          aria-label="Fermer"
+        >×</button>
+      </div>
+
+      <form id="reportForm">
+
+        <label for="reportReason">Motif du signalement</label>
+
+        <select id="reportReason" required>
+          <option value="">Choisir un motif</option>
+          <option value="insulte">Insulte</option>
+          <option value="harcelement">Harcèlement</option>
+          <option value="menace">Menace</option>
+          <option value="discrimination">Propos discriminatoires</option>
+          <option value="autre">Autre problème</option>
+        </select>
+
+        <label for="reportDetails">
+          Informations complémentaires
+        </label>
+
+        <textarea
+          id="reportDetails"
+          maxlength="500"
+          rows="3"
+          placeholder="Explique le problème..."
+        ></textarea>
+
+        <p id="reportError" class="error-message"></p>
+
+        <button type="submit" class="primary-button full-width">
+          Envoyer le signalement
+        </button>
+
+      </form>
+
+    </dialog>
+
+    <!-- MODÉRATION ADMINISTRATEUR -->
+    <div id="moderationPanel" class="content-card" hidden>
+      <h2>Modération DMA</h2>
+      <p>Signalements à examiner par les administrateurs.</p>
+
+      <div id="moderationList">
+        Aucun signalement chargé.
+      </div>
+    </div>
+
+  </section>
+
+  <!-- CLOUD -->
+  <section id="cloud" class="memberPage" style="display:none">
+    <div class="page-heading">
+      <h1>Cloud DMA</h1>
+      <p>Documents, musiques, photos et vidéos.</p>
+    </div>
+
+    <div class="content-card">
+      <h2>Fichiers partagés</h2>
+      <p>
+        L'espace de stockage sera configuré avec une solution compatible
+        avec notre objectif de gratuité.
+      </p>
+    </div>
+  </section>
+
+  <!-- PROGRAMMES -->
+  <section id="programmes" class="memberPage" style="display:none">
+    <div class="page-heading">
+      <h1>Programmes des spectacles</h1>
+      <p>Informations réservées aux membres connectés.</p>
+    </div>
+
+    <div class="content-card">
+      <h2>Mes spectacles</h2>
+      <p>Les programmes seront ajoutés ici.</p>
+    </div>
+  </section>
+
+  <!-- HORAIRES MEMBRES -->
+  <section id="horairesMembres" class="memberPage" style="display:none">
+    <div class="page-heading">
+      <h1>Mes horaires</h1>
+      <p>Planning des groupes et des cours.</p>
+    </div>
+
+    <div class="content-card">
+      <h2>Mon planning</h2>
+      <p>Les horaires des groupes seront affichés ici.</p>
+    </div>
+  </section>
+
+  <!-- GESTION -->
+  <section id="gestion" class="memberPage" style="display:none">
+
+    <div class="page-heading">
+      <p class="eyebrow">ESPACE PRIVÉ</p>
+      <h1>Gestion DMA</h1>
+      <p>Accès réservé aux comptes autorisés.</p>
+    </div>
+
+    <div class="content-card">
+      <h2>Gestion des comptes</h2>
+      <div id="accountManagement">
+        Les fonctions de gestion seront disponibles ici.
+      </div>
+    </div>
+
+    <div class="section-grid">
+
+      <article class="info-card">
+        <h2>Actualités</h2>
+        <p>Gestion des publications.</p>
+      </article>
+
+      <article class="info-card">
+        <h2>Horaires</h2>
+        <p>Gestion des plannings.</p>
+      </article>
+
+      <article class="info-card">
+        <h2>Spectacles</h2>
+        <p>Gestion des événements et programmes.</p>
+      </article>
+
+    </div>
+
+  </section>
+
+</main>
+
+<!-- PIED DE PAGE -->
+<footer class="footer">
+  <strong>DMA – Danse Moderne Academy</strong>
+  <p>Application officielle de l'association.</p>
+</footer>
+
+<!-- CONNEXION -->
+<dialog id="loginDialog" class="login-dialog">
+
+  <div class="dialog-header">
+
+    <div>
+      <p class="eyebrow">ESPACE MEMBRE</p>
+      <h2>Connexion DMA</h2>
+    </div>
+
+    <button
+      id="closeLogin"
+      class="close-button"
+      type="button"
+      aria-label="Fermer"
+    >×</button>
+
+  </div>
+
+  <form id="loginForm">
+
+    <label for="username">Identifiant</label>
+
+    <input
+      id="username"
+      name="username"
+      type="text"
+      autocomplete="username"
+      placeholder="Ton identifiant"
+      required
+    >
+
+    <label for="password">Mot de passe</label>
+
+    <input
+      id="password"
+      name="password"
+      type="password"
+      autocomplete="current-password"
+      placeholder="Ton mot de passe"
+      required
+    >
+
+    <p id="loginError" class="error-message" role="alert"></p>
+
+    <button type="submit" class="primary-button full-width">
+      Se connecter
+    </button>
+
+  </form>
+
+  <p class="dialog-note">
+    En cas de problème de connexion, contacte un administrateur DMA.
+  </p>
+
+</dialog>
+
+<script type="module" src="app.js"></script>
 
 </body>
 </html>
