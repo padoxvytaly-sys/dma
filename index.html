@@ -5,141 +5,235 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#111827">
+  <meta name="description" content="DMA - Danse Moderne Academy">
   <title>DMA - Danse Moderne Academy</title>
   <link rel="stylesheet" href="style.css">
-
   <style>
+    .header { align-items: center; }
+    .logo { display:flex; align-items:center; gap:12px; }
+    .logo-mark {
+      display:grid; place-items:center; width:54px; height:54px;
+      border-radius:15px; color:white; font-weight:900;
+      background:linear-gradient(135deg,#8b5cf6,#ec4899);
+    }
+    .container { width:min(1120px,92%); margin:30px auto 60px; }
+    .page { display:none; }
+    .page.active { display:block; }
+    .memberPage { display:none; }
+    .memberPage.active { display:block; }
+    .memberNavigation { display:flex; flex-wrap:wrap; gap:8px; margin:20px 0; }
+    .memberNavigation button, .navigation button {
+      padding:10px 14px; border-radius:10px; cursor:pointer;
+    }
+    .content-card {
+      background:#141b2d; border:1px solid rgba(255,255,255,.1);
+      border-radius:16px; padding:20px; margin:18px 0;
+    }
     .spectacle-live-container {
-      width: 100%;
-      margin-top: 20px;
-      overflow: hidden;
-      border-radius: 12px;
-      background: #ffffff;
+      width:100%; margin-top:20px; overflow:hidden;
+      border-radius:12px; background:white;
     }
-
     .spectacle-live-container iframe {
-      display: block;
-      width: 100%;
-      height: 850px;
-      border: 0;
-      background: #ffffff;
+      display:block; width:100%; height:850px; border:0;
     }
-
-    .spectacle-live-description {
-      margin-bottom: 15px;
+    .status-message { color:#a7b1c5; }
+    .error-message { color:#ff7777; min-height:22px; }
+    dialog {
+      width:min(430px,calc(100% - 30px)); border:1px solid #39445b;
+      border-radius:20px; padding:25px; background:#141b2d; color:white;
     }
-
-    @media (max-width: 600px) {
-      .spectacle-live-container iframe {
-        height: 750px;
-      }
+    dialog::backdrop { background:rgba(0,0,0,.75); }
+    dialog label { display:block; margin-top:14px; }
+    dialog input {
+      width:100%; box-sizing:border-box; padding:12px; margin-top:6px;
+      border-radius:9px; border:1px solid #39445b;
+      background:#0b1120; color:white;
+    }
+    dialog button { margin-top:14px; padding:11px 15px; }
+    .primary-button {
+      background:#8b5cf6; color:white; border:0; border-radius:10px;
+      padding:11px 16px;
+    }
+    .secondary-button {
+      background:#26324a; color:white; border:1px solid #39445b;
+      border-radius:10px; padding:11px 16px;
+    }
+    .navigation { display:flex; flex-wrap:wrap; gap:8px; }
+    .header-actions { display:flex; gap:8px; align-items:center; }
+    .hidden { display:none !important; }
+    @media(max-width:600px) {
+      .spectacle-live-container iframe { height:700px; }
+      .header { justify-content:center; }
     }
   </style>
 </head>
 
 <body>
   <header class="header">
-    <h1>DMA</h1>
-    <p>Danse Moderne Academy</p>
-    <button id="loginButton">Connexion</button>
+    <div class="logo">
+      <div class="logo-mark" aria-label="Logo DMA">DMA</div>
+      <div>
+        <strong>Danse Moderne Academy</strong>
+        <small>La danse, notre passion</small>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button id="loginButton" class="primary-button">Connexion</button>
+      <button id="logoutButton" class="secondary-button hidden">Déconnexion</button>
+    </div>
   </header>
 
-  <nav class="navigation">
+  <nav class="navigation" aria-label="Navigation principale">
     <button data-page="accueil">Accueil</button>
     <button data-page="actualites">Actualités</button>
     <button data-page="horaires">Horaires</button>
   </nav>
 
-  <main>
+  <main class="container">
+    <!-- ACCUEIL PUBLIC -->
     <section id="accueil" class="page active">
-      <h2>Bienvenue à la DMA</h2>
-      <p>Retrouvez ici toutes les informations de votre école de danse.</p>
-    </section>
+      <div class="hero">
+        <span class="eyebrow">DANSE MODERNE ACADEMY</span>
+        <h1>Bienvenue à la DMA</h1>
+        <p>Retrouvez les informations, les actualités et la vie de votre école de danse.</p>
+        <button class="primary-button" id="homeLoginButton">Accéder à mon espace</button>
+      </div>
 
-    <section id="actualites" class="page">
-      <h2>Actualités</h2>
-      <div id="newsList">Aucune actualité pour le moment.</div>
-    </section>
-
-    <section id="horaires" class="page">
-      <h2>Horaires des groupes</h2>
-      <div id="scheduleList">
-        Les horaires seront bientôt disponibles.
+      <div class="section-grid">
+        <article class="info-card">
+          <h2>Actualités</h2>
+          <p>Les dernières informations de la DMA.</p>
+          <button data-page="actualites">Voir les actualités</button>
+        </article>
+        <article class="info-card">
+          <h2>Horaires</h2>
+          <p>Retrouvez les horaires des groupes.</p>
+          <button data-page="horaires">Voir les horaires</button>
+        </article>
+        <article class="info-card">
+          <h2>Espace membre</h2>
+          <p>Un espace réservé aux danseurs, coachs et administrateurs.</p>
+          <button id="memberLoginButton">Se connecter</button>
+        </article>
       </div>
     </section>
 
-    <section id="espaceMembre" class="page">
-      <h2>Espace membre</h2>
-      <p id="userInfo"></p>
+    <!-- ACTUALITÉS -->
+    <section id="actualites" class="page">
+      <div class="page-heading">
+        <span class="eyebrow">DMA</span>
+        <h1>Actualités</h1>
+        <p>Les informations de l'école seront affichées ici.</p>
+      </div>
+      <div id="newsList" class="content-card">
+        Aucune actualité publiée pour le moment.
+      </div>
+    </section>
 
-      <nav class="memberNavigation">
-        <button data-page="tableauBord">Tableau de bord</button>
-        <button data-page="messages">Messagerie</button>
-        <button data-page="fichiers">Cloud DMA</button>
-        <button data-page="spectacles">Spectacles</button>
-        <button data-page="gestion">Gestion</button>
+    <!-- HORAIRES -->
+    <section id="horaires" class="page">
+      <div class="page-heading">
+        <span class="eyebrow">DMA</span>
+        <h1>Horaires des groupes</h1>
+      </div>
+      <div id="scheduleList" class="content-card">
+        Les horaires seront affichés ici.
+      </div>
+    </section>
+
+    <!-- ESPACE MEMBRE -->
+    <section id="espaceMembre" class="page">
+      <div class="page-heading">
+        <span class="eyebrow">ESPACE PRIVÉ</span>
+        <h1>Mon espace DMA</h1>
+        <p id="userInfo" class="status-message">Chargement du profil...</p>
+      </div>
+
+      <nav class="memberNavigation" aria-label="Navigation membre">
+        <button data-member-page="tableauBord">Tableau de bord</button>
+        <button data-member-page="messages">Messagerie</button>
+        <button data-member-page="fichiers">Cloud DMA</button>
+        <button data-member-page="spectacles">Spectacles</button>
+        <button data-member-page="gestion" id="gestionTab" class="hidden">Gestion</button>
       </nav>
 
-      <section id="tableauBord" class="memberPage">
-        <h3>Tableau de bord</h3>
-        <p>Bienvenue dans ton espace DMA.</p>
+      <section id="tableauBord" class="memberPage active">
+        <div class="content-card">
+          <h2>Tableau de bord</h2>
+          <p id="dashboardInfo">Bienvenue dans ton espace DMA.</p>
+        </div>
       </section>
 
       <section id="messages" class="memberPage">
-        <h3>Messagerie</h3>
-        <div id="messageList"></div>
+        <div class="content-card">
+          <h2>Messagerie DMA</h2>
+          <p>La messagerie sera activée après la mise en place de ses règles de sécurité.</p>
+        </div>
       </section>
 
       <section id="fichiers" class="memberPage">
-        <h3>Cloud DMA</h3>
-        <div id="fileList"></div>
+        <div class="content-card">
+          <h2>Cloud DMA</h2>
+          <p>Les documents partagés seront affichés ici lorsque le stockage sécurisé sera prêt.</p>
+        </div>
       </section>
 
       <section id="spectacles" class="memberPage">
-        <h3>Programmes des spectacles</h3>
-        <div id="showList"></div>
+        <div class="content-card">
+          <h2>Programmes des spectacles</h2>
+          <div id="showList">
+            Les programmes réservés aux membres seront affichés ici.
+          </div>
+        </div>
 
-        <hr>
-
-        <h3>🎭 Spectacle en direct</h3>
-
-        <p class="spectacle-live-description">
-          Retrouvez le déroulement du spectacle DMA en direct.
-        </p>
-
-        <div class="spectacle-live-container">
-          <iframe
-            src="https://script.google.com/macros/s/AKfycbyu5nf0lIh_LdAcCYqWon3l1WL4pPWmjQGeCOL2DH1BO4oFSi33DmL5D7znMzRIZwp7/exec"
-            title="Spectacle en direct DMA"
-            loading="lazy"
-            allowfullscreen>
-          </iframe>
+        <div class="content-card">
+          <h2>🎭 Spectacle en direct</h2>
+          <p>Retrouvez le déroulement du spectacle DMA en direct.</p>
+          <div class="spectacle-live-container">
+            <iframe
+              src="https://script.google.com/macros/s/AKfycbyu5nf0lIh_LdAcCYqWon3l1WL4pPWmjQGeCOL2DH1BO4oFSi33DmL5D7znMzRIZwp7/exec"
+              title="Spectacle en direct DMA"
+              loading="lazy"
+              allowfullscreen>
+            </iframe>
+          </div>
         </div>
       </section>
 
       <section id="gestion" class="memberPage">
-        <h3>Gestion des comptes</h3>
-        <div id="accountManagement"></div>
+        <div class="content-card">
+          <h2>Gestion DMA</h2>
+          <p id="accountManagement">
+            Les fonctions de gestion dépendront de ton rôle.
+          </p>
+        </div>
       </section>
-
-      <button id="logoutButton">Déconnexion</button>
     </section>
   </main>
 
-  <dialog id="loginDialog">
+  <footer class="footer">
+    <strong>DMA – Danse Moderne Academy</strong>
+    <p>Application officielle de l'école.</p>
+  </footer>
+
+  <!-- FENÊTRE DE CONNEXION -->
+  <dialog id="loginDialog" class="login-dialog">
     <form id="loginForm">
-      <h2>Connexion DMA</h2>
+      <div class="dialog-header">
+        <h2>Connexion DMA</h2>
+        <button type="button" id="closeLogin" class="close-button" aria-label="Fermer">×</button>
+      </div>
 
       <label for="username">Identifiant</label>
-      <input id="username" type="text" required>
+      <input id="username" type="text" autocomplete="username" required>
 
       <label for="password">Mot de passe</label>
-      <input id="password" type="password" required>
+      <input id="password" type="password" autocomplete="current-password" required>
 
-      <button type="submit">Se connecter</button>
-      <button type="button" id="closeLogin">Annuler</button>
-
-      <p id="loginError"></p>
+      <button type="submit" class="primary-button full-width">Se connecter</button>
+      <p id="loginError" class="error-message" role="alert"></p>
+      <p class="dialog-note">L'accès est réservé aux membres autorisés de la DMA.</p>
     </form>
   </dialog>
 
