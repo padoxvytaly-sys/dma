@@ -48,14 +48,7 @@ service cloud.firestore {
 
       allow create, delete: if estAdmin();
 
-      allow update: if estAdmin()
-        || (
-          estActif()
-          && request.auth.uid == userId
-          && request.resource.data.roles == resource.data.roles
-          && request.resource.data.role == resource.data.role
-          && request.resource.data.active == resource.data.active
-        );
+      allow update: if estAdmin();
     }
 
     match /news/{documentId} {
