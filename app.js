@@ -226,16 +226,20 @@ function afficherGestionComptes() {
           <label><input type="checkbox" name="newRole" value="admin"> Administrateur</label>
         </fieldset>
         <button class="primary-button" type="submit" style="width:100%;margin-top:16px">Créer le compte</button>
-        <p id="createMemberMessage" class="status-message" role="status"></p>
+        <p id="createMemberMessage" class="status-message" role="status" aria-live="polite"></p>
       </form>
     </div>
     <div style="border-top:1px solid #64748b;margin:20px 0"></div>
-    <h3>Comptes existants : activation et désactivation</h3>
-    <div id="memberAccountsList" aria-live="polite">Chargement des comptes...</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <h3>Comptes membres</h3>
+      <button type="button" class="secondary-button" id="refreshMemberAccounts">Actualiser la liste</button>
+    </div>
+    <p id="memberAccountsStatus" class="status-message" aria-live="polite">Chargement des comptes...</p>
+    <div id="memberAccountsList" aria-live="polite"></div>
   `;
 
-  const form = $("createMemberForm");
-  form.addEventListener("submit", creerCompteMembre);
+  $("createMemberForm").addEventListener("submit", creerCompteMembre);
+  $("refreshMemberAccounts").addEventListener("click", chargerComptesMembres);
   ecouterComptesMembres();
 }
 
@@ -329,53 +333,79 @@ async function creerCompteMembre(evenement) {
   }
 }
 
+function afficherListeComptes(comptes) {
+  const liste = $("memberAccountsList");
+  const statut = $("memberAccountsStatus");
+  if (!liste) return;
+
+  comptes.sort((a, b) => String(a.username || "").localeCompare(String(b.username || ""), "fr"));
+
+  if (!comptes.length) {
+    liste.innerHTML = '<div class="content-card">Aucun profil membre enregistré dans Firestore.</div>';
+    if (statut) statut.textContent = "0 compte trouvé.";
+    return;
+  }
+
+  liste.innerHTML = comptes.map(compte => {
+    const roles = Array.isArray(compte.roles) ? compte.roles : (compte.role ? [compte.role] : []);
+    const actif = compte.active === true;
+    return `
+      <article class="content-card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div>
+          <strong>${echapperHTML(compte.username || "Membre sans identifiant")}</strong>
+          <div class="status-message">${echapperHTML(roles.join(", ") || "Aucun rôle")} · ${actif ? "Actif" : "Désactivé"}</div>
+        </div>
+        ${compte.uid === profilConnecte.uid
+          ? '<span class="status-message">Ton compte</span>'
+          : '<button type="button" class="secondary-button" data-toggle-user="' + echapperHTML(compte.uid) + '" data-active="' + String(actif) + '">' + (actif ? "Désactiver" : "Activer") + '</button>'}
+      </article>`;
+  }).join("");
+
+  if (statut) statut.textContent = comptes.length + " compte(s) trouvé(s).";
+
+  liste.querySelectorAll("[data-toggle-user]").forEach(bouton => {
+    bouton.addEventListener("click", async () => {
+      if (!profilConnecte?.roles.includes("admin")) return;
+      const uid = bouton.dataset.toggleUser;
+      const nouvelEtat = bouton.dataset.active !== "true";
+      bouton.disabled = true;
+      try {
+        await updateDoc(doc(db, "users", uid), { active: nouvelEtat });
+      } catch (erreur) {
+        console.error("Modification du compte :", erreur);
+        alert("Impossible de modifier ce compte : " + (erreur.code || erreur.message));
+        bouton.disabled = false;
+      }
+    });
+  });
+}
+
+async function chargerComptesMembres() {
+  const statut = $("memberAccountsStatus");
+  if (statut) statut.textContent = "Actualisation de la liste...";
+  try {
+    const instantane = await getDocs(collection(db, "users"));
+    const comptes = instantane.docs.map(d => ({ uid: d.id, ...d.data() }));
+    afficherListeComptes(comptes);
+  } catch (erreur) {
+    console.error("Chargement manuel des comptes :", erreur);
+    if (statut) statut.textContent = "Lecture refusée par Firebase : " + (erreur.code || erreur.message);
+  }
+}
+
 function ecouterComptesMembres() {
   if (arretEcouteComptes) arretEcouteComptes();
   const liste = $("memberAccountsList");
   if (!liste || !profilConnecte?.roles.includes("admin")) return;
 
   arretEcouteComptes = onSnapshot(collection(db, "users"), instantane => {
-    const comptes = instantane.docs.map(d => ({ uid: d.id, ...d.data() }))
-      .sort((a, b) => String(a.username || "").localeCompare(String(b.username || ""), "fr"));
-
-    if (!comptes.length) {
-      liste.textContent = "Aucun compte enregistré.";
-      return;
-    }
-
-    liste.innerHTML = comptes.map(compte => {
-      const roles = Array.isArray(compte.roles) ? compte.roles : (compte.role ? [compte.role] : []);
-      const actif = compte.active === true;
-      return `
-        <article class="content-card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-          <div>
-            <strong>${echapperHTML(compte.username || "Membre")}</strong>
-            <div class="status-message">${echapperHTML(roles.join(", ") || "Aucun rôle")} · ${actif ? "Actif" : "Désactivé"}</div>
-          </div>
-          ${compte.uid === profilConnecte.uid
-            ? '<span class="status-message">Ton compte</span>'
-            : '<button type="button" class="secondary-button" data-toggle-user="' + echapperHTML(compte.uid) + '" data-active="' + String(actif) + '">' + (actif ? "Désactiver" : "Activer") + '</button>'}
-        </article>`;
-    }).join("");
-
-    liste.querySelectorAll("[data-toggle-user]").forEach(bouton => {
-      bouton.addEventListener("click", async () => {
-        if (!profilConnecte?.roles.includes("admin")) return;
-        const uid = bouton.dataset.toggleUser;
-        const nouvelEtat = bouton.dataset.active !== "true";
-        bouton.disabled = true;
-        try {
-          await updateDoc(doc(db, "users", uid), { active: nouvelEtat });
-        } catch (erreur) {
-          console.error("Modification du compte :", erreur);
-          alert("Impossible de modifier ce compte. Vérifie les règles Firestore.");
-          bouton.disabled = false;
-        }
-      });
-    });
+    const comptes = instantane.docs.map(d => ({ uid: d.id, ...d.data() }));
+    afficherListeComptes(comptes);
   }, erreur => {
-    console.error("Lecture des comptes :", erreur);
-    liste.textContent = "Impossible de charger les comptes. Vérifie les règles Firestore.";
+    console.error("Lecture temps réel des comptes :", erreur);
+    const statut = $("memberAccountsStatus");
+    if (statut) statut.textContent = "Erreur Firebase : " + (erreur.code || erreur.message) + ". Vérifie les règles Firestore publiées.";
+    if (liste) liste.innerHTML = "";
   });
 }
 
