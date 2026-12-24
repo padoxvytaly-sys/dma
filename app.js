@@ -1,7 +1,6 @@
-import { auth, db, firebaseConfig } from "./firebase-config.js";
+import { auth, db } from "./firebase-config.js";
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import { getAuth as getSecondaryAuth, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-functions.js";
 import { getFirestore, doc, getDoc, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
 
@@ -9,8 +8,8 @@ const $ = id => document.getElementById(id);
 const loginDialog=$("loginDialog"), loginForm=$("loginForm"), loginButton=$("loginButton"), logoutButton=$("logoutButton"), loginError=$("loginError");
 let profilConnecte=null, chargementProfil=false, desabonnements=[], membresCache=[];
 const storage=getStorage();
-const secondaryApp=initializeApp(firebaseConfig,"DMA-AccountCreation");
-const secondaryAuth=getSecondaryAuth(secondaryApp);
+const functions=getFunctions(auth.app,"europe-west1");
+const createDmaAccount=httpsCallable(functions,"createDmaAccount");
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const roles=()=>profilConnecte?.roles||[];
 const estAdmin=()=>roles().includes("admin");
@@ -40,6 +39,37 @@ function loadPublicData(){subscribe("news",s=>renderNews(s.docs.map(d=>({id:d.id
 function loadMemberData(){subscribe("messages",s=>renderMessages(s.docs.map(d=>({id:d.id,...d.data()}))),e=>status("messageStatus","Lecture refusée ("+e.code+").",true));subscribe("files",s=>renderFiles(s.docs.map(d=>({id:d.id,...d.data()}))),e=>status("fileStatus","Lecture refusée ("+e.code+").",true));subscribe("shows",s=>{$("showList").innerHTML=s.empty?'<p class="status-message">Aucun programme publié.</p>':s.docs.map(d=>'<article class="resource-card"><h3>'+esc(d.data().title||"Programme DMA")+'</h3><p>'+esc(d.data().description||"")+'</p></article>').join("");});}
 function loadAdminData(){if(!peutGerer())return;subscribe("users",s=>renderUsers(s.docs.map(d=>({id:d.id,...d.data()}))),e=>status("adminStatus","Lecture des comptes impossible ("+e.code+").",true));}
 function applyRoles(r){$("gestionTab").classList.toggle("hidden",!peutGerer());$("adminNewsPanel").classList.toggle("hidden",!peutGerer());$("adminSchedulePanel").classList.toggle("hidden",!peutGerer());$("adminUsersPanel").classList.toggle("hidden",!estAdmin());$("fileForm").classList.toggle("hidden",!peutGerer());$("accountManagement").textContent=estAdmin()?"Administrateur : actualités, horaires, comptes et documents.": "Coach : publication des actualités, horaires et documents. La gestion des comptes reste réservée aux administrateurs.";}
+
+$("createUserForm")?.addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!estAdmin())return;
+  const btn=e.submitter;
+  const payload={
+    displayName:$("newUserName").value.trim(),
+    username:$("newUserUsername").value.trim().toLowerCase(),
+    password:$("newUserPassword").value,
+    role:$("newUserRole").value
+  };
+  if(!payload.displayName||!payload.username||!payload.password)return;
+  btn.disabled=true;btn.textContent="Création…";
+  status("accountStatus","Création du compte sécurisée en cours…");
+  try{
+    const result=await createDmaAccount(payload);
+    $("createUserForm").reset();
+    status("accountStatus","Compte créé : "+result.data.username+". Le membre peut maintenant se connecter à DMA.");
+  }catch(err){
+    console.error(err);
+    const messages={
+      "functions/unauthenticated":"Ta session a expiré. Reconnecte-toi.",
+      "functions/permission-denied":"Seuls les administrateurs peuvent créer des comptes.",
+      "functions/already-exists":"Cet identifiant existe déjà.",
+      "functions/invalid-argument":"Vérifie le nom, l’identifiant et le mot de passe (8 caractères minimum).",
+      "functions/failed-precondition":"La fonction de création n’est pas encore déployée sur Firebase."
+    };
+    status("accountStatus",messages[err.code]||("Création impossible ("+(err.code||"erreur inconnue")+")."),true);
+  }finally{btn.disabled=false;btn.textContent="Créer le compte";}
+});
+
 $("messageForm")?.addEventListener("submit",async e=>{e.preventDefault();if(!profilConnecte)return;const text=$("messageText").value.trim();if(!text)return;const btn=e.submitter;btn.disabled=true;try{await addDoc(collection(db,"messages"),{text,senderId:profilConnecte.uid,senderName:profilConnecte.username,createdAt:serverTimestamp()});$("messageText").value="";status("messageStatus","Message envoyé.");}catch(err){console.error(err);status("messageStatus","Envoi impossible ("+err.code+"). Vérifie les règles Firestore.",true);}finally{btn.disabled=false;}});
 $("fileForm")?.addEventListener("submit",async e=>{e.preventDefault();if(!peutGerer())return;const file=$("cloudFile").files[0];if(!file)return;if(file.size>20*1024*1024){status("fileStatus","Fichier trop volumineux (maximum 20 Mo).",true);return;}const btn=e.submitter;btn.disabled=true;status("fileStatus","Envoi en cours…");try{const safe=file.name.replace(/[^\w.\-() ]/g,"_"),path="membres/"+Date.now()+"_"+safe,storageRef=ref(storage,path);await uploadBytes(storageRef,file);const url=await getDownloadURL(storageRef);await addDoc(collection(db,"files"),{name:file.name,path,url,size:file.size,type:file.type,uploader:profilConnecte.username,uploadedBy:profilConnecte.uid,createdAt:serverTimestamp()});$("fileForm").reset();status("fileStatus","Document ajouté au Cloud DMA.");}catch(err){console.error(err);status("fileStatus","Envoi refusé ("+err.code+"). Vérifie les règles Storage et Firestore.",true);}finally{btn.disabled=false;}});
 $("newsForm")?.addEventListener("submit",async e=>{e.preventDefault();if(!peutGerer())return;try{await addDoc(collection(db,"news"),{title:$("newsTitle").value.trim(),body:$("newsBody").value.trim(),authorName:profilConnecte.username,createdAt:serverTimestamp()});$("newsForm").reset();status("adminStatus","Actualité publiée.");}catch(err){status("adminStatus","Publication impossible ("+err.code+").",true);}});
