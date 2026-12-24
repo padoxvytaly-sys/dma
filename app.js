@@ -64,7 +64,7 @@ $("createUserForm")?.addEventListener("submit",async e=>{
       "functions/permission-denied":"Seuls les administrateurs peuvent créer des comptes.",
       "functions/already-exists":"Cet identifiant existe déjà.",
       "functions/invalid-argument":"Vérifie le nom, l’identifiant et le mot de passe (8 caractères minimum).",
-      "functions/failed-precondition":"La fonction de création n’est pas encore déployée sur Firebase."
+      "functions/not-found":"La fonction de création n’est pas encore déployée sur le serveur."
     };
     status("accountStatus",messages[err.code]||("Création impossible ("+(err.code||"erreur inconnue")+")."),true);
   }finally{btn.disabled=false;btn.textContent="Créer le compte";}
