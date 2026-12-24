@@ -1,4 +1,3 @@
-
 rules_version = '2';
 
 service cloud.firestore {
@@ -14,31 +13,49 @@ service cloud.firestore {
       ).data;
     }
 
+    function aRole(role) {
+      return estConnecte()
+        && (
+          (('roles' in monProfil())
+            && monProfil().roles is list
+            && role in monProfil().roles)
+          || (('role' in monProfil()) && monProfil().role == role)
+        );
+    }
+
     function estActif() {
-      return estConnecte() && monProfil().active == true;
+      return estConnecte()
+        && ('active' in monProfil())
+        && monProfil().active == true;
     }
 
     function estAdmin() {
-      return estActif() && monProfil().role == "admin";
+      return estActif() && aRole("admin");
     }
 
     function estCoach() {
-      return estActif() && monProfil().role == "coach";
+      return estActif() && aRole("coach");
     }
 
     function estMembre() {
-      return estActif() &&
-        monProfil().role in ["admin", "coach", "danseur"];
+      return estActif()
+        && (aRole("admin") || aRole("coach") || aRole("danseur"));
     }
 
     match /users/{userId} {
-      allow read: if estAdmin() || (estActif() && request.auth.uid == userId);
+      allow read: if estAdmin()
+        || (estActif() && request.auth.uid == userId);
+
       allow create, delete: if estAdmin();
-      allow update: if estAdmin() ||
-        (estActif() &&
-         request.auth.uid == userId &&
-         request.resource.data.role == resource.data.role &&
-         request.resource.data.active == resource.data.active);
+
+      allow update: if estAdmin()
+        || (
+          estActif()
+          && request.auth.uid == userId
+          && request.resource.data.roles == resource.data.roles
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.active == resource.data.active
+        );
     }
 
     match /news/{documentId} {
