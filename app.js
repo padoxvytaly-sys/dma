@@ -275,3 +275,13 @@ onAuthStateChanged(auth, async utilisateur => {
     chargementProfil = false;
   }
 });
+
+
+// Enregistrement du mode installable (PWA)
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .then(() => console.info("DMA : service worker prêt."))
+      .catch(erreur => console.warn("DMA : mode hors ligne indisponible.", erreur));
+  });
+}
