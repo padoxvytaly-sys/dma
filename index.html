@@ -132,9 +132,7 @@
         <h1>Actualités</h1>
         <p>Les informations de l'école seront affichées ici.</p>
       </div>
-      <div id="newsList" class="content-card">
-        Aucune actualité publiée pour le moment.
-      </div>
+      <div id="newsList" class="content-card"><p class="status-message">Chargement des actualités…</p></div>
     </section>
 
     <!-- HORAIRES -->
@@ -143,9 +141,7 @@
         <span class="eyebrow">DMA</span>
         <h1>Horaires des groupes</h1>
       </div>
-      <div id="scheduleList" class="content-card">
-        Les horaires seront affichés ici.
-      </div>
+      <div id="scheduleList" class="content-card"><p class="status-message">Chargement des horaires…</p></div>
     </section>
 
     <!-- ESPACE MEMBRE -->
@@ -167,23 +163,13 @@
       <section id="tableauBord" class="memberPage active">
         <div class="content-card">
           <h2>Tableau de bord</h2>
-          <p id="dashboardInfo">Bienvenue dans ton espace DMA.</p>
+          <p id="dashboardInfo">Bienvenue dans ton espace DMA.</p><div class="stats-grid"><div class="stat-card"><strong id="statNews">—</strong><span>Actualités</span></div><div class="stat-card"><strong id="statMessages">—</strong><span>Messages</span></div><div class="stat-card"><strong id="statFiles">—</strong><span>Documents</span></div></div><p id="dashboardStatus" class="status-message">Les informations de ton espace apparaîtront ici.</p>
         </div>
       </section>
 
-      <section id="messages" class="memberPage">
-        <div class="content-card">
-          <h2>Messagerie DMA</h2>
-          <p>La messagerie sera activée après la mise en place de ses règles de sécurité.</p>
-        </div>
-      </section>
+      <section id="messages" class="memberPage"><div class="content-card"><h2>Messagerie DMA</h2><p class="status-message">Messages visibles par les membres connectés.</p><div id="messageList" class="message-list" aria-live="polite"></div><form id="messageForm" class="message-form"><label for="messageText">Écrire un message</label><textarea id="messageText" rows="3" maxlength="1500" placeholder="Ton message…" required></textarea><div class="message-form-footer"><span>Respecte les autres membres.</span><button class="primary-button" type="submit">Envoyer</button></div><p id="messageStatus" class="status-message" role="status"></p></form></div></section>
 
-      <section id="fichiers" class="memberPage">
-        <div class="content-card">
-          <h2>Cloud DMA</h2>
-          <p>Les documents partagés seront affichés ici lorsque le stockage sécurisé sera prêt.</p>
-        </div>
-      </section>
+      <section id="fichiers" class="memberPage"><div class="content-card"><h2>Cloud DMA</h2><p class="status-message">Documents partagés de l’école. L’ajout est réservé aux administrateurs et coachs.</p><form id="fileForm" class="inline-form"><label for="cloudFile">Ajouter un document</label><input id="cloudFile" type="file" required><button class="primary-button" type="submit">Envoyer le fichier</button><p id="fileStatus" class="status-message" role="status"></p></form><div id="fileList" class="resource-list"></div></div></section>
 
       <section id="spectacles" class="memberPage">
         <div class="content-card">
@@ -207,14 +193,7 @@
         </div>
       </section>
 
-      <section id="gestion" class="memberPage">
-        <div class="content-card">
-          <h2>Gestion DMA</h2>
-          <p id="accountManagement">
-            Les fonctions de gestion dépendront de ton rôle.
-          </p>
-        </div>
-      </section>
+      <section id="gestion" class="memberPage"><div class="content-card"><h2>Gestion DMA</h2><p id="accountManagement">Outils de gestion réservés aux administrateurs et coachs.</p><div id="adminNewsPanel" class="admin-panel"><h3>Publier une actualité</h3><form id="newsForm" class="admin-form"><input id="newsTitle" maxlength="100" placeholder="Titre de l’actualité" required><textarea id="newsBody" rows="3" maxlength="2000" placeholder="Contenu…" required></textarea><button class="primary-button" type="submit">Publier</button></form></div><div id="adminSchedulePanel" class="admin-panel"><h3>Ajouter un horaire</h3><form id="scheduleForm" class="admin-form"><input id="scheduleGroup" maxlength="80" placeholder="Nom du groupe" required><input id="scheduleDay" maxlength="30" placeholder="Jour (ex. mercredi)" required><input id="scheduleTime" maxlength="40" placeholder="Horaire (ex. 14h–15h)" required><input id="schedulePlace" maxlength="100" placeholder="Salle / lieu"><button class="primary-button" type="submit">Ajouter l’horaire</button></form></div><div id="adminUsersPanel" class="admin-panel"><h3>Comptes membres</h3><p class="status-message">Activation et désactivation des comptes existants.</p><div id="userList" class="resource-list"></div></div><p id="adminStatus" class="status-message" role="status"></p></div></section>
     </section>
   </main>
 
