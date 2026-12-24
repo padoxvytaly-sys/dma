@@ -1,7 +1,7 @@
 
 import { auth, db, firebaseConfig } from "./firebase-config.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword, signOut as signOutSecondary } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword as signInSecondary, signOut as signOutSecondary } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 import {
   signInWithEmailAndPassword,
@@ -243,6 +243,7 @@ async function creerCompteMembre(evenement) {
   evenement.preventDefault();
   const message = $("createMemberMessage");
   const bouton = $("createMemberForm").querySelector('button[type="submit"]');
+
   if (!profilConnecte?.roles.includes("admin")) {
     message.textContent = "Accès réservé aux administrateurs.";
     return;
@@ -268,17 +269,30 @@ async function creerCompteMembre(evenement) {
 
   bouton.disabled = true;
   bouton.textContent = "Création...";
-  message.textContent = "";
+  message.textContent = "Création du compte en cours...";
 
-  let nouvelUtilisateur = null;
+  const email = identifiantVersEmail(username);
+  let utilisateurSecondaire = null;
+
   try {
-    const email = identifiantVersEmail(username);
-    const resultat = await createUserWithEmailAndPassword(authSecondaire, email, password);
-    nouvelUtilisateur = resultat.user;
+    try {
+      const resultat = await createUserWithEmailAndPassword(authSecondaire, email, password);
+      utilisateurSecondaire = resultat.user;
+    } catch (creationErreur) {
+      // Récupère un compte Auth créé lors d'un précédent essai si son profil Firestore manque.
+      if (creationErreur.code !== "auth/email-already-in-use") throw creationErreur;
+      const connexion = await signInSecondary(authSecondaire, email, password);
+      utilisateurSecondaire = connexion.user;
+    }
 
-    // Le compte est créé avec une session Firebase secondaire :
-    // la session de l'administrateur principal reste ouverte.
-    await setDoc(doc(db, "users", nouvelUtilisateur.uid), {
+    const profilRef = doc(db, "users", utilisateurSecondaire.uid);
+    const profilExistant = await getDoc(profilRef);
+
+    if (profilExistant.exists()) {
+      throw new Error("PROFILE_ALREADY_EXISTS");
+    }
+
+    await setDoc(profilRef, {
       username,
       roles,
       active: true,
@@ -287,19 +301,27 @@ async function creerCompteMembre(evenement) {
     });
 
     await signOutSecondary(authSecondaire);
+    utilisateurSecondaire = null;
     $("createMemberForm").reset();
-    message.textContent = "Compte créé avec succès. Il apparaît dans la liste.";
+    message.textContent = "Compte créé et profil enregistré. Il apparaît dans la liste.";
   } catch (erreur) {
     console.error("Création du compte DMA :", erreur);
-    if (nouvelUtilisateur) {
-      message.textContent = "Le compte de connexion a été créé, mais son profil n'a pas pu être enregistré. Vérifie les règles Firestore avant de réessayer.";
+    if (utilisateurSecondaire) {
       try { await signOutSecondary(authSecondaire); } catch (_) {}
+    }
+
+    if (erreur.message === "PROFILE_ALREADY_EXISTS") {
+      message.textContent = "Cet identifiant possède déjà un profil DMA. Il ne sera pas écrasé.";
     } else if (erreur.code === "auth/email-already-in-use") {
-      message.textContent = "Cet identifiant existe déjà.";
+      message.textContent = "Cet identifiant est déjà utilisé. Si un ancien essai a créé le compte sans son profil, réessaie avec le même mot de passe provisoire.";
+    } else if (erreur.code === "auth/wrong-password" || erreur.code === "auth/invalid-credential") {
+      message.textContent = "Cet identifiant existe déjà avec un autre mot de passe. Choisis un autre identifiant ou demande une vérification.";
     } else if (erreur.code === "auth/weak-password") {
-      message.textContent = "Choisis un mot de passe plus robuste.";
+      message.textContent = "Choisis un mot de passe plus robuste (8 caractères minimum).";
+    } else if (erreur.code === "permission-denied" || erreur.code === "firestore/permission-denied") {
+      message.textContent = "Firebase refuse l'enregistrement du profil (permission-denied). Les règles Firestore doivent autoriser la création par un administrateur.";
     } else {
-      message.textContent = "Impossible de créer le compte : " + (erreur.code || erreur.message || "erreur inconnue");
+      message.textContent = "Échec de création : " + (erreur.code || erreur.message || "erreur inconnue");
     }
   } finally {
     bouton.disabled = false;
