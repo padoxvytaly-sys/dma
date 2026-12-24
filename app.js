@@ -307,7 +307,8 @@ async function creerCompteMembre(evenement) {
     await signOutSecondary(authSecondaire);
     utilisateurSecondaire = null;
     $("createMemberForm").reset();
-    message.textContent = "Compte créé et profil enregistré. Il apparaît dans la liste.";
+    await chargerComptesMembres();
+    message.textContent = "Compte créé et profil enregistré. La liste vient d’être actualisée.";
   } catch (erreur) {
     console.error("Création du compte DMA :", erreur);
     if (utilisateurSecondaire) {
