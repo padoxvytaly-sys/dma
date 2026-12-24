@@ -1,535 +1,293 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+  <base target="_top">
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#111827">
-  <meta name="description" content="DMA - Danse Moderne Academy">
-  <title>DMA - Danse Moderne Academy</title>
-  <link rel="stylesheet" href="style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DMA - Renaissance</title>
+  <style>
+    :root{--blue:#08a9e8;--cyan:#16c9f5;--bg:#050b18;--panel:#0d1830;--panel2:#101f3d;--text:#f4f8ff;--muted:#a9b8d2;--line:#223657;--green:#29d391;--red:#ff5268;--gold:#ffc857}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#102b53 0,#071225 45%,#030711 100%);color:var(--text);font-family:Arial,Helvetica,sans-serif;min-height:100vh}
+    .wrap{width:min(1120px,94%);margin:0 auto;padding:16px 0 42px}.hero{overflow:hidden;border:1px solid #174b79;border-radius:18px;box-shadow:0 12px 40px #0008;margin-bottom:18px;background:#061329}.hero img{display:block;width:100%;height:auto}
+    .topline{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 2px 18px}.showname{font-size:clamp(22px,4vw,34px);font-weight:900;letter-spacing:2px}.subtitle{color:var(--muted);font-size:14px;text-transform:capitalize}.clock{font-size:clamp(20px,4vw,28px);font-weight:800;color:var(--cyan);font-variant-numeric:tabular-nums}
+    .grid{display:grid;grid-template-columns:1.35fr .85fr;gap:16px}.panel{background:linear-gradient(145deg,#10213fef,#09152aef);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 10px 26px #0004}.panel h2{margin:0 0 14px;font-size:19px}.current{text-align:center;min-height:245px;display:flex;flex-direction:column;justify-content:center}.eyebrow{font-size:12px;letter-spacing:2px;color:var(--cyan);font-weight:800}.current h1{font-size:clamp(25px,5vw,43px);margin:10px 0}.group{font-size:clamp(17px,3vw,24px);font-weight:800}.meta{color:var(--muted);margin-top:8px}.timer{font-size:clamp(48px,10vw,76px);font-weight:900;letter-spacing:2px;color:#fff;margin:8px 0;font-variant-numeric:tabular-nums;text-shadow:0 0 24px #08a9e855}.status{display:inline-block;padding:7px 12px;border-radius:30px;background:#123d5c;color:#8ce5ff;font-size:12px;font-weight:800;letter-spacing:1px;margin-top:8px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.stat{background:#071329;border:1px solid var(--line);border-radius:12px;padding:12px}.stat small{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}.stat strong{font-size:18px;color:var(--cyan);font-variant-numeric:tabular-nums}.notice{display:none;margin:12px 0;padding:13px;border-radius:12px;background:#16365a;border:1px solid #1b8cc1;color:#e5f8ff;font-weight:800;text-align:center}.notice.show{display:block}.notice.flash{animation:flash .8s infinite}@keyframes flash{50%{background:#087eb2;box-shadow:0 0 24px #12c9ff}}
+    .section{margin-top:16px}.muted{color:var(--muted)}.field{width:100%;padding:12px;border:1px solid #2b456b;border-radius:10px;background:#061329;color:white;font-size:16px;margin:7px 0 12px}.btn{border:0;border-radius:10px;padding:12px 16px;font-weight:800;cursor:pointer;background:var(--blue);color:#00101d}.btn.secondary{background:#1b3153;color:#eaf4ff;border:1px solid #34517b}.btn.danger{background:#92283b;color:white}.btn.green{background:#147b5b;color:white}.btn:disabled{opacity:.45;cursor:not-allowed}.row{display:flex;gap:8px;flex-wrap:wrap}.row .btn{flex:1}.programme{display:grid;gap:8px}.dance{display:grid;grid-template-columns:42px 1fr auto;gap:10px;align-items:center;padding:11px;background:#071329;border:1px solid #1c3151;border-radius:10px}.dance.active{border-color:var(--cyan);background:#10304d}.dance.done{opacity:.5}.num{font-weight:900;color:var(--cyan)}.dance strong{display:block}.dance small{color:var(--muted)}.duration{font-variant-numeric:tabular-nums;color:#c5d5ef;font-size:13px}.dance.intro-step{border-style:dashed;background:#0a1930}.dance.intro-step .num{color:var(--gold)}.dance.intro-step.active{border-color:var(--gold);background:#332a16;opacity:1}.dance.break-step{background:#25203d;border-color:#8c72cb}.dance.break-step .num,.dance.break-step .duration{color:#d5c5ff}.dance.break-step.active{border-color:#d5c5ff;box-shadow:0 0 18px #9a7be955;opacity:1}.checks{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:310px;overflow:auto;padding:2px}.check{display:flex;align-items:flex-start;gap:8px;padding:9px;background:#071329;border:1px solid #20385d;border-radius:9px;font-size:13px}.check input{accent-color:var(--blue);margin-top:2px}.admin{margin-top:18px}.admin-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.hidden{display:none!important}.keyhint{font-size:12px;color:var(--muted);line-height:1.7}.msg{color:var(--gold);font-weight:800;text-align:center;margin:10px 0}.footer{text-align:center;color:#7185a6;font-size:12px;margin-top:20px}
+    @media(max-width:760px){.grid{grid-template-columns:1fr}.wrap{width:94%}.panel{padding:14px}.checks{grid-template-columns:1fr}.dance{grid-template-columns:34px 1fr auto}.stats{grid-template-columns:1fr 1fr}}
+
+    .editor{margin-top:16px;padding:14px;border:1px solid #31527d;border-radius:12px;background:#071329}.editor textarea{min-height:180px;resize:vertical;font-family:ui-monospace,Consolas,monospace;line-height:1.45}.editor-help{font-size:12px;line-height:1.6;color:var(--muted)}.preview-wrap{overflow:auto;margin-top:12px}.preview-table{width:100%;border-collapse:collapse;font-size:12px;min-width:650px}.preview-table th,.preview-table td{padding:8px;border-bottom:1px solid var(--line);text-align:left}.preview-table th{color:var(--cyan)}.editor-status{margin:8px 0;color:var(--gold);font-weight:700}.editor-actions{display:flex;gap:8px;flex-wrap:wrap}.editor-actions .btn{flex:1}
+  </style>
 </head>
-
 <body>
-
-<header class="header">
-  <div class="logo">
-    <span class="logo-mark">DMA</span>
-    <div>
-      <strong>Danse Moderne Academy</strong>
-      <small>Application officielle</small>
-    </div>
+<div class="wrap">
+  <header class="hero" id="hero"><img id="dmaLogo" alt="DMA Danse Moderne Academy"></header>
+  <div class="topline"><div><div class="showname" id="showTitle">RENAISSANCE</div><div class="subtitle" id="showSubtitle"></div></div><div class="clock" id="clock">--:--:--</div></div>
+  <div id="publicMessage" class="msg"></div>
+  <div class="grid">
+    <main>
+      <section class="panel current">
+        <div class="eyebrow" id="passageLabel">SUIVI EN DIRECT</div>
+        <h1 id="currentTitle">PLACEMENT DU PUBLIC</h1>
+        <div class="group" id="currentGroup">Le spectacle va bientôt commencer</div>
+        <div class="meta" id="currentMeta">Restez informés du déroulement du spectacle.</div>
+        <div class="timer" id="timer">--:--</div>
+        <div><span class="status" id="status">À VENIR</span></div>
+        <div class="stats">
+          <div class="stat"><small>HEURE DU PASSAGE</small><strong id="passageTime">--:--</strong></div>
+          <div class="stat"><small>FIN ESTIMÉE DU SPECTACLE</small><strong id="endTime">--:--</strong></div>
+        </div>
+      </section>
+      <div id="alertBox" class="notice"></div>
+      <section class="panel section">
+        <h2>Programme des passages</h2>
+        <div class="programme" id="programme"></div>
+      </section>
+    </main>
+    <aside>
+      <section class="panel">
+        <h2>Je suis danseur / danseuse</h2>
+        <p class="muted">Indique ton prénom puis sélectionne tous les groupes dans lesquels tu danses. Tu peux en choisir plusieurs.</p>
+        <label for="dancerName">Ton prénom</label>
+        <input class="field" id="dancerName" placeholder="Ex. : Emma" maxlength="60">
+        <div class="checks" id="groupChecks"></div>
+        <button class="btn green" style="width:100%;margin-top:12px" onclick="saveSelection()">Enregistrer mes groupes</button>
+        <p class="keyhint" id="saveInfo">Ta sélection est également conservée sur ce téléphone.</p>
+        <div class="stats"><div class="stat"><small>TON PROCHAIN PASSAGE</small><strong id="myNextTime">--:--</strong></div><div class="stat"><small>GROUPE</small><strong id="myNextGroup">--</strong></div></div>
+      </section>
+      <section class="panel admin">
+        <div class="admin-head"><h2>Espace administrateur</h2><button class="btn secondary" id="adminToggle" onclick="toggleAdminLogin()">Connexion</button></div>
+        <div id="loginBox" class="hidden"><input class="field" id="adminPassword" type="password" placeholder="Mot de passe administrateur"><button class="btn" style="width:100%" onclick="loginAdmin()">Se connecter</button></div>
+        <div id="adminPanel" class="hidden">
+          <p class="muted">Commandes partagées : tous les administrateurs voient les mêmes changements.</p>
+          <div class="row"><button class="btn green" onclick="adminDo('start')">Démarrer / reprendre</button><button class="btn secondary" onclick="adminDo('pause')">Pause</button></div>
+          <div class="row" style="margin-top:8px"><button class="btn secondary" onclick="adminDo('previous')">← Précédent</button><button class="btn" onclick="adminDo('next')">Passage suivant →</button></div>
+          <div class="row" style="margin-top:8px"><button class="btn danger" onclick="adminDo('finish')">Terminer</button><button class="btn danger" onclick="confirmReset()">Réinitialiser</button></div>
+          <h3>Message à afficher au public</h3>
+          <input class="field" id="adminMessage" placeholder="Ex. : Merci de garder les allées libres">
+          <button class="btn secondary" style="width:100%" onclick="sendMessage()">Publier le message</button>
+          <section class="editor">
+            <h3>Modifier le programme du spectacle</h3>
+            <p class="editor-help">Colle ici un tableau copié depuis Excel, Google Sheets ou Word. Colonnes conseillées : N° | Coach | Groupe | Âge | Musique | Durée | Introduction. Durées acceptées : 3:07, 3'07 ou 187 (secondes). Pour l'entracte, ajoute une ligne avec ENTRACTE dans la colonne Groupe et sa durée dans la colonne Durée.</p>
+            <textarea class="field" id="programmePaste" placeholder="N°	Coach	Groupe	Âge	Musique	Durée	Introduction
+1	Maïly	AMALGAME		Titre musique	3:07	Intro vidéo
+2	Emily	LYRICAL	15 ans et +	We Found Love	4:20	Intro son
+		ENTRACTE			20:00	"></textarea>
+            <div class="editor-actions"><button class="btn secondary" onclick="previewPastedProgramme()">Analyser et prévisualiser</button><button class="btn green" id="publishProgrammeBtn" onclick="publishPastedProgramme()" disabled>Publier le programme</button></div>
+            <div id="programmeEditorStatus" class="editor-status" aria-live="polite"></div>
+            <div id="programmePreview" class="preview-wrap"></div>
+          </section>
+          <button class="btn secondary" style="width:100%;margin-top:8px" onclick="logoutAdmin()">Déconnexion</button>
+          <p class="keyhint">Raccourcis clavier : Espace = passage suivant · ← = précédent · P = pause/reprise · Entrée = démarrer/reprendre · R = réinitialiser · F = terminer.</p>
+        </div>
+      </section>
+    </aside>
   </div>
-
-  <nav class="navigation">
-    <button data-page="accueil">Accueil</button>
-    <button data-page="actualites">Actualités</button>
-    <button data-page="horaires">Horaires</button>
-    <button data-page="spectacles">Spectacles</button>
-  </nav>
-
-  <div class="account-actions">
-    <button id="loginButton" class="primary-button">Connexion</button>
-    <button id="logoutButton" class="secondary-button" style="display:none">
-      Déconnexion
-    </button>
-  </div>
-</header>
-
-<main class="container">
-
-  <!-- ACCUEIL -->
-  <section id="accueil" class="page active">
-    <div class="hero">
-      <p class="eyebrow">DANSE MODERNE ACADEMY</p>
-      <h1>Bienvenue chez DMA</h1>
-      <p>
-        Retrouvez les actualités, les horaires et les informations
-        de votre école de danse.
-      </p>
-      <button class="primary-button" data-page="actualites">
-        Découvrir DMA
-      </button>
-    </div>
-
-    <div class="section-grid">
-      <article class="info-card">
-        <h2>Actualités</h2>
-        <p>Les dernières informations de DMA.</p>
-        <button data-page="actualites">Voir les actualités</button>
-      </article>
-
-      <article class="info-card">
-        <h2>Horaires</h2>
-        <p>Les horaires des cours de danse.</p>
-        <button data-page="horaires">Voir les horaires</button>
-      </article>
-
-      <article class="info-card">
-        <h2>Spectacles</h2>
-        <p>Les informations concernant les spectacles.</p>
-        <button data-page="spectacles">Découvrir</button>
-      </article>
-    </div>
-  </section>
-
-  <!-- ACTUALITÉS -->
-  <section id="actualites" class="page">
-    <div class="page-heading">
-      <p class="eyebrow">DMA</p>
-      <h1>Actualités</h1>
-      <p>Les dernières nouvelles de Danse Moderne Academy.</p>
-    </div>
-
-    <div class="content-card">
-      <h2>Bienvenue sur DMA</h2>
-      <p>Les actualités seront publiées ici.</p>
-    </div>
-  </section>
-
-  <!-- HORAIRES -->
-  <section id="horaires" class="page">
-    <div class="page-heading">
-      <p class="eyebrow">ORGANISATION</p>
-      <h1>Horaires des cours</h1>
-      <p>Consultez les horaires des groupes.</p>
-    </div>
-
-    <div class="content-card">
-      <h2>Planning DMA</h2>
-      <p>Le planning sera affiché ici.</p>
-    </div>
-  </section>
-
-  <!-- SPECTACLES -->
-  <section id="spectacles" class="page">
-    <div class="page-heading">
-      <p class="eyebrow">ÉVÉNEMENTS</p>
-      <h1>Spectacles DMA</h1>
-      <p>Retrouvez les informations des spectacles.</p>
-    </div>
-
-    <div class="content-card">
-      <h2>Nos spectacles</h2>
-      <p>Les informations seront publiées ici.</p>
-    </div>
-  </section>
-
-  <!-- ESPACE MEMBRE -->
-  <section id="espaceMembre" class="page">
-    <div class="page-heading">
-      <p class="eyebrow">ESPACE PRIVÉ</p>
-      <h1>Espace membre</h1>
-      <p id="userInfo">Connecté</p>
-    </div>
-
-    <div class="member-grid">
-
-      <button class="member-card" data-page="tableauBord">
-        <span>🏠</span>
-        <strong>Tableau de bord</strong>
-        <small>Mon espace personnel</small>
-      </button>
-
-      <button class="member-card" data-page="messagerie">
-        <span>💬</span>
-        <strong>Messagerie</strong>
-        <small>Discussions privées et groupes</small>
-      </button>
-
-      <button class="member-card" data-page="cloud">
-        <span>📁</span>
-        <strong>Cloud DMA</strong>
-        <small>Documents et fichiers</small>
-      </button>
-
-      <button class="member-card" data-page="programmes">
-        <span>🎭</span>
-        <strong>Programmes</strong>
-        <small>Programmes des spectacles</small>
-      </button>
-
-      <button class="member-card" data-page="horairesMembres">
-        <span>🗓️</span>
-        <strong>Mes horaires</strong>
-        <small>Planning des cours</small>
-      </button>
-
-      <button class="member-card" data-page="gestion" id="gestionCard">
-        <span>⚙️</span>
-        <strong>Gestion</strong>
-        <small>Accès selon les autorisations</small>
-      </button>
-
-    </div>
-  </section>
-
-  <!-- TABLEAU DE BORD -->
-  <section id="tableauBord" class="memberPage" style="display:none">
-    <div class="page-heading">
-      <h1>Mon tableau de bord</h1>
-      <p>Bienvenue dans ton espace DMA.</p>
-    </div>
-
-    <div class="content-card">
-      <h2>Mon compte</h2>
-      <p id="dashboardInfo">Tes informations personnelles apparaîtront ici.</p>
-    </div>
-  </section>
-
-  <!-- MESSAGERIE DMA -->
-  <section id="messagerie" class="memberPage" style="display:none">
-
-    <div class="page-heading">
-      <p class="eyebrow">COMMUNICATION DMA</p>
-      <h1>Messagerie</h1>
-      <p>Discute avec les membres de Danse Moderne Academy.</p>
-    </div>
-
-    <div class="messenger-layout">
-
-      <aside class="messenger-sidebar">
-
-        <div class="messenger-sidebar-header">
-          <h2>Mes conversations</h2>
-          <button id="newConversationButton" type="button">
-            + Nouveau
-          </button>
-        </div>
-
-        <input
-          id="conversationSearch"
-          type="search"
-          placeholder="Rechercher une conversation..."
-        >
-
-        <div id="conversationList">
-          <p class="messenger-empty">
-            Connecte-toi pour afficher tes conversations.
-          </p>
-        </div>
-
-      </aside>
-
-      <div class="messenger-chat">
-
-        <div class="chat-header">
-          <div>
-            <h2 id="chatTitle">Messagerie DMA</h2>
-            <p id="chatSubtitle">Sélectionne une conversation.</p>
-          </div>
-        </div>
-
-        <div
-          id="messageList"
-          class="message-list"
-          aria-live="polite"
-        >
-          <p class="messenger-empty">
-            Aucun message à afficher.
-          </p>
-        </div>
-
-        <form id="messageForm" class="message-form">
-
-          <textarea
-            id="messageInput"
-            maxlength="2000"
-            rows="2"
-            placeholder="Écris ton message..."
-            required
-          ></textarea>
-
-          <div class="message-form-footer">
-
-            <span id="moderationStatus">
-              Les messages sont soumis à un filtre automatique.
-            </span>
-
-            <button type="submit" id="sendMessageButton">
-              Envoyer
-            </button>
-
-          </div>
-
-        </form>
-
-        <p class="privacy-notice">
-          Les administrateurs DMA peuvent consulter les conversations,
-          y compris les conversations privées.
-        </p>
-
-      </div>
-
-    </div>
-
-    <!-- NOUVELLE CONVERSATION -->
-    <dialog id="newConversationDialog" class="login-dialog">
-
-      <div class="dialog-header">
-        <h2>Nouvelle conversation</h2>
-
-        <button
-          type="button"
-          id="closeConversationDialog"
-          class="close-button"
-          aria-label="Fermer"
-        >×</button>
-      </div>
-
-      <form id="newConversationForm">
-
-        <label for="conversationType">
-          Type de conversation
-        </label>
-
-        <select id="conversationType" required>
-          <option value="private">Conversation privée</option>
-          <option value="group">Groupe de discussion</option>
-        </select>
-
-        <label for="conversationTitle">
-          Nom du groupe
-        </label>
-
-        <input
-          id="conversationTitle"
-          type="text"
-          maxlength="60"
-          placeholder="Exemple : Groupe Moderne"
-        >
-
-        <label for="conversationMembers">
-          Identifiants DMA des participants
-        </label>
-
-        <input
-          id="conversationMembers"
-          type="text"
-          placeholder="Exemple : membre1, membre2"
-          required
-        >
-
-        <p class="dialog-note">
-          Pour une conversation privée, indique un seul participant.
-          Pour un groupe, sépare les identifiants par des virgules.
-        </p>
-
-        <p id="conversationError" class="error-message"></p>
-
-        <button type="submit" class="primary-button full-width">
-          Créer la conversation
-        </button>
-
-      </form>
-
-    </dialog>
-
-    <!-- SIGNALEMENT -->
-    <dialog id="reportDialog" class="login-dialog">
-
-      <div class="dialog-header">
-        <h2>Signaler un message</h2>
-
-        <button
-          type="button"
-          id="closeReportDialog"
-          class="close-button"
-          aria-label="Fermer"
-        >×</button>
-      </div>
-
-      <form id="reportForm">
-
-        <label for="reportReason">Motif du signalement</label>
-
-        <select id="reportReason" required>
-          <option value="">Choisir un motif</option>
-          <option value="insulte">Insulte</option>
-          <option value="harcelement">Harcèlement</option>
-          <option value="menace">Menace</option>
-          <option value="discrimination">Propos discriminatoires</option>
-          <option value="autre">Autre problème</option>
-        </select>
-
-        <label for="reportDetails">
-          Informations complémentaires
-        </label>
-
-        <textarea
-          id="reportDetails"
-          maxlength="500"
-          rows="3"
-          placeholder="Explique le problème..."
-        ></textarea>
-
-        <p id="reportError" class="error-message"></p>
-
-        <button type="submit" class="primary-button full-width">
-          Envoyer le signalement
-        </button>
-
-      </form>
-
-    </dialog>
-
-    <!-- MODÉRATION ADMINISTRATEUR -->
-    <div id="moderationPanel" class="content-card" hidden>
-      <h2>Modération DMA</h2>
-      <p>Signalements à examiner par les administrateurs.</p>
-
-      <div id="moderationList">
-        Aucun signalement chargé.
-      </div>
-    </div>
-
-  </section>
-
-  <!-- CLOUD -->
-  <section id="cloud" class="memberPage" style="display:none">
-    <div class="page-heading">
-      <h1>Cloud DMA</h1>
-      <p>Documents, musiques, photos et vidéos.</p>
-    </div>
-
-    <div class="content-card">
-      <h2>Fichiers partagés</h2>
-      <p>
-        L'espace de stockage sera configuré avec une solution compatible
-        avec notre objectif de gratuité.
-      </p>
-    </div>
-  </section>
-
-  <!-- PROGRAMMES -->
-  <section id="programmes" class="memberPage" style="display:none">
-    <div class="page-heading">
-      <h1>Programmes des spectacles</h1>
-      <p>Informations réservées aux membres connectés.</p>
-    </div>
-
-    <div class="content-card">
-      <h2>Mes spectacles</h2>
-      <p>Les programmes seront ajoutés ici.</p>
-    </div>
-  </section>
-
-  <!-- HORAIRES MEMBRES -->
-  <section id="horairesMembres" class="memberPage" style="display:none">
-    <div class="page-heading">
-      <h1>Mes horaires</h1>
-      <p>Planning des groupes et des cours.</p>
-    </div>
-
-    <div class="content-card">
-      <h2>Mon planning</h2>
-      <p>Les horaires des groupes seront affichés ici.</p>
-    </div>
-  </section>
-
-  <!-- GESTION -->
-  <section id="gestion" class="memberPage" style="display:none">
-
-    <div class="page-heading">
-      <p class="eyebrow">ESPACE PRIVÉ</p>
-      <h1>Gestion DMA</h1>
-      <p>Accès réservé aux comptes autorisés.</p>
-    </div>
-
-    <div class="content-card">
-      <h2>Gestion des comptes</h2>
-      <div id="accountManagement">
-        Les fonctions de gestion seront disponibles ici.
-      </div>
-    </div>
-
-    <div class="section-grid">
-
-      <article class="info-card">
-        <h2>Actualités</h2>
-        <p>Gestion des publications.</p>
-      </article>
-
-      <article class="info-card">
-        <h2>Horaires</h2>
-        <p>Gestion des plannings.</p>
-      </article>
-
-      <article class="info-card">
-        <h2>Spectacles</h2>
-        <p>Gestion des événements et programmes.</p>
-      </article>
-
-    </div>
-
-  </section>
-
-</main>
-
-<!-- PIED DE PAGE -->
-<footer class="footer">
-  <strong>DMA – Danse Moderne Academy</strong>
-  <p>Application officielle de l'association.</p>
-</footer>
-
-<!-- CONNEXION -->
-<dialog id="loginDialog" class="login-dialog">
-
-  <div class="dialog-header">
-
-    <div>
-      <p class="eyebrow">ESPACE MEMBRE</p>
-      <h2>Connexion DMA</h2>
-    </div>
-
-    <button
-      id="closeLogin"
-      class="close-button"
-      type="button"
-      aria-label="Fermer"
-    >×</button>
-
-  </div>
-
-  <form id="loginForm">
-
-    <label for="username">Identifiant</label>
-
-    <input
-      id="username"
-      name="username"
-      type="text"
-      autocomplete="username"
-      placeholder="Ton identifiant"
-      required
-    >
-
-    <label for="password">Mot de passe</label>
-
-    <input
-      id="password"
-      name="password"
-      type="password"
-      autocomplete="current-password"
-      placeholder="Ton mot de passe"
-      required
-    >
-
-    <p id="loginError" class="error-message" role="alert"></p>
-
-    <button type="submit" class="primary-button full-width">
-      Se connecter
-    </button>
-
-  </form>
-
-  <p class="dialog-note">
-    En cas de problème de connexion, contacte un administrateur DMA.
-  </p>
-
-</dialog>
-
-<script type="module" src="app.js"></script>
-
+  <div class="footer">DMA · Danse Moderne Academy · Suivi du spectacle en direct</div>
+</div>
+<script>
+  const LOGO_DATA = "data:image/webp;base64,UklGRuo2AABXRUJQVlA4IN42AAAwfgGdASpMBNIBPsFgqVCnuTm1IlTpczAYCWVu/sSt9r7v4pfxlZucT/nXNe5bh+d/T02OSr+g9CjyTttzqjyq9aoW0Adoc9+x1/sv2h+FPmQ8/bzOeaX6bv6Rv1XpHdND/cMkt7Z+rj4t9zPLv8a/Uch70TuT/kOQtgKfk250+Z5gVpbqleMNgToD/zHlZBmQvQedhMwbqpcop6enf0k4EKuFMYzrDpTUhZeLvi5+oPKS82kTx1QsKWaaW7COFHe2gIvkuCYFWVzj499RyQuKwlaLAXQS4RHpRIvkuRfJdvIj216aVF/58imlt36ffWSXIOcSr35o2Cku6KZfkFO8EISmexh1kWLqoO21+lvaAOOaOZwZfIa8SaKY9QAPEzAChXeYOZmVdFXaP2jyuQI/IS1q2Q7NI5bRHG0zDUPpQwTVHtJZ+QbGPWhl4fLrHpvkT2S/oSKqruC9YI0STER06Qcl/ljeYEaFU/voIV7q8F2WvarO5jdBO/n7qUM3fhi+sLldS0VLHYHVDjxqbA0u6Uqrm0xVJAZ+XzALRQotc7rKi5ezuVXL3tDrhhcffPjiQcVWquINhB4FA95FmNUp10MaPsUHtN9HnublFh2l500L61aFSGu2eIwtDSg6USCQYSn2bFqcqBKzQE3DXaXdyEzsqLn9PQdiUAhSEHhwQEqqvtPIK1hHkDC/2omsOjdXOEoxdH359IhaqCzppdW/VjT40fIez3AYE0NlMVTS7Wr6xfv3hnYNIoErXzQqmcWyRPNinLi/ASJ5SB6wSSGWeURyIvaV1b40uUUHDagCcxlT57UR4oVQ3T7R5dsMdGz38KTRLivnj0SKgvxU/WMS/XB9CebtQtqh22rkf9bamFRU5PTZiFvS539tjLZfeD/ikemdljOaJS/bf8NIKbkOmB6wWTi5s+ktSBMHb1aWC8NrI2M1tPMX9iBKGm3LiWOGBi/f+bUbgeoSKBzRddNj0t6SQtLn11dVPVhXn4T8dUT+RHZ/VwOqIBRRUxgdDEuUt7E3UkUYQayZcmA4Bl+AhjwkrHjSbNgJdY4in26h1/OBNi/LLN5pXJd0QQHwyCcf3FznJWjsftzyC9L1j1GJlVT21Bmu8obhnQv8KQ6MghNDLaL34yVqt7GNsEFFdei3UiATRtwXkjRdu+tl4pFjPIvSzG/KTXYDigH14FFI45saJkboUhIq2bBVhO9iU9y/DbNpbqhPRgmNKOkCfbZk/KhStOyRbYiQKVV88ZkobgAc3q/CHTC2+gvBZPnINrAdfB3n/gGONT+ljVS1DoOTlinMCGQ3LRQyVxmK+OWfkFd3eYfxbzsqCpyTodQzC+G1H8fkNfefhTRr/rGgU6MCF/0uBieWjfs3ph7WR4s2zsqjdW4r4F+Dqfa/KzJkysXm+4I/MxdwxMj3Y5pKrcLPgXOUeDRpqUtoqd3tedzuWExSlgSpyprMmJXbPY4yoHYtxjBJd87AGLkJtFGubfNlt5ej93ShjQvrsUfvaqaCCp9gneX/5I6Mum6HxdZwBA40uWTLX9bcsSn/ZuhSF6YcuXmycDJ1+83g1EDAKGqa5gWg3mRrS7MxpH5n7aEND8N8N2eBqPzcD5TGmFj13tiuK2BCmlXgX9rEkJs/3mZD1HS32Mbak6Yce7sWx3a8S/StZyqUoLvSWQ4rBW0YVFzY35dGmbRbNKiG9fYSApq6ED10CPXRz11pALEpldLB+MAGNM4dhk9xYebIX6tDA7OtkJVXdozzAL3JXxBfwLoSAi8rPIfebII64ydxpd43tto6BwHIe6UakHohlk56mntkr/rAQLQNjW4gzYaS7kJdzz6NxpeHSCjowsOSUgoILTPPX0F1FaVQFJWIJzYpmnZKuGx6x1ochGj8b75T3vuR+JYNmPO0mNmoynecvQ7bE38YSmob4+t8Qx7T3Nwlpwmd+nnPx+52HGa1JS5rppk0Ig8dU/Kx2ORoShE01vlCU1SOJy6Ju2KbCiNdYAQN23avBRER6OmOzKrVEM6cNVxcPl8oEu5mtOUPYzHBVujUnL7PZ9KxNRtWR+lYEvWxGt++0NO/yoWZTlPOHBEdIlClIgyNZGATp6+nS50mQME3y9qw+XPdWjf1TBOgYcBwN3+K0h05d8P0RfK+uG4s6j3zSosrd43NeCBNF1OixjscPueqES0Mf3j3Q/oEGggVv7/cFarmQa9pq3+7v/NwJ2fv6U0ljgqrlPVwx+iKyacsMs+V/BlbXV/KFXAZeO/qpaEDJPVN2RuYWNM1IMkqKD4orT2J4i5i9BegE8HqMm9Zm6RYjLaYcsXDJf5mQe1+BRgu+jRxAbmR+8if0CL4YT9U31k/H87+xTexsO7X1A9/YlSoIdH47U05QvThz9eHX3srTSJnwf0r1iY0c/ZZ12YpSQ8HltRRkM88wJ5fVYlPX1ZfixnMEA+L7SbUWuNzRblo0ut4Qfr18P+GkiNUVO2OHiSi7BeghwFF6T3CgXJcBN2HFuhmo+SfpHi8qCfz5L5RerxjiVzE1Tl7jtJ+gRIY5Cx6m4pivPuGI3HUo+0FDDT2vbX1X2om68LAdPTDyd84VFs2VqRCLcrySZ/IL4n1EKc5LQY17c5TU1vCLuzUyRfCjH8d71tRPN8FUD7GvQeHiYZs9kUgihCV8iRjaEkbE7TL+LvnsxGXhfzT5WTKPPUg/L456vfjCM9Dnwj0ADL2ySmcFqW4CNchyzh1Fna4TVcdlxkmizmSQu4oJTwscCfcAwOWTe3lTbgytYO6BKfuzG5THylQZuZJPm6OoFOrvPCh4La48Ab4f9yKMlTZlsm9s68fasTBiUq/EOVk1lo00BmFpynNglAUkfzEAhgSSEN5ywuCNJBIyaCHOMZy8Hc2CnpE+PyGVmP68zRdHFfB0HBNYnqU0BDILCeJlrf1AJXXsaNVtjiB4FWRnryZveOQ5JEn7DQjgxdsq1xB4DZzswLnsxLz+asfBU/h4TyQmW1C/Pd5Mj2jrdZ3d8gXn0JNfyTKPaQ/Sdao+uny2PJd/2rRARNEkt+IgScpvTpcSqnZq2zGCcTDpNRxs2yl/SJ8rLrvA87Pxc8fZ/AQZimwlTqcyoSLudAL2Ee0BrInZqwrZSwXjQxKQRAQjIvP72kpJ6JEO6dJFKDbFu85YJQMxdbrDxSaYwOXp3notbtJEd+ogTsElDxlApG1/ayc30C3NaoWrgtFVHkzVJO8ULgP6FK/wZNChrnE2LmoOATdX/ZtWU/zYEoFKAzGbm+gcJITQH1E7K9g/8xd0AM8n+OaGMqCd3TaKqIBIVRoir0ZYEkumdW2J5Num2YrVrNVebXpKDQ+zfCfkhE7y9RUfhipMYx7poPz9gCXlJPMSTSa5ny4+J0JSw4vpa3lv57JQIPubHZH0KaGBA2Ijp1bTmV6KgJxn/6RL5Ke96+6WHdnQSybkde40eCJ/4hNuVxesNTUvcXOpSBZjs8HBBcynpvl4Wrg4+bX3PgNm2GprHXiEbmuR0CAMqm36ye5hIFuSmoJfGvprumDilc9ezRz/ZYaqghVHmlj3K7yw0Htvm12v80/VFqaeYvgPdGuoMMLvYV6T9nwlgbsdHUy72NhMHbn8joPh5tTPRbmTqXRTZCcGHQrMfjTmSDgWSkgWe+pTGBJv2RLLp/jXNP6fWnp6/h6YX4I/rvo61dw57nz/TWU0VN16MKr9RuTo1p0CGNo+1kRqvUlWYT3lqifNtHO0q/M/Hv/DfNjuhbOo9bsV0xYnikfU1wh5sDtL3hATj0Hz4v1r7bQctlomPdMMWHz7PtBwBOETEG9e8p2bOD9h16BQrnPki5GAY6IYbuKYHylQF6RLMrqZDhmfw6aFTota2XVLEB+uK3h6qYGau1q53+9fCcw4YzX8X+46D0O06EW6Nsr7bVCv2NHF8Rh2HXUmVuApli1PuIeoUrRLph20QaCg86+9NwaXOBiLa3LUo3dsZgQIJ3KSOwpOCKf00so18NdSCW0EmcY9rSLLsKAeQwlr47XLuuit4hwbXwEWsWyPM8+mR0anmhEOeQ3yiQnJP6xQRMLAHK0ztD2VyNhGOZqYjk/8ueSKKaK2ZAA/tAQ2h72t/6xmjMgEEf1ZJRust2UeewyjNjeLYWXvTBAFwcYrpZxKMIuvDwYkpEqU5jg3PY3pxzisg8U/T8nElBgpeE10qtqBvVyyvGVaZLEfrswWoIdaS6bx/NrcFv7GW2+BbcPGClEX4QtdXiu6pammacMqQUJiXRY/Me/iTmhFTmKrDnIEzENk2qwnWW2aJLJfqCWHQvx/oTRjcdGYArd1dqe49yJ6cOvmKaogBPfXamTN82ugE5cjKO6lApff1ctm4b2kyh/T2NFuwmUxKls07tMTA+ntzhr/cJ17H6x2o9tfxHOpuRWXqUMYPhWh+LxqZy8BRrXFSgc9pssMItjJTmTP401KV+2P+5VBGSGpVLZfxPwbvayWGoaw2b62sLnaQd5/A+mttRq7hkFHV5x/oWVb2zFUH2fEpV6rXAoZFtmtwMSIe64X31YuoevM7pW3y0fiRI//+le0n/J1gPcR83G8krfvV+/c9XXyBUpSPGHF3iKTCWMfwvVqyhPFp0EF+nREs722CsDwxBPLGwcbzDYoQDZjd546laRlAQ19H67qhLLBy7ZGh8Zxs81gAOUKEnEZA0I+6sBoKn3HmUF2hXEqRMdatNE5HMacjbjXbFWVJslBuo0syFgUSCr061m8g7ufLqB0EvU01tjoX0ZmEHNYK2ogYvqt4GYaRDlzj+wvdZELe8C2bb0PVTRIOgAXpU7D2YrbooGkpy5YzFfSOXlVGPm+jRg0iGVyYcWJJkNQh3ru2MMH6rYMOoVbiwHhnU74zn7vzfYVR2lNU4ScS4EmnekWkvPtlgjOUtR9kY2LORTrIUjMTaqoJo9+18sLbV04gpEHcgAdhb/eQGgtazGYM8mpa2cZo5PejqK0yP3I5onV8+ZtmhZED6KeNPhOvBZi1lMyJTYXH5X3xdRzOaHGx0zGrVC6BrWY/FIxxYd7JthUeHPbn/jMUxWIYrYz/EnU0GKT5ZvG5hgiVbWAjC1V3kPwkiDiskZuypJcskk3RJ264UR0JIIOB9uGvQvK6I+entjn3VtFF0ac5o6M6wqKL6JTGHEtlEDpBC0A2OoD+Ysi/AJvpv8FWIGSRBXyteJD01rP1ojapBHZ6A9vPyNcCuVYH53ycCHDy8AnM9qtSTd3lTcHQZBGQq1/FcmglrKrcxFvfmrg2MyffQ5vtFioIrwq7LctRh3fFHgFrA1FdsSpH1S4UDOIQR2Oi5ltOvZiNp8V0tkHPtIUSXsMKPNFx/n784QAnZnRJpJA5bjoUpAQ9sqgTBhxl5/F7UfY8pnJxnT6zYmEpSBcz0GEEI8GyiHZBsZHU5JhVIagFze3UguMEN74yj7/VF6FpqhENXVlZVUnxRNvfAvtsMep0TzgPMDUFOpe0p8DAiDDKKEipY7676LO4MQETRXBR4MMQuQ/CY4lC8NHwE8tZFLC8liccTQT0ZFPyo0kadxpZqEuHFC2+lebH0O59OSZP9c9yjaP8k1kzzW4GWlUL9hyRqY4zW4/e9mlDIK4W45gVWqMYXYnyC0DTlck/hSN8r5np7R9JL6x8tu8Gej1ca+vkHQxSsbj0pTtqfDvlxyK21bU7FwB1Clp0H7+xaz8AQjnJEMRnIlcnkasHgA79saT/k3ff6Vj8sMA65WtlOiDcg8mwKxQ4bhn1/UImpxO0c11qejBwvA8cr6pn/kvaJTApKarc2komZ9s1+tAYMg95fq7IO9SP03sjG+5zP8rE8QT5vnMZj+Y0wVUw06lOvrqjXKkO2IXa7dxwsCV6jlQmqwS7351vRo6h2O2qMa2G03W6R3YbB2bTmeMXM/sonCylylNNWG45Uqs0ZrcR3eVONlUspk419N0UiUbmABIg+FVc5rmdq47eoNh16o/p0/ZHsK+L/dSMHY/V/Wir7Qdmpj0ujqG0/meznldA/8K+Z0pan7iyx2upufhWoQe4wMyKFur0y50p23JVIESCd7/ywW2DO8Mxrq99pAOosBKtdzemkj6GZADCg65d2fqxQ1070Bs2D7VPavZdcw1l4zn6jb2z3qYFwAOJsjdBDNIrBeJeR+3brYZcvtFezep7eYbIOaPoiwzIHLu/KensBWMIjnrR1ihjvuBe32FkmmKpG9QwsqRqzWx779CV5qbgiNgDixE+Cnyfh78+NChbWK/Byt1I5UiVEy5A5M8FtgUGA1F5I3m0Nn4StZiJtVxlXigxfiTJQtwPQBvEiXPL2g9ex89yyve3jdtv5G3M/aSk6RRbqo83mHqQzbo2yehT7yd3ZQHSSi4VYtHJbThlT2x7GkFnTEKaBjiKo6LKxiWSowUNRPM8tGe0rowjRzmc8O4/6NNRv37zn5TrGKEMTL+SJdGEtcI1t3myXEjxx9Z9ctgTYxPrs+mflj8UhsbDFgg/HmY0Ys9iSgp0QEcOPNldcSyD6715r1GdMYo2KGF68APW8oU5NREpUMkObXPCo+6E4KVkJfrWDHDzpaUfOxciC3AJeVLcnw26qD6HCGJr5XtQcNSkeJsI4SeseXFCcJGsxq+jpMKCM7+5bAvxc6U+RPIsxpKI9GADlZGehP5cSfyucHIX/pH/tmitaj/1wlyIrzgC9x3O8c9ZBnXeXLuGcwrKTJVpQ7aC/V1Npny4m0RdQQ4ZIyDSQoOVgSVQdi5epXr1q9/caB9ILeySP1+I4FhakAncN3uuUvBRBub1z/tcxkYeU4yDKwGJGVygyu4ZI+zrJYxfer5DlikMEm/Aa+/nqFiG2MjG7vRS7tvoAlgdrrlRsEsHc/0QN/iCNVqVrVkqF0Lb0w8+qpJMiIj2tmDWr/hwxyJh2ztjnhvqWUIZiEPjmMz9UfeEY5+caeqDDleq19eBRueijmbanTRPYvXe8xNldZIEPRp4KKmA7hdjreCjfH63WraKOoIbr1eVD5vvP2NEn5Sq+/Yht6Xa7928R1QvZQypEz7PT3RZft+V7fDdaAN8/h3p/6a/LoF8fyYR4A74uL27imCtQgBoWMco/UCG/BjSDdBCB7AmtpDBvjDpLREkI9Q5VP9ljfSJn/CwKJdDo49+S8MqNZdJEJ7d+vMnJuCHZzxGCt6ecXWgEg5iINphyI4Hzc56VQ+S8JJr4ItqJ16iz8tP+P9Gn0Shdlr2Ns0lSN9MJ7PIpk1uakMRvzYr2iU8pciW8D9NzjdAKdxJLfPZvXEbjsi4Glv1lMXlgnH6uWQ/eO+xjxO8lOxk2CReKNXFjp3wsgjyGmLko7jXov5bdfR8OtYgAW34xxz5JyubOqnkOBNko4gOwsDiol/HwnmAOfWsBd5l3WhrXOW2tNOGM9glbIm+o80rYAk+DcBusWfvXCufRjk2ksO1tGavg9x+UFi07z7hczmZt/XB2BMmb74GlM6TqSO8+S9Ax/ye2B114W3w7cDwigm3w5T+nWUdAZU1K56FOTV3zTYqWx0/J8frAgElZGUQLqMKr8rQGCOGAgA0kRSb+YHgWuwVg1xlPsXJ+uADyBbiW5oxsvuBVCFp170vOmgb9oUq0hiGz6UXk4C0YlPPWCbrEpsk0Q5Wm+p5zl9qbkZy7ttdF1W2RgmmMrB7xWILUtGttjzHmOkwOnjkNFVV5CMQNCd/jo/20xXrrBSQTwuJHLzQebFEDCjiHHIKfqeWzNgxj+rmCyouuGbuo+mfffq7R9dlwwP7LgMjdpAhyuWP+FltGZ+cxwG/rTJlqLCzQwFuDKAknwa0UkyBjzrmVvX4BrkTsAMVYA/QgxgvRABNUyqZg7yGFKoFysn3uzMY9/rwIw2KqFgZFE3HVqlczf3njHozc4OsyBz8H4FfgbtqLYPUuR+zMBPlt9PmkpsV+XakaNfTYcLir6tF6cwf7T2XUbNH76WRSp8nP8t5tgVKF7/mjPLDSIkq60QGvYsFdnZ1YI/vkiJLi/S5AVttn138aL0rmK+czFdKBIeE4i12vvMkm7il729C9sLnWemxHWAOcc/OU8IQStSHj+8x2KCmeHS+r7vuqzoVZvLYP+ofm4Bcc02PxSIcqUxaPHhbX0kPmHH70hswWnIlDuU9ofvYNqj0g3sOTIRQhzDm7Deky8NQqgU2Un97oqD7JFU/v+icGDMAOsUZzleroSr/ou9t39HQ2+yRgAMgDR9xhXRX59SA4dpoZ37OmPpoEmWDH2YWYaEQzZRgj/7O6nxOiczZ8kj2tRLgwHsYnFCrOZJMWjj1CUvZtatTcyEKUIkTh9PyXm6NINstarnxzZLv61X8KsbEBuQ3rYbIBds2R6+6JS3+dWcBS61jTeKVMP+WTgIXstvxHJX3K7lrYRXp1J8t9VduetN4r+NM1ROn5DXdz8JtBmHNx7PsH/U7YLQXaV0lR4Khon1M6S1V9l3K4/v8Be1h6Y5iLll9lf2UsqwW6vTIR+JiCGYkTZbpC4GwfEnN/xBylEHzqo4a5V6SVpRussInwzXE7xFu/EnpP+45bCcg7doSqVgmSImZVXMT7iPbjOJV7VwRwxfXbOgi6hnwHihLljnUxwQAtDMxC0RpWD78ioCdUmTpPBIU3Kgpw6t3M19D1OMaizlnlJVYO5EKM6zpWu1Lbw42A7S9jymaBrdWeR/C4UMBF+K1bo4R7bGd5cQPXmuWsLIZ8i99QlrgfkoBWHOBoySopkbMIYmbvQJ2j4vK3qDuN2Q7zn/0Bec6i3WwukGSM3AbvKoHcz5ruE4ywSRn1KFmsnS2Lq40FQ3JokHLzj+a0LNM5DB5qKn5aNapdjNIQhC4E2nHIqJwQ2uC2zSuzAaWIlRxwjne4ZfYaCqgcnjrk/tAM0AjvxSGgwnXq3a30qTYiRnRHV4ZX0Fn/HZWBhvOpyuxeN6LIqfeMJMWOHwru0XRHh3wQVgXMjfwque2KFqM4j5OUAm/D8J1cLiP+X2mTRHYknA92saDw998bi/Wl/joBBIDVnHHxMjIo4jy8tQAuduLpL1Ff+hX8VYiMr0KzsDJdE1L6kOPWB+L+zXGNZvuTIk78f2ri773TX0VeO1BOZw9TxIJMrbnPaI0sncXx9k08L1b2hPGC6eSzZjoqTQdi7CO8E6zWHNudZVfq/Iqh55kBzWMC99meEfHm/cli0U3ItzDb/dBXh/jF0ISirynaDcI8wQ5HowK9wjsQ/v7SN7cW3HAeQqXIVgkNl0CJq47gJwxilCt9e7l2KGy+zWwg/Uq1pN1e3WspOdYCpAJgVRgIOQUovMtmmH4fkEMFTYIRGwCVrxy+bCLb6WOt4AJo0jvsHoaf1BV5+9ogMVWSvvVeU/Vdm8nfQV4PFhvJN9YYBespX0xUQb0qv5SGwsfYjjMnydqVB9NwhHusrwJYCAcEmU/Aeyx6ayqXZWMccJY0ca5nUvL9G8TPrZ74EKu4GsemCcXJjA3a5MkaPsiSIQEp0AGMgPDoQoShQ12JdcLeXitAStHbvYxf04cJrd3OME88dXSkhCQpzUD/RJFUEdBQqE3Zf+yim4z97T2e4B5NKhr53CILnw0HB6ZdyeHLLfqabfdY1paB1Sc4FPvErBArCnX5NKmhylnO76yxnVzFzojhQJW4DdiA3LhmoQodNxWg6PbDR8qRnWHwKQud6T0haK+DFbHXM94dnkfnJqh0dJU2RnFb/u5sHmxvYidzOq+sBOkNixpegevuVkcnZTuL/TVqlP+LWzMDxe6Yuig4C/HDPV4jetBqFUgeKtHObi0KQlhx8h3D6oVl4Q/luE5/+Jm7nIG1n8kzxejCBeMubgwgkyUZZwAZHxyyoyCwWoPbAdg+8mDOuBl54Tvylvkve4s94PocFcWMWvgS6Vbp1u1CSzbeKjd0pnanZk9NhNp3nUXd5eoTtq1c+Ayasnyol9ViMVyTA7uMrGOqdhqnFCdglGJMs4AfjQoB87H4mCu/tFXZHM4yy/OcriWonEv4B5X/d6MQ/6zmNCMyUEuh9fhoAAlM03PTjiLs94pq/+4fqubVLwuR1gNh2immAoiSMsvilTtVGgkNyl2rJp07rgiU4AMR0myzy6/1HNL7VS5CqFV6JVXGf79lDuYDj4h9aYKfkm9uRYn6gwnHXSlHJ94m50eZcwLnBkIDH0nck1j/TkdI2JUa8WtB4I+kWvXFLvl7XYQikxhGA+9XheQezO1lflDNbbn/6ssgcwKtkdOh05WZaHv+LVv35AMvPD0X3iwp9HzGILyB3cWResMtSArkpyiIPlRwJBJ2Fuk4GdxCOdNXzuDMq29cTTfUlLYjGI/3HHXbfmnbHw0CfnbSXDFwyffZAC14vnr80vDm+ocRd+YpuUNJCKtRLzPzQvH2VD7d7DEhD4qz2bG1VCyClLQspQ4EP0xMBvC5X56R4Tkd94IUKPMJRYqLo92HtviT7QQ86yar/ZLb0BWtxyHg5JZm/pCSvw84EICd5WRsaRKA2aYJNI+KazXPi0p2gPy8CNnn/KrZ3UcEKJwEnsmubsWddyarYud+FwoXXLWJSMutTY4p/DTsr1QtOyBd6+aBh6TtiRW+Iej7L5kwCOrn9sNT2rmWzUUAhyA3KOzG9y5E06+OqskjCJl5GvPgpcZtZxTTVVF/UvMyIw3vfiuuFQNj+QeO1ggjP/DQsXI5JOyEquZB1f6SM1iyAPsO/2sOe5QpCiSSGc/dtrXR/9Mhm3AH2wrsfrLTkHX7fZYjrH4TvyFgYf5Vvku3rINI51jkGSjeZXtsBZUrYdCnCxDA7E5ZIiuunL8TgMp7vbFl5pzvgOpkafNYuBxp3DHeCtPjUKhDQz6atwZJr8TVEEfWzG+gy4/Srjgrukp4/7AoT1KqOgL4Oja6bKU+vCG6RJfU4OijwffwiroSE7qri/HU0u0DHPxx1QnaqaYJs5/saupneQ4Tpqz82n0VYyg16drgfIG3RZ7gqjJ9oj9YE4A4C8V5JQPdn31hTdtohCUI0XQRB+Rsn+9W9HLdZ9C3sHWE6Hwuisv/vwtJZPb+ZTNG/LERFxxuyktUkKn0XuLgPjvKAxXYV/CF3ME/BBLyCw/RssTVuQXdK7CHMB9X+1C/JasGh/gHxXb5RQrj1L8Dz4k8KrHCFiAxJdhnVziKYDYWWrbYvWQXlu5vetrhF3Q5jqWN0lsQBQOQmjOX+yWOmZ+mnyHhr49K/Ifd3e+S2RZOf9WjVHFwJ/TurAsl/uD6hZ2K8VNkztSVigX8KmyuA9kh/U8o/R6PEIXCLktGNM+W20ITbbUgvp+q/sM4Y4hDd+AAsPUPIkcq/CTURSJyTo4HIk8epAZ1unHn1A68UaoRMP1xkChAZHiVQwVcB9FzAODBelRBD6F/R+TENQcUszqZRdy0R7JFY3Hzt4QE+XLKgJBnlFisa5dQE56RdFIS7lqClW0oMcAR3NdUJylhPHWUzt9g1ZlI0Plh+Jr42smMmVbOKmAVO1tN5ib8oozDylY17bI04D5LDapfWIiNiSvZNe4U9PD4mi7qP34kqPpIgQw1OsrmklxnmJQw1FSSd8MPYiC+vy0kpRmoFwTU2GNhCRW2xdsUDdlK8ShxHn4Vzjb5LNXNGADn/tJG4cPxC4bo93qdkaWaS5/8YxZnY0SRnXO8v+3509N3T4bMQDUgGBwJ022iOlU9c+GSQM6HO8G1mk1lduY7WCwKxiYGQ/PxrMchQwwep1dJzcOzSGfR+rCYL3x/Pib6Fdveoc1TsSOcUfriXpuDKRGReC0/WIsSc1BtRyih/vKChV5fFHqzubuAsq392pKqv4E+5nrDQkDBUmuK3EZr08VgK381kTORe9OJmaVnmozP8a9nrT9XhdD1lbuCaCEP0XTftnwn76Byvx4T6QJBuJ3hFxxZrVQwc1YmkAQkXm5++N8VjDbrVs7TVfjhOcm2mYrFZiCQT6f6LjBTUMrQ9hmxvb98c6/oCKQjwCQ7BBwDeBSmJI69P4r82VgNSwoMWBT33fBkubSGzn97xfpudJOd90dKEypj5ZPb63hYBSbXPqom0d/aQ/Bsk9Z4HBRASNPRCfMoB0bP3zVWwPogq6OoHQzf1ivGRUd3EpqKpVkfbcV514OWfqIvmQlPqwxIiSlQD3oMxjGmCPZunrVtOHEGqRqO2WQKM8wzAD+VBU3wm7kxWUnQ3zLFp/J5wLE90HU2z8wSeWy6SPxQRAAJy4sc0cTyBhwlYQXaZMua1D9xoz9FCSdrWHW53wVuWT9kCjfHAhQLlauWY3zZvv8Fx+QVcBtBp47DHyaZnUKsryQsvTTiAaFrT/hpM6azFO4539t1TB7P6TDNrCqTT6gMjA/TQ3frpwnZCorQ/rgJynPSo8nUQXwwnIGVnu21oaYHi5JmMjbbPLvAb0Wf7JVZHB7Ak9lhF/TTmpNf8QOr+RYuCYx0qhYiZbvKt3/frgbS8DSyHwbHrpji8+HWP89DBsir2JsEUEzv798TY3xq80nGdp2NloLo/vYiux3jNkyr8LxIcT+ONJoIASbUFKy+NOCgVXYxNHd6ouAHkS8BoU+zDyTXA91eUGNYzJbIaLlKLEK/qOSgmWJOmUIty+/xXKd1IsOlmmB/jmEEO3SIYRiZFqHdO6xVK+4Ai6CWWjWxUsx6CVpYnGNlNsN0KbWmGoxt75lywFGX9vi/hpR/UJjqNeO+ibVruh8tBjtx9+nJAuru07sqfNfJj51NBmSmssY+2CdY9FwnFV7EUGi20jWjAbFlsITc1YPeC3Lg4enS62FHBelOxF21nJ17NoRUTUvgM9Nq7fmryN+B9ELG6C9NKmNBxGBwajbbICvXXY0OjM0kBneJf5dkb1YUuwNlknvOx7JNzJHc3FWQqJnlQ9nnQyEwMOS0nMqkY6Nty58+FqqA4GujAbkqDVnFTuFI37oxMDxZbR7Y0rwT5S6AwYcZxejtUlGbiNH2yimC2Jf2qunQ/Eqv02A2UFK7DJRQJliyMWYAWnGna15javvZsY9rHrdH0E3ne+oHEa70/F6dHozoWOlpq9eUJc+GaiZNunz7njCn9VtsBeK0f6w0fAynbukhxHJNlZUir0Cv9fEagaAZMdc5Y5owjkeSVCNq6xznqVGGpcpHGXiUb5kzvULhfzJCNYtR5L94mQXlWZKVlUeTZB82a7KsN2bpkraefuQtf29XJ+OWtX9O41bYriqTLVQ/Ps+/r0M4zUlBMGt6vPYxoamrJUNWpaLjsHKDMtFLDBZkimpe/hkBTPTePRV2eFSAht1gDUi+glRlQfOQOBfeckTpwTcvap+mFUreL+p2hdhfIhaY1T8oelnjWdaO+X/1Y3jJf6m3vRO6/R65ea7Nx48z6dEYeyj+rHbrNfnxodKLfb0HCjKcjAUp+e6yttt0xvsJHPSELVkNvGPtMdYY+sjwZQWecyqizL46cYpJp7PDstYE55WgBJ7dlouV5ORkuU5SYoS2/gpQn3gCl/25whXqbVE+CxQDbpaDM2s251vsVDbQ/lFv1PycNL4wYgoak66iZEFDMJW40niZjraQ/m7cAwiuonTdAzxpKCIT1BxVGdsA5zcged9BejEh02oz6XtVq8jfgUX/ZpAvfE2kKLdH7N70lfZEzNfZjqspHrnuYez9jbeJOjjWWZ3onJJSFgRcUUGgczrAfMjj1tt9gAiI8+KgqChFpSncZ1S5fHvB15A7wtPY96EgnUXjx6G65dOHrkT7tJH4iJEsmX3HFgI4ahv3X9Wo/2/Hh9usaqzLaYL5T86Rp8Cuwes+OxQDrC65skOI+mFydYZsltWi4eX8LBkKvr+tZJfQZs3hFTjeNk+MpO5JrPxfRXxVXvbZmavQl/4wltIhi+A5SSQUZDuXbo9t5NU+dV6YE3Baf1wWkYvIx57AuuISEUyerRyK6k6HMQWJZaVnKeSnApRdOG4WisLDZdPyTRJanLlU/dVb9f/5jbFSt2BQHwg6DEzHyyVXgMVP4AI+GnMoyOufmwConPFVoaNbuVgr4EFaDskySLFuwOTptZwhykXbTSK1ni6xWYLyF91G+1I+q2eLXgSonfNdFgRo/kPgcPuDRuYV3flyTLLjrXm+twv5FF3C0i/sE69guENDKICUJTUyY2Ec/NgDNQTC+pZDc1FdQOQ8F9FUXbpiOc340BKlhXqzJ2dInWKGHvWAYLz6Mwa+vgXqQa1uovnPSw2rCyHXdPK4vrPA9UOKUUv9guHIAL6YJcqLHBhqph709PUCX4vVxJ+PtedKnTeFfJz48Wi6dpnmuFVVG+hvKjqvzxuVWdzWIyjuE/YxfRk+z4KrwzvvPuG1Sws235aEbc8Uc3nTaskIMzs9jpj+OfZ02nZEQrcfgpQb6GtlEMtHYQ98abdisfSEEA1x2J7a1VMXj0Uff1hiR5XNjGBivum5nRIE1LHN3NQF0ugyLGtuw2Puywf79YSIHfFo0Xi9NfokYZ0+W3UHVL0t13gp1bvXGJAAyFDtUbrAde+c2MmJq27lBT8QrDQ3FC38J+qd9jprxlDP0mS1BcdKsUybd9h3Lqxh4KrmrrC0aCYLM+/mS06Yk/1fIYtNcONRtFhcW9SgyT9/BH750I0UjfSm7HUI5uAGPohVShx8gZlza5qgNxRQoN9otLcbWu+FZa83uVa8QIKwYWVxixUraI68jMVRLe8L99BgDdlRREarmigWOyWhcfT5CnlCrwEpSd8aDZ5S8dsAt7ceTmoqHv6i5z6fsHOPnk9nE/ndMHSEDr5+36TSRVrEAIketRJB6M03tmdND3WrTqrkjhiUSKSJulY3GvlbkHIi2KSkOsr/MDBNkQ5xgrmUFGR5UQehM1qw0vfA4EvOUd1zAMyoPAGH7OCFLa1kAlyDYww+xVF230t980DumU3KkWZcAcmXAO7WhabBSdloMZttAoofbum467LAsNZHvTgKkc+v+oJ99r/ilnYCLznfD+OJe2Ao+SnHh5A6JC2aLwO5fKTyhDLctyHNEf6TNyO9pzSmRqGRGV5FGP/vwbObd6JaRMk/2I8Q1pjZccLXEY9ZTmoN97yMUrUAjHfMVaPEjWDogLWE4yRXLm1sjqng/nzcGeHhAHYrCH+NWfSxtZLWCFPrnXq291JvSE9eiO69U3K5FN5sR0dt/3r3Hw/GQTvU3EZAd7VfpaQaqwNDhh8OqF0G4AfIj3rCBXQvYsneczO/ysOiz9MY2QKpCewEtMRH9OXjPo2/bDGDfh7jM8JrHWlessaMD7b2yA6a/hN1CYUVCPzoUsEzOWJ/6H4bPj5zFnzkdNnhPjtTfehbBkKOTwjq5BSUV7wPrIAJ1ULyXdWlRWDmMvAtsvNcuDdVGPBFHyag2174bGuyinHB81YUgJ4iCEjod0br1zmydlphX+BNQp73D2EDJgEPR56mUIJfd0e8ifgQ/B64Qj9u+0i8vGvTVs2GoiMOczmBTZLpF2UxdL0vYcvwZHCfRTu0/dQ+RzrifEsl5Nwe6yzJ3HyJUf3yN12pCeFQ/SsFl0fte5gg2NEshAhQ4Ohxdx2A5oJZwvG2/t5DH5PlFA4M0SDj83KMYDtx9SzkXlQ0+wVrkxEmjaOh8pK9Plqh0UduEHilXW+L5G6x15azoDbBn0OfnoYEL0lNneFbfpnWs0sID5xHyHZQtGqfSmSgOtszys+BXRU6kXpNzeMrLClRpL4Tu3Q1JQBMXI5NTd+Za1e4D6OUEro8RY11z8h4AuWCD92yd2hD1LW3icxnzLqNXf3kcFjn4vkWIkGClsKl+/5PScyYU9jhFsHM6jBLwt1R+dDYy8+ohHHFuuuKqzZXSRGacTkBm9EhZRfE4pHLJVSSknEMJpITK29caANfKaOuLg82nxH8IJZQV1ZZlsjrMiFFoemmDtWZhBcY2th71izxo5Xvg0lDqiRQPqLzunWioD/jFbasQq6HxZweoAAMXe2TDzum1rlbWUGlFcQKMK4r/PDNz1KYKZWFMi0yHOwr/fSE0b+4swxe1sDsHPxayyuMHIRojFAxV+w41HlTNXGDoFp92fbqKVvAE4L2T7k28l/hGWPgORDisCVmVEO909612zT0oWYnHPn6VkgBgbn7Vljvn3vqad973wsAQQ6qfKZkkAq9XfTz5Jl+2j59lf5y2Tvj0iBAL/LUiHPZ4bJHrL/G9+5iuaf1OJ2L0IZmk8RD5zRXmVAsf/6hp2V1BpSdV0Mu6h2ttYPne+asm+9Ro9d4VWYZ+XG104aGeJ/s8zPsuvwXWjRy8E4EleC5sCqSjmVyExfkRcWHz3HMf1rOymg/pnOONN9U/nd9YJDZ2OsjhFvymX8KPmbBiTpDwdY9Ie5Y2s+d4siuAGinigiaX9jn4sqhkljYfdqV52L4Cn0zCYjujOUPJT6KNwKzuedKD7Z5A2RJOvRnv4IuzZDMnmF8b4rmRW0el7rIELED/x4jiV3rJXcCTe3os/RbFdaRfrzUBsjzP2Sa+2EA0E+L1McDx8k2/c8TL9KIh8YDJNtuyyEpJWNxGU9DqtkB0Q91Gp1Nzkcb6ELx1+dXLPLEfipGVJ1iulN5L+/A85J57hxzQZK9VqcjWHnWWHsnTIltunh7OpeTOB0C4O4bJZrts9AZZFroFcs01uLF78Td0nxuWvexVxSRRJpF06YF8VPMsMo7WOmpAsP2GOccSq5yyRIcrYdhYkIrDfS0ooRkpabvw9mF/zIpYmGGoZ+UvHZT8OPz7Ue+mt4kCSUE/KMX8V+geAP4apDr2mupyAbNRXZubwBwlASnGa7r0KT5li7X/+9o7YuzWSDzewnhXpArTWXPcmDVIA9VKRTLnaI7UdpXeVy+koV9f6kUi2WHh92JQtrVEEOfoBnpTJNRKo8F4KWib+oGL1HO4+8BmLYD1F2lmaauqkNoo8ZpvX1OWIhLiDorqfb+ozguRLouFbZaoqDhddnPS8NE7+2f0rmLoUrHSjYsasHpOeAIHtnTdsYB+CHsUtZmqYd1JsHnmlgazQ6YVy4iOVW7/VWdCm9oOFkIE9F53OzKu5Dvbf5hB5YPWRqUWXlgN/oSQ4x1uyL2dKWdAUfP49stLNLQPxaONHpOcwjJgHeq/mdxgty4IRBjxh2SYCobhD58DPCeCpkHxypckSDC1ThvIes+TzcDXO5S8Yh0aPDh0ntL6jd15Q+zNG0QU4hUSxNTr/FJbVPEQpBl55bJg9dZBC8TTN+pyKHGPgnWSZ5ssxZDvP9BWwo6l1nzjNgAqntiKr1SLAqU6AsbtoqQVsCT+t+9UK1y4FbyGA0BV6+1rBCKR8cXtDzaaSnZYBHIpQqc5gMYHoOIzNT+8iWUnHeHOoy2xAzTfBy2AGwJ+oSsUTScZxSzkH7WK7g7ty4t5LUpeF3sw87dKYnrXw5/DvkqTfH9FJxju28JYotMTCe4/YyyEGSAQeqrYDmqDXaT05X/LB4/BwUp+5F/FpVKWIAA2DClykZf7C4dlLa600QVkhZyQCDZRTsgLwNtSeJsezeQIYhwsN14PcG0coHdB2EcVFvSos3MZXZjMkan8GKZQSJoDX9cKFm2KApB+mqD40CVZUxBbtSSHgWshj5aH7Z2CosTBKgD98jg69LZfd+6NeeusKvLINFoLYiQXF0RVQV4EvD4k0eI5/SaDtDmOsiTS7MyKeBThlqbKhWT2Ojx9rIdop6vdrQaZQNuwNos6KYknA6WlCMFU/HOs4ldnT0KMPao28QabBVCq63+EgK93r5e8YD2nOABuRbi6CD1NsXkbw44dEJFcCSOgnDOsfi6w/JFMqMrQzbgQGTse1aNv2Ema32aCUKoaxOx9acsyrI53w4huWURQNoB+xvnXBLMY1ypPCgARnKUHHGKjuAAABPQlQgOXojdCvbwZZfM1jwicTYNlj/0ttcYA2uLbiCcqM4xRWy4t8qwGyIxr8weENmgsoBpQfSDBq5pIQAmPsDv7yG65nnTer4kSKdMqi4Hh4xAxeCap6ix1I67WT6dY+J95/8zU9FalSi+0yUuCXEitVYeZ5rsIH4D5I3ZABLoaS+1ebaFY3h0/9oGl/hMeCQCR+CEHewaox5BSUsVjrWVoZEde0gBAlAQFqK8EnUtl3fBtjCFDwLs5CTqPeowu8rAo/FU3z0xRK7Gx5z52OIVdKIuCzc2pn6BYGHj3nW8K9dsWW1rPQNCCEH7wg7dqEAJjgTjtX0sXWsXC37ZEyjyua9rv4jPaNB5EUWleXUvc095wi6ISYyux0oE2x4gAKQg8c4zeFw2XW4sVQICkvTebyJ0UQST2ly6Q6sKsAYNmo2xoSL0ijh2Ngut0wonQkLHA0oZemiuJcBH2t5dXOdeRFKjJu4MOufPFI2OxH7PyZlFzQ5j8DXrfdbqiae1wWP0QdRCp5gT84AA9m1NmAkPcFAYvQ4UBiOAXOAc/xbnEg7XOdnLCRsTCu6aIUowkPPBWrOKxtrco2ZAj0xVJKYqeYAY5MacaAHWcsUoT6ooAELCT7gxtN0pGX8ZNB/I2NUYtykwp4hP4280QTsOlmCh92jcyUDI7enp0dBfz+UZWG0tAMqZFg0udIZJqQIZbPgDC/qB1r7Io/SQLkCF46sQxu+CirqDR2M3RBrBzRUru/Gc1revf/hDVkJOvZ2Yfck2MJKCF/2gI8obeJNybiFcO0EJj30kr+YBUPgys4myADhwANM6QMGOBGoW7khvNdaWx76qJaTuTzVheQchuASU5ZOHS5NqsET+/5BcoNQVsheR3YJMIrkeqmZ3dz7vwK7h+DJcAAAA=";
+  const INTRO = 45; // moyenne estimée d'une intro (secondes), sert aux heures prévues
+  let D = null, P = null, off = 0, pw = null, sel = [], built = false, lastProg = "", programmeSig = "";
+  const $ = id => document.getElementById(id);
+  const two = n => String(n).padStart(2, "0");
+  const mmss = s => { s = Math.max(0, Math.round(s)); return two(Math.floor(s / 60)) + ":" + two(s % 60); };
+  const dur = s => Math.floor(s / 60) + "'" + two(s % 60);
+  const hhmm = t => new Date(t).toLocaleTimeString("fr-FR", {hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris"});
+  const now = () => Date.now() + off;
+  const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; };
+  const run = () => google.script.run;
+
+  if (LOGO_DATA) $("dmaLogo").src = LOGO_DATA; else $("hero").classList.add("hidden");
+
+  function apply(d) { D = d; P = d.programme; off = d.serverTime - Date.now(); const sig = JSON.stringify(P); if (!built || sig !== programmeSig) { buildChecks(); built = true; programmeSig = sig; lastProg = ""; } render(); }
+
+  function buildChecks() {
+    $("groupChecks").innerHTML = P.dances.filter(x => !/^FINAL$/i.test(x.group)).map(x =>
+      `<label class="check"><input type="checkbox" value="${x.id}" onchange="chg()"><span>${Number(x.id.slice(2))}. ${esc(x.group)} ${esc(x.age)}<br>${esc(x.coach)}</span></label>`).join("");
+    $("dancerName").value = ls("dma_name") || "";
+    try { sel = JSON.parse(ls("dma_ids") || "[]"); } catch (e) { sel = []; }
+    setChecks();
+  }
+  function setChecks() { document.querySelectorAll("#groupChecks input").forEach(i => i.checked = sel.includes(i.value)); }
+  function chg() { sel = [...document.querySelectorAll("#groupChecks input:checked")].map(i => i.value); ls("dma_ids", JSON.stringify(sel)); render(); }
+  $("dancerName").addEventListener("change", () => {
+    if (!D) return;
+    const n = $("dancerName").value.trim().toLowerCase(), k = Object.keys(D.dancers).find(x => x.toLowerCase() === n);
+    if (k) { sel = D.dancers[k]; ls("dma_ids", JSON.stringify(sel)); setChecks(); render(); }
+  });
+  function saveSelection() {
+    const name = $("dancerName").value.trim();
+    if (!name) { $("saveInfo").textContent = "Indique ton prénom."; return; }
+    ls("dma_name", name); ls("dma_ids", JSON.stringify(sel));
+    run().withSuccessHandler(d => { apply(d); $("saveInfo").textContent = "Groupes enregistrés ✔"; })
+      .withFailureHandler(e => $("saveInfo").textContent = e.message).saveDancerSelection(name, sel);
+  }
+
+  function proj() {
+    const s = D.state, n = P.dances.length;
+    if (!["intro", "dance", "break"].includes(s.phase)) return null;
+    const ref = s.status === "paused" ? s.pausedAt : now(), st = [], en = [], bd = P.breakDuration * 1000, I = INTRO * 1000;
+    let c = s.currentIndex;
+    if (s.phase === "dance") st[c] = s.currentStartedAt;
+    else if (s.phase === "intro") st[c] = Math.max(ref, s.phaseStartedAt + I);
+    else { c = P.breakAfter; st[c] = Math.max(ref, s.phaseStartedAt + bd) + I; }
+    for (let j = c; j < n; j++) {
+      if (j > c) st[j] = en[j - 1] + I + (j === P.breakAfter ? bd : 0);
+      en[j] = st[j] + (P.dances[j].duration || 0) * 1000;
+    }
+    return {st, en, end: en[n - 1]};
+  }
+
+  function nextFor(pr) {
+    const s = D.state;
+    if (!sel.length || s.phase === "finished") return null;
+    const from = (s.phase === "none" || s.phase === "soon") ? 0 : s.phase === "break" ? P.breakAfter : s.currentIndex;
+    const j = P.dances.findIndex((x, i) => i >= from && sel.includes(x.id));
+    return j < 0 ? null : {j, t: pr ? pr.st[j] : null, live: s.phase === "dance" && j === s.currentIndex};
+  }
+
+  function render() {
+    if (!D) return;
+    const s = D.state, d = P.dances[s.currentIndex], pr = proj();
+    const el = t => ((s.status === "paused" ? s.pausedAt : now()) - t) / 1000;
+    $("clock").textContent = new Date().toLocaleTimeString("fr-FR", {timeZone: "Europe/Paris"});
+    $("showSubtitle").textContent = new Date().toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris"});
+    $("showTitle").textContent = P.title;
+    $("publicMessage").textContent = D.message;
+    let lab = "SUIVI EN DIRECT", t = P.startLabel, g = "Le spectacle va bientôt commencer", m = "Restez informés du déroulement du spectacle.", tm = "--:--", st = "À VENIR", pt = "--:--", al = "", fl = false;
+    if (s.phase === "intro") {
+      lab = "INTRODUCTION"; t = d.introLabel; g = d.coach + " · " + d.group; m = "Prochain passage : " + (d.music || "à suivre");
+      tm = mmss(el(s.phaseStartedAt)); st = "INTRO"; pt = hhmm(pr.st[s.currentIndex]);
+    } else if (s.phase === "dance") {
+      const e = el(s.currentStartedAt);
+      lab = (d.id === "P-22" || /^FINAL$/i.test(d.group)) ? "FINAL" : "PASSAGE " + (s.currentIndex + 1) + " / " + (P.dances.length - 1);
+      t = d.group + (d.age ? " " + d.age : ""); g = d.coach; m = d.music || "";
+      tm = d.duration ? mmss(d.duration - e) : mmss(e); st = "EN SCÈNE"; pt = hhmm(s.currentStartedAt);
+    } else if (s.phase === "break") {
+      const r = P.breakDuration - el(s.phaseStartedAt);
+      lab = "ENTRACTE"; t = P.breakLabel; g = "Le spectacle reprend bientôt"; m = "Prochain passage : " + P.dances[P.breakAfter].group;
+      tm = mmss(r); st = "ENTRACTE"; pt = hhmm(pr.st[P.breakAfter]);
+      if (r <= 0 && s.status === "running") { al = "L'entracte est terminé : le spectacle va reprendre."; fl = true; }
+    } else if (s.phase === "finished") {
+      lab = "FIN"; t = "MERCI !"; g = "Le spectacle est terminé"; m = "Merci à tous pour votre présence."; st = "TERMINÉ";
+    }
+    if (s.status === "paused") st = "EN PAUSE";
+    $("passageLabel").textContent = lab; $("currentTitle").textContent = t; $("currentGroup").textContent = g; $("currentMeta").textContent = m;
+    $("timer").textContent = tm; $("status").textContent = st; $("passageTime").textContent = pt; $("endTime").textContent = pr ? hhmm(pr.end) : "--:--";
+
+    const n = nextFor(pr);
+    $("myNextTime").textContent = n ? (n.live ? "EN SCÈNE" : n.t ? hhmm(n.t) : "--:--") : "--:--";
+    $("myNextGroup").textContent = n ? P.dances[n.j].group : "--";
+    if (n && n.t && !n.live) {
+      const left = (n.t - now()) / 60000;
+      if (left <= 10 && left > -1) { al = "Prépare-toi : " + P.dances[n.j].group + " passe dans environ " + Math.max(1, Math.ceil(left)) + " min."; fl = left <= 5; }
+    }
+    $("alertBox").textContent = al; $("alertBox").className = "notice" + (al ? " show" : "") + (fl ? " flash" : "");
+
+    const rows = [];
+    P.dances.forEach((x, i) => { if (i === P.breakAfter) rows.push({k: "b"}); rows.push({k: "i", i}, {k: "d", i}); });
+    let act = s.phase === "finished" ? rows.length : -1;
+    rows.forEach((r, k) => {
+      if ((s.phase === "intro" && r.k === "i" && r.i === s.currentIndex) || (s.phase === "dance" && r.k === "d" && r.i === s.currentIndex) || (s.phase === "break" && r.k === "b")) act = k;
+    });
+    const html = rows.map((r, k) => {
+      const c = k < act ? " done" : k === act ? " active" : "";
+      if (r.k === "b") return `<div class="dance break-step${c}"><div class="num">☾</div><div><strong>${esc(P.breakLabel)}</strong></div><div class="duration">${Math.round(P.breakDuration / 60)} min</div></div>`;
+      const x = P.dances[r.i];
+      if (r.k === "i") return `<div class="dance intro-step${c}"><div class="num">♪</div><div><strong>${esc(x.introLabel)}</strong></div><div class="duration"></div></div>`;
+      const right = pr && pr.st[r.i] && k >= act ? "~" + hhmm(pr.st[r.i]) : x.duration ? dur(x.duration) : "";
+      return `<div class="dance${c}"><div class="num">${(x.id === "P-22" || /^FINAL$/i.test(x.group)) ? "★" : r.i + 1}</div><div><strong>${esc(x.group + (x.age ? " " + x.age : ""))}</strong><small>${esc(x.coach)}${x.music ? " · " + esc(x.music) : ""}</small></div><div class="duration">${right}</div></div>`;
+    }).join("");
+    if (html !== lastProg) { $("programme").innerHTML = html; lastProg = html; }
+  }
+
+  function toggleAdminLogin() { if (!pw) $("loginBox").classList.toggle("hidden"); }
+  function loginAdmin() {
+    const p = $("adminPassword").value;
+    run().withSuccessHandler(ok => {
+      if (!ok) { alert("Mot de passe incorrect."); return; }
+      pw = p; $("loginBox").classList.add("hidden"); $("adminPanel").classList.remove("hidden"); $("adminToggle").classList.add("hidden");
+    }).adminLogin(p);
+  }
+  function logoutAdmin() { pw = null; $("adminPassword").value = ""; $("adminPanel").classList.add("hidden"); $("adminToggle").classList.remove("hidden"); }
+  function adminDo(a, msg) {
+    if (!pw) return;
+    if (document.activeElement) document.activeElement.blur();
+    run().withSuccessHandler(apply).withFailureHandler(e => alert(e.message)).adminAction(pw, a, msg || "");
+  }
+  function confirmReset() { if (confirm("Réinitialiser le spectacle ?")) adminDo("reset"); }
+  function sendMessage() { adminDo("message", $("adminMessage").value); }
+  document.addEventListener("keydown", e => {
+    if (!pw || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    const k = e.key.toLowerCase();
+    if (k === "r") return confirmReset();
+    const m = {" ": "next", arrowleft: "previous", p: "pause", enter: "start", f: "finish"};
+    if (m[k]) { e.preventDefault(); adminDo(m[k]); }
+  });
+
+
+  let pendingProgramme = null;
+  function parseDuration(value) {
+    const v = String(value || '').trim(); if (!v) return null;
+    if (/^\d+(?:\.\d+)?$/.test(v)) return Math.round(Number(v));
+    const m = v.match(/^(\d+)\s*[:'’hH]\s*(\d{1,2})$/);
+    if (m) return Number(m[1]) * 60 + Number(m[2]);
+    const sec = v.match(/^(\d+)\s*(?:s|sec|secondes?)$/i); if (sec) return Number(sec[1]);
+    return NaN;
+  }
+  function splitProgrammeLine(line) {
+    if (line.includes('\t')) return line.split('\t').map(x => x.trim());
+    if (line.includes(';')) return line.split(';').map(x => x.trim());
+    return line.split(/\s{2,}/).map(x => x.trim());
+  }
+  function previewPastedProgramme() {
+    const box = $('programmeEditorStatus'), raw = $('programmePaste').value.trim();
+    $('publishProgrammeBtn').disabled = true; pendingProgramme = null; $('programmePreview').innerHTML = '';
+    if (!raw) { box.textContent = 'Colle d’abord le programme.'; return; }
+    let lines = raw.split(/\r?\n/).map(x => x.trim()).filter(Boolean).map(splitProgrammeLine);
+    const headerWords = /^(n°?|numero|numéro|coach|groupe|groupes)$/i;
+    if (lines.length && lines[0].some(x => headerWords.test(x))) lines.shift();
+    const dances = []; let breakAfter = null, breakDuration = 1200, breakLabel = 'ENTRACTE', errors = [];
+    lines.forEach((cols, idx) => {
+      while (cols.length < 7) cols.push('');
+      const [num, coach, group, age, music, durationText, introText] = cols;
+      if (!group && !coach && !music) return;
+      const groupUpper = group.toLocaleUpperCase('fr-FR');
+      const seconds = parseDuration(durationText);
+      if (/^(ENTRACTE|PAUSE)$/i.test(groupUpper) || /^(ENTRACTE|PAUSE)$/i.test(num)) {
+        if (breakAfter !== null) { errors.push('Une seule ligne ENTRACTE est acceptée pour le moment (ligne '+(idx+1)+').'); return; }
+        breakAfter = dances.length;
+        if (durationText) { if (!Number.isFinite(seconds) || seconds <= 0) errors.push('Durée d’entracte invalide (ligne '+(idx+1)+').'); else breakDuration = seconds; }
+        breakLabel = group || num || 'ENTRACTE'; return;
+      }
+      if (!group) { errors.push('Groupe manquant à la ligne '+(idx+1)+'.'); return; }
+      if (durationText && (!Number.isFinite(seconds) || seconds < 0)) { errors.push('Durée invalide à la ligne '+(idx+1)+'.'); return; }
+      const isFinal = /^(FINAL|FINALE)$/i.test(groupUpper) || /^(FINAL|FINALE)$/i.test(num);
+      dances.push({id:'P-'+String(dances.length+1).padStart(2,'0'), coach:coach || '', group:group, age:age || '', music:music || '', duration:isFinal ? (seconds || null) : (seconds == null ? null : seconds), introLabel:introText || (isFinal ? 'ANNONCE FINAL' : 'INTRO SON')});
+    });
+    if (!dances.length) errors.push('Aucun passage n’a été reconnu.');
+    if (breakAfter === null) breakAfter = Math.min(11, dances.length);
+    if (errors.length) { box.textContent = errors.join(' '); return; }
+    pendingProgramme = {title:P.title || 'SPECTACLE DMA', subtitle:P.subtitle || 'Spectacle DMA', startLabel:P.startLabel || 'PLACEMENT DU PUBLIC', breakAfter:breakAfter, breakDuration:breakDuration, breakLabel:breakLabel, dances:dances};
+    const rows = dances.map((d,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(d.coach)+'</td><td>'+esc(d.group)+'</td><td>'+esc(d.age)+'</td><td>'+esc(d.music)+'</td><td>'+(d.duration==null?'—':dur(d.duration))+'</td><td>'+esc(d.introLabel)+'</td></tr>');
+    if (breakAfter < dances.length) rows.splice(breakAfter,0,'<tr><td>—</td><td colspan="5"><strong>'+esc(breakLabel)+'</strong></td><td>'+dur(breakDuration)+'</td></tr>');
+    $('programmePreview').innerHTML = '<table class="preview-table"><thead><tr><th>N°</th><th>Coach</th><th>Groupe</th><th>Âge</th><th>Musique</th><th>Durée</th><th>Introduction</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+    box.textContent = dances.length+' passage(s) reconnu(s). Vérifie l’aperçu avant publication.';
+    $('publishProgrammeBtn').disabled = false;
+  }
+  function publishPastedProgramme() {
+    if (!pw || !pendingProgramme) return;
+    if (!confirm('Publier ce programme pour tous les spectateurs et danseurs ? Le suivi en direct sera réinitialisé.')) return;
+    $('publishProgrammeBtn').disabled = true; $('programmeEditorStatus').textContent = 'Publication en cours…';
+    run().withSuccessHandler(d=>{pendingProgramme=null; $('programmeEditorStatus').textContent='Programme publié. Le spectacle a été réinitialisé.'; $('programmePreview').innerHTML=''; $('programmePaste').value=''; apply(d);})
+      .withFailureHandler(e=>{ $('programmeEditorStatus').textContent=e.message || 'Erreur de publication.'; $('publishProgrammeBtn').disabled=false; })
+      .saveProgramme(pw,pendingProgramme);
+  }
+
+  run().withSuccessHandler(apply).getPublicData();
+  setInterval(render, 500);
+  setInterval(() => run().withSuccessHandler(apply).getPublicData(), 3000);
+  setInterval(() => { if (pw) run().withSuccessHandler(apply).autoNext(); }, 2000);
+</script>
 </body>
 </html>
