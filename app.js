@@ -48,9 +48,10 @@ $("createUserForm")?.addEventListener("submit",async e=>{
     displayName:$("newUserName").value.trim(),
     username:$("newUserUsername").value.trim().toLowerCase(),
     password:$("newUserPassword").value,
-    role:$("newUserRole").value
+    roles:[...document.querySelectorAll('input[name="newUserRoles"]:checked')].map(input=>input.value)
   };
   if(!payload.displayName||!payload.username||!payload.password)return;
+  if(!payload.roles.length){status("accountStatus","Sélectionne au moins un rôle.",true);return;}
   btn.disabled=true;btn.textContent="Création…";
   status("accountStatus","Création du compte sécurisée en cours…");
   try{

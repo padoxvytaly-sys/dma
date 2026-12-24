@@ -15,19 +15,22 @@ exports.createDmaAccount=onCall({region:"europe-west1"},async(request)=>{
   const displayName=String(request.data?.displayName||"").trim();
   const username=String(request.data?.username||"").trim().toLowerCase();
   const password=String(request.data?.password||"");
-  const role=String(request.data?.role||"danseur");
+  const requestedRoles=Array.isArray(request.data?.roles)?request.data.roles:[request.data?.role||"danseur"];
+  const allowedRoles=["danseur","coach","admin"];
+  const roles=[...new Set(requestedRoles.map(value=>String(value)))];
   if(displayName.length<2||displayName.length>80||
      !/^[a-z0-9._-]{3,30}$/.test(username)||
      password.length<8||password.length>128||
-     !["danseur","coach","admin"].includes(role))
-    throw new HttpsError("invalid-argument","Informations de compte invalides.");
+     !roles.length||roles.some(role=>!allowedRoles.includes(role)))
+    throw new HttpsError("invalid-argument","Informations de compte ou rôles invalides.");
+  const role=roles[0];
 
   const email=username+"@dma-login.invalid";
   let created;
   try{
     created=await admin.auth().createUser({email,password,displayName,disabled:false});
     await db.collection("users").doc(created.uid).set({
-      username,displayName,role,roles:[role],active:true,
+      username,displayName,role,roles,active:true,
       createdAt:admin.firestore.FieldValue.serverTimestamp(),
       createdBy:request.auth.uid
     });

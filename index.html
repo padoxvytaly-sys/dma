@@ -198,11 +198,12 @@
   <input id="newUserName" maxlength="80" placeholder="Nom et prénom du membre" autocomplete="name" required>
   <input id="newUserUsername" maxlength="30" placeholder="Identifiant de connexion (ex. lea.martin)" autocomplete="off" required>
   <input id="newUserPassword" type="password" minlength="8" placeholder="Mot de passe provisoire (8 caractères minimum)" autocomplete="new-password" required>
-  <select id="newUserRole" required>
-    <option value="danseur">Danseur / danseuse</option>
-    <option value="coach">Coach</option>
-    <option value="admin">Administrateur</option>
-  </select>
+  <fieldset class="role-picker">
+    <legend>Rôles du membre (plusieurs choix possibles)</legend>
+    <label><input type="checkbox" name="newUserRoles" value="danseur" checked> Danseur / danseuse</label>
+    <label><input type="checkbox" name="newUserRoles" value="coach"> Coach</label>
+    <label><input type="checkbox" name="newUserRoles" value="admin"> Administrateur</label>
+  </fieldset>
   <button class="primary-button" type="submit">Créer le compte</button>
 </form>
 <p id="accountStatus" class="status-message" role="status"></p>
