@@ -21,84 +21,98 @@ const logoutButton = $("logoutButton");
 const loginError = $("loginError");
 
 let profilConnecte = null;
+let chargementProfil = false;
 
-// Convertit l'identifiant DMA en adresse technique Firebase.
 function identifiantVersEmail(identifiant) {
   return identifiant.trim().toLowerCase() + "@dma-login.invalid";
 }
 
-// Masque toutes les pages.
-function masquerToutesLesPages() {
+function afficherPagePublique(id) {
   document.querySelectorAll(".page").forEach(page => {
     page.classList.remove("active");
   });
 
-  document.querySelectorAll(".memberPage").forEach(page => {
-    page.style.display = "none";
-  });
+  const page = $(id);
+  if (page) page.classList.add("active");
 }
 
-// Affiche une page publique ou l'espace membre.
-function afficherPage(id) {
-  masquerToutesLesPages();
+function afficherPageMembre(id) {
+  if (!profilConnecte) {
+    ouvrirConnexion();
+    return;
+  }
 
-  const page = $(id);
-  if (page) {
-    page.classList.add("active");
+  afficherPagePublique("espaceMembre");
+
+  document.querySelectorAll(".memberPage").forEach(page => {
+    page.classList.remove("active");
+  });
+
+  const destination = $(id);
+  if (destination && destination.classList.contains("memberPage")) {
+    destination.classList.add("active");
   }
 }
 
-// Affiche une page réservée aux membres.
-function afficherPageMembre(id) {
-  if (!profilConnecte) return;
-
-  const page = $(id);
-  if (!page || !page.classList.contains("memberPage")) return;
-
-  masquerToutesLesPages();
-  page.style.display = "block";
+function ouvrirConnexion() {
+  if (!loginDialog.open) {
+    loginError.textContent = "";
+    loginDialog.showModal();
+  }
 }
 
-// Navigation générale.
+function afficherErreurProfil(message) {
+  const info = $("userInfo");
+  if (info) info.textContent = message;
+}
+
+// Navigation publique
 document.querySelectorAll("[data-page]").forEach(bouton => {
   bouton.addEventListener("click", () => {
-    const id = bouton.dataset.page;
-    const destination = $(id);
-
-    if (!destination) return;
-
-    if (destination.classList.contains("memberPage")) {
-      afficherPageMembre(id);
-    } else {
-      afficherPage(id);
-    }
+    afficherPagePublique(bouton.dataset.page);
   });
 });
 
-// Ouvrir la fenêtre de connexion.
-loginButton?.addEventListener("click", () => {
-  loginError.textContent = "";
-  loginDialog.showModal();
+// Navigation membre
+document.querySelectorAll("[data-member-page]").forEach(bouton => {
+  bouton.addEventListener("click", () => {
+    const destination = bouton.dataset.memberPage;
+
+    if (destination === "gestion") {
+      const roles = profilConnecte?.roles || [];
+      if (!roles.includes("admin") && !roles.includes("coach")) {
+        alert("Tu n'as pas accès à cette rubrique.");
+        return;
+      }
+    }
+
+    afficherPageMembre(destination);
+  });
 });
 
-// Fermer la fenêtre.
+// Ouvrir la connexion
+loginButton?.addEventListener("click", ouvrirConnexion);
+$("homeLoginButton")?.addEventListener("click", ouvrirConnexion);
+$("memberLoginButton")?.addEventListener("click", ouvrirConnexion);
+
+// Fermer la fenêtre
 $("closeLogin")?.addEventListener("click", () => {
   loginDialog.close();
 });
 
-// Fermer en cliquant à l'extérieur de la fenêtre.
 loginDialog?.addEventListener("click", evenement => {
   if (evenement.target === loginDialog) {
     loginDialog.close();
   }
 });
 
-// Connexion.
+// Connexion
 loginForm?.addEventListener("submit", async evenement => {
   evenement.preventDefault();
 
   const identifiant = $("username").value.trim();
   const motDePasse = $("password").value;
+  const bouton = loginForm.querySelector('button[type="submit"]');
 
   loginError.textContent = "";
 
@@ -107,7 +121,6 @@ loginForm?.addEventListener("submit", async evenement => {
     return;
   }
 
-  const bouton = loginForm.querySelector('button[type="submit"]');
   bouton.disabled = true;
   bouton.textContent = "Connexion...";
 
@@ -122,15 +135,27 @@ loginForm?.addEventListener("submit", async evenement => {
     loginForm.reset();
 
   } catch (erreur) {
-    console.error("Erreur de connexion :", erreur);
-    loginError.textContent = "Identifiant ou mot de passe incorrect.";
+    console.error("Erreur de connexion DMA :", erreur);
+
+    if (erreur.code === "auth/invalid-credential" ||
+        erreur.code === "auth/wrong-password" ||
+        erreur.code === "auth/user-not-found") {
+      loginError.textContent = "Identifiant ou mot de passe incorrect.";
+    } else if (erreur.code === "auth/too-many-requests") {
+      loginError.textContent = "Trop de tentatives. Réessaie plus tard.";
+    } else if (erreur.code === "auth/network-request-failed") {
+      loginError.textContent = "Vérifie ta connexion Internet.";
+    } else {
+      loginError.textContent =
+        "Erreur de connexion (" + (erreur.code || "inconnue") + ").";
+    }
   } finally {
     bouton.disabled = false;
     bouton.textContent = "Se connecter";
   }
 });
 
-// Déconnexion.
+// Déconnexion
 logoutButton?.addEventListener("click", async () => {
   try {
     await signOut(auth);
@@ -140,30 +165,54 @@ logoutButton?.addEventListener("click", async () => {
   }
 });
 
-// Chargement du profil après connexion.
+// Affichage selon le rôle
+function appliquerRoles(roles) {
+  const ongletGestion = $("gestionTab");
+  const estAdmin = roles.includes("admin");
+  const estCoach = roles.includes("coach");
+
+  if (ongletGestion) {
+    ongletGestion.classList.toggle("hidden", !(estAdmin || estCoach));
+  }
+
+  const gestion = $("gestion");
+  if (!estAdmin && !estCoach && gestion) {
+    gestion.classList.remove("active");
+  }
+
+  if (estAdmin) {
+    $("accountManagement").textContent =
+      "Espace administrateur. Les fonctions de gestion des comptes, " +
+      "des actualités, des horaires et des contenus seront raccordées " +
+      "aux opérations sécurisées.";
+  } else if (estCoach) {
+    $("accountManagement").textContent =
+      "Espace coach. La création de comptes sera limitée aux danseurs. " +
+      "Un coach ne pourra pas créer de compte administrateur ou coach.";
+  }
+}
+
+// Vérification du profil Firebase
 onAuthStateChanged(auth, async utilisateur => {
   profilConnecte = null;
 
   if (!utilisateur) {
-    loginButton.style.display = "inline-block";
-    logoutButton.style.display = "none";
-
-    const ongletGestion = document.querySelector('[data-page="gestion"]');
-    const carteGestion = $("gestionCard");
-
-    if (ongletGestion) ongletGestion.style.display = "none";
-    if (carteGestion) carteGestion.style.display = "none";
-
-    afficherPage("accueil");
+    loginButton?.classList.remove("hidden");
+    logoutButton?.classList.add("hidden");
+    $("gestionTab")?.classList.add("hidden");
+    afficherPagePublique("accueil");
     return;
   }
+
+  if (chargementProfil) return;
+  chargementProfil = true;
 
   try {
     const profilReference = doc(db, "users", utilisateur.uid);
     const profilDocument = await getDoc(profilReference);
 
     if (!profilDocument.exists()) {
-      alert("Profil DMA introuvable. Contacte un administrateur.");
+      afficherErreurProfil("Profil DMA introuvable. Contacte un administrateur.");
       await signOut(auth);
       return;
     }
@@ -171,15 +220,18 @@ onAuthStateChanged(auth, async utilisateur => {
     const profil = profilDocument.data();
 
     if (profil.active !== true) {
-      alert("Ce compte est désactivé. Contacte un administrateur.");
+      afficherErreurProfil("Ce compte est désactivé.");
       await signOut(auth);
       return;
     }
 
     const roles = Array.isArray(profil.roles) ? profil.roles : [];
 
-    if (roles.length === 0) {
-      alert("Aucun rôle n'est associé à ce compte.");
+    const rolesAutorises = ["admin", "coach", "danseur"];
+    const rolesValides = roles.filter(role => rolesAutorises.includes(role));
+
+    if (rolesValides.length === 0) {
+      afficherErreurProfil("Aucun rôle valide n'est associé à ce compte.");
       await signOut(auth);
       return;
     }
@@ -187,65 +239,39 @@ onAuthStateChanged(auth, async utilisateur => {
     profilConnecte = {
       uid: utilisateur.uid,
       username: profil.username || "Membre",
-      roles
+      roles: rolesValides
     };
 
-    const estAdmin = roles.includes("admin");
-    const estCoach = roles.includes("coach");
-    const estDanseur = roles.includes("danseur");
-
-    loginButton.style.display = "none";
-    logoutButton.style.display = "inline-block";
+    loginButton?.classList.add("hidden");
+    logoutButton?.classList.remove("hidden");
 
     $("userInfo").textContent =
       "Connecté : " + profilConnecte.username +
-      " — Rôles : " + roles.join(", ");
+      " — Rôles : " + rolesValides.join(", ");
 
     $("dashboardInfo").textContent =
-      "Identifiant : " + profilConnecte.username +
-      " | Tes rôles : " + roles.join(", ");
+      "Bienvenue " + profilConnecte.username +
+      ". Tes rôles : " + rolesValides.join(", ") + ".";
 
-    // Afficher la gestion uniquement aux admins et aux coachs.
-    const ongletGestion = document.querySelector('[data-page="gestion"]');
-    const carteGestion = $("gestionCard");
-
-    const peutGerer = estAdmin || estCoach;
-
-    if (ongletGestion) {
-      ongletGestion.style.display = peutGerer ? "inline-block" : "none";
-    }
-
-    if (carteGestion) {
-      carteGestion.style.display = peutGerer ? "flex" : "none";
-    }
-
-    // Texte adapté aux autorisations.
-    if (estAdmin) {
-      $("accountManagement").textContent =
-        "Espace administrateur. Tu peux consulter les fonctions de gestion DMA. " +
-        "La création, la modification et la désactivation des comptes devront " +
-        "être reliées à une procédure sécurisée côté serveur.";
-    } else if (estCoach) {
-      $("accountManagement").textContent =
-        "Espace coach. Les coachs pourront créer uniquement des comptes danseurs. " +
-        "Ils ne pourront pas créer de comptes coach ou administrateur, " +
-        "ni modifier les rôles ou désactiver les comptes.";
-    } else if (estDanseur) {
-      $("accountManagement").textContent =
-        "Espace danseur. Tu peux consulter tes informations, tes horaires " +
-        "et les programmes réservés aux membres.";
-    }
-
-    afficherPage("espaceMembre");
+    appliquerRoles(rolesValides);
+    afficherPageMembre("tableauBord");
 
   } catch (erreur) {
     console.error("Erreur de chargement du profil DMA :", erreur);
 
+    afficherErreurProfil(
+      "Impossible de charger le profil. Code : " +
+      (erreur.code || "erreur inconnue")
+    );
+
     alert(
-      "Impossible de charger ton profil DMA. " +
-      "Vérifie les règles Firestore et la configuration Firebase."
+      "Le profil DMA n'a pas pu être chargé. " +
+      "Code d'erreur : " + (erreur.code || "inconnu")
     );
 
     await signOut(auth);
+
+  } finally {
+    chargementProfil = false;
   }
 });
