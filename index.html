@@ -167,7 +167,28 @@
         </div>
       </section>
 
-      <section id="messages" class="memberPage"><div class="content-card"><h2>Messagerie DMA</h2><p class="status-message">Messages visibles par les membres connectés.</p><div id="messageList" class="message-list" aria-live="polite"></div><form id="messageForm" class="message-form"><label for="messageText">Écrire un message</label><textarea id="messageText" rows="3" maxlength="1500" placeholder="Ton message…" required></textarea><div class="message-form-footer"><span>Respecte les autres membres.</span><button class="primary-button" type="submit">Envoyer</button></div><p id="messageStatus" class="status-message" role="status"></p></form></div></section>
+      <section id="messages" class="memberPage">
+<div class="content-card messenger-page">
+ <div class="messenger-heading"><div><h2>Messagerie DMA</h2><p class="status-message">Tes discussions privées et tes groupes.</p></div></div>
+ <div class="messenger-layout">
+  <aside id="conversationListPanel" class="messenger-sidebar">
+   <div class="messenger-sidebar-header"><h3>Discussions</h3><button type="button" id="newConversationButton" class="primary-button">+ Nouveau</button></div>
+   <div id="conversationList" class="conversation-list" aria-live="polite"><p class="messenger-empty">Chargement des discussions…</p></div>
+   <div id="newConversationPanel" class="new-conversation-panel hidden">
+    <h3>Nouvelle discussion</h3><p class="status-message">Sélectionne un membre pour une discussion privée, ou plusieurs pour un groupe.</p>
+    <form id="newConversationForm"><div id="memberChoices" class="member-choices"></div>
+     <label for="newGroupName">Nom du groupe (pour créer un groupe)</label><input id="newGroupName" maxlength="60" placeholder="Ex. Groupe Hip-Hop">
+     <div class="new-chat-actions"><button type="submit" class="secondary-button" data-create-chat="direct">Discussion privée</button><button type="submit" class="primary-button" data-create-chat="group">Créer le groupe</button></div>
+    </form><p id="conversationStatus" class="status-message" role="status"></p>
+   </div>
+  </aside>
+  <section id="activeChatPanel" class="messenger-chat hidden">
+   <header class="chat-header"><button type="button" id="backToConversations" class="secondary-button back-chat-button">← Discussions</button><div class="chat-heading-text"><h3 id="activeChatTitle">Choisis une discussion</h3><p id="activeChatSubtitle">Tes messages apparaîtront ici.</p></div></header>
+   <div id="messageList" class="message-list" aria-live="polite"><p class="messenger-empty">Sélectionne une discussion dans la liste.</p></div>
+   <form id="messageForm" class="message-form"><label for="messageText">Écrire un message</label><textarea id="messageText" rows="2" maxlength="1500" placeholder="Ton message…" required disabled></textarea><div class="message-form-footer"><span>Respecte les autres membres.</span><button id="sendMessageButton" class="primary-button" type="submit" disabled>Envoyer</button></div><p id="messageStatus" class="status-message" role="status"></p></form>
+  </section>
+ </div>
+</div></section>
 
       <section id="fichiers" class="memberPage"><div class="content-card"><h2>Cloud DMA</h2><p class="status-message">Documents partagés de l’école. L’ajout est réservé aux administrateurs et coachs.</p><form id="fileForm" class="inline-form"><label for="cloudFile">Ajouter un document</label><input id="cloudFile" type="file" required><button class="primary-button" type="submit">Envoyer le fichier</button><p id="fileStatus" class="status-message" role="status"></p></form><div id="fileList" class="resource-list"></div></div></section>
 
