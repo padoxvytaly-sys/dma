@@ -43,6 +43,11 @@ service cloud.firestore {
          request.resource.data.active == resource.data.active);
     }
 
+    match /photos/{photoId} {
+      allow read: if true;
+      allow create, update, delete: if estAdmin() || estCoach();
+    }
+
     match /news/{documentId} {
       allow read: if true;
       allow write: if estAdmin();
