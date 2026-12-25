@@ -419,6 +419,9 @@ function ecouterComptesMembres() {
 // Vérification du profil Firebase
 onAuthStateChanged(auth, async utilisateur => {
   const versionCourante = ++versionEtatAuth;
+  // Conserve l'onglet membre affiché si Firebase réémet le même utilisateur.
+  const uidDejaConnecte = profilConnecte?.uid || null;
+  const pageMembreAvant = document.querySelector(".memberPage.active")?.id || "tableauBord";
 
   if (!utilisateur) {
     profilConnecte = null;
@@ -481,7 +484,8 @@ onAuthStateChanged(auth, async utilisateur => {
       ". Tes rôles : " + rolesValides.join(", ") + ".";
 
     appliquerRoles(rolesValides);
-    afficherPageMembre("tableauBord");
+    const memeSession = uidDejaConnecte === utilisateur.uid;
+    afficherPageMembre(memeSession ? pageMembreAvant : "tableauBord");
 
   } catch (erreur) {
     if (versionCourante !== versionEtatAuth) return;
