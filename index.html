@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="assets/dma-icon.svg?v=20261225">
   <meta name="description" content="DMA - Danse Moderne Academy">
   <title>DMA - Danse Moderne Academy</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=251225r">
   <style>
     .header { align-items: center; }
     .logo { display:flex; align-items:center; gap:12px; }
@@ -94,6 +94,7 @@
     <button data-page="accueil">Accueil</button>
     <button data-page="actualites">Actualités</button>
     <button data-page="photos">Nos photos</button>
+    <button data-page="equipe">Notre équipe</button>
     <button data-page="horaires">Horaires</button>
   </nav>
 
@@ -117,6 +118,11 @@
           <h2>Horaires</h2>
           <p>Retrouvez les horaires des groupes.</p>
           <button data-page="horaires">Voir les horaires</button>
+        </article>
+        <article class="info-card">
+          <h2>Notre équipe</h2>
+          <p>Découvrez les coachs, leurs disciplines et ce qui les anime.</p>
+          <button data-page="equipe">Découvrir les coachs</button>
         </article>
         <article class="info-card">
           <h2>Espace membre</h2>
@@ -144,6 +150,114 @@
         <p>Les souvenirs des cours, répétitions, spectacles et événements de la DMA.</p>
       </div>
       <div id="photoGallery" class="photo-gallery content-card"><p class="status-message">Chargement des photos…</p></div>
+    </section>
+
+    <!-- NOTRE ÉQUIPE -->
+    <section id="equipe" class="page">
+      <div class="page-heading">
+        <span class="eyebrow">DANSE MODERNE ACADEMY</span>
+        <h1>Rencontre avec nos coachs</h1>
+        <p>Des parcours différents, une même envie : transmettre la passion de la danse et faire progresser chaque élève.</p>
+      </div>
+      <div class="coach-grid">
+        <article class="coach-card">
+          <img src="https://static.wixstatic.com/media/cb2d17_a1f5211b2c154b129900bb5576f81609~mv2.jpg/v1/fill/w_720,h_900,al_c,q_85,enc_avif,quality_auto/DMA%20-3997.jpg" alt="Photo de EMILY" loading="lazy">
+          <div class="coach-card-body">
+            <h2>EMILY</h2>
+            <p class="coach-disciplines">Lyrical · Moderne</p>
+            <p class="coach-audience">Adultes et ados</p>
+            <div class="coach-quote">
+              <span>LEUR PARCOURS &amp; LEUR MOT</span>
+              <p>La danse est pour elle un langage pour partager les émotions. Elle souhaite que chacun puisse danser librement, avec sincérité et passion.</p>
+            </div>
+          </div>
+        </article>
+        <article class="coach-card">
+          <img src="https://static.wixstatic.com/media/cb2d17_7e3036ee43c74560ade865473c2bed4e~mv2.jpg/v1/fill/w_720,h_900,al_c,q_85,enc_avif,quality_auto/Madison-5079.jpg" alt="Photo de MADISON" loading="lazy">
+          <div class="coach-card-body">
+            <h2>MADISON</h2>
+            <p class="coach-disciplines">Éveil à la danse · Moderne</p>
+            <p class="coach-audience">Enfants</p>
+            <div class="coach-quote">
+              <span>LEUR PARCOURS &amp; LEUR MOT</span>
+              <p>Son parcours mêle danses de couple, danses sportives et styles urbains. Elle accompagne les plus jeunes dans la découverte du mouvement et de la confiance en soi.</p>
+            </div>
+          </div>
+        </article>
+        <article class="coach-card">
+          <img src="https://static.wixstatic.com/media/cb2d17_8da26f70d490409988cebd31693d67a5~mv2.jpg/v1/fill/w_720,h_900,al_c,q_85,enc_avif,quality_auto/DMA%20-3960.jpg" alt="Photo de MÉLANIE" loading="lazy">
+          <div class="coach-card-body">
+            <h2>MÉLANIE</h2>
+            <p class="coach-disciplines">Moderne</p>
+            <p class="coach-audience">Enfants et ados</p>
+            <div class="coach-quote">
+              <span>LEUR PARCOURS &amp; LEUR MOT</span>
+              <p>Elle aime créer des chorégraphies qui racontent des histoires et offrent aux jeunes un espace pour s'exprimer et prendre confiance.</p>
+            </div>
+          </div>
+        </article>
+        <article class="coach-card">
+          <img src="https://static.wixstatic.com/media/cb2d17_2ca25126ee114636a83a4f425aa7ef12~mv2.jpg/v1/fill/w_720,h_900,al_c,q_85,enc_avif,quality_auto/DMA%20-4226.jpg" alt="Photo de TESSA" loading="lazy">
+          <div class="coach-card-body">
+            <h2>TESSA</h2>
+            <p class="coach-disciplines">Street girly</p>
+            <p class="coach-audience">Ados</p>
+            <div class="coach-quote">
+              <span>LEUR PARCOURS &amp; LEUR MOT</span>
+              <p>Passionnée par le hip-hop et le break, elle transmet l'énergie du street girly et voit la danse comme un moyen de s'exprimer et de partager.</p>
+            </div>
+          </div>
+        </article>
+        <article class="coach-card">
+          <img src="https://static.wixstatic.com/media/cb2d17_e08a5ede5aca474db6eb7d02b03c102e~mv2.jpg/v1/fill/w_720,h_900,al_c,q_85,enc_avif,quality_auto/DMA%20-4247.jpg" alt="Photo de LUNA" loading="lazy">
+          <div class="coach-card-body">
+            <h2>LUNA</h2>
+            <p class="coach-disciplines">K-pop</p>
+            <p class="coach-audience">Ados</p>
+            <div class="coach-quote">
+              <span>LEUR PARCOURS &amp; LEUR MOT</span>
+              <p>Ancienne élève de la DMA, elle transmet sa passion pour la K-pop et souhaite évoluer avec ses élèves vers la création chorégraphique.</p>
+            </div>
+          </div>
+        </article>
+        <article class="coach-card">
+          <img src="https://static.wixstatic.com/media/cb2d17_76f6f7b93ca24162b400534a4b09bc15~mv2.jpg/v1/fill/w_720,h_900,al_c,q_85,enc_avif,quality_auto/DMA%20-4169.jpg" alt="Photo de ELENA" loading="lazy">
+          <div class="coach-card-body">
+            <h2>ELENA</h2>
+            <p class="coach-disciplines">Lyrical</p>
+            <p class="coach-audience">Adultes et ados</p>
+            <div class="coach-quote">
+              <span>LEUR PARCOURS &amp; LEUR MOT</span>
+              <p>La danse l'accompagne depuis l'enfance. Son parcours est marqué par les spectacles, les concours et l'envie de transmettre le lyrical avec bienveillance.</p>
+            </div>
+          </div>
+        </article>
+        <article class="coach-card">
+          <img src="https://static.wixstatic.com/media/cb2d17_2268e1a77a684724ba01c34f5337f4fd~mv2.jpg/v1/fill/w_720,h_900,al_c,q_85,enc_avif,quality_auto/DMA%20-3937.jpg" alt="Photo de JOANNE" loading="lazy">
+          <div class="coach-card-body">
+            <h2>JOANNE</h2>
+            <p class="coach-disciplines">Street jazz heels · Street dance</p>
+            <p class="coach-audience">Adultes et ados</p>
+            <div class="coach-quote">
+              <span>LEUR PARCOURS &amp; LEUR MOT</span>
+              <p>Elle aime créer des chorégraphies pleines d'énergie et aider chacun à prendre confiance, à se lâcher et à danser sans jugement.</p>
+            </div>
+          </div>
+        </article>
+        <article class="coach-card">
+          <img src="https://static.wixstatic.com/media/cb2d17_305e413f459b4f3aa1abc71cf5c33fd8~mv2.jpg/v1/fill/w_720,h_900,al_c,q_85,enc_avif,quality_auto/DMA%20-4289.jpg" alt="Photo de PIERRE" loading="lazy">
+          <div class="coach-card-body">
+            <h2>PIERRE</h2>
+            <p class="coach-disciplines">Hip-hop · Street dance · Breaking</p>
+            <p class="coach-audience">Enfants, ados et adultes</p>
+            <div class="coach-quote">
+              <span>LEUR PARCOURS &amp; LEUR MOT</span>
+              <p>Danseur et chorégraphe spécialisé en breaking, il met l'accent sur la créativité, la progression et la confiance en soi.</p>
+            </div>
+          </div>
+        </article>
+      </div>
+      <p class="coach-source">Présentations résumées à partir des portraits publiés sur le <a href="https://www.dansemoderneacademy.com/infos" target="_blank" rel="noopener noreferrer">site officiel de la DMA</a>.</p>
     </section>
 
     <!-- HORAIRES -->
@@ -269,6 +383,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="app.js?v=251225q"></script>
+  <script type="module" src="app.js?v=251225r"></script>
 </body>
 </html>
