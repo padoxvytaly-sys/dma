@@ -6,6 +6,11 @@ import {
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-functions.js";
+
+const fonctionsDMA = getFunctions(undefined, "europe-west1");
+const appelerCreationCompteDMA = httpsCallable(fonctionsDMA, "createDmaAccount");
+
 import {
   doc,
   getDoc,
@@ -239,18 +244,18 @@ function afficherGestionComptes() {
 
 async function creerCompteMembre(evenement) {
   evenement?.preventDefault();
-  const formulaire = $("createMemberForm");
+
   const message = $("createMemberMessage");
   const bouton = $("createMemberButton");
-  if (!formulaire || !message || !bouton) return;
+  if (!message || !bouton) return;
 
   if (!profilConnecte?.roles.includes("admin")) {
     message.textContent = "Accès réservé aux administrateurs.";
     return;
   }
 
-  const username = $("newUsername").value.trim().toLowerCase();
-  const password = $("newPassword").value;
+  const username = $("newUsername")?.value.trim().toLowerCase() || "";
+  const password = $("newPassword")?.value || "";
   const roles = [...document.querySelectorAll('input[name="newRole"]:checked')].map(x => x.value);
   const rolesAutorises = ["danseur", "coach", "admin"];
 
@@ -258,8 +263,8 @@ async function creerCompteMembre(evenement) {
     message.textContent = "Identifiant invalide : utilise 3 à 40 lettres, chiffres, points, tirets ou underscores.";
     return;
   }
-  if (password.length < 8) {
-    message.textContent = "Le mot de passe doit contenir au moins 8 caractères.";
+  if (password.length < 8 || password.length > 128) {
+    message.textContent = "Le mot de passe doit contenir entre 8 et 128 caractères.";
     return;
   }
   if (!roles.length || roles.some(role => !rolesAutorises.includes(role))) {
@@ -269,58 +274,14 @@ async function creerCompteMembre(evenement) {
 
   bouton.disabled = true;
   bouton.textContent = "Création...";
-  message.textContent = "Création du compte en cours...";
-
-  const email = identifiantVersEmail(username);
+  message.textContent = "Création sécurisée du compte en cours...";
 
   try {
-    // Création via l'API Firebase Identity Toolkit : ne modifie pas
-    // la session de l'administrateur actuellement connecté.
-    const reponse = await fetch(
-      "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=" +
-        encodeURIComponent(firebaseConfig.apiKey),
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email,
-          password,
-          returnSecureToken: true
-        })
-      }
-    );
+    const resultat = await appelerCreationCompteDMA({ username, password, roles });
 
-    const resultat = await reponse.json();
-
-    if (!reponse.ok) {
-      const code = resultat?.error?.message || "AUTH_CREATION_FAILED";
-      if (code.includes("EMAIL_EXISTS")) {
-        throw new Error("EMAIL_EXISTS");
-      }
-      if (code.includes("WEAK_PASSWORD")) {
-        throw new Error("WEAK_PASSWORD");
-      }
-      if (code.includes("OPERATION_NOT_ALLOWED")) {
-        throw new Error("OPERATION_NOT_ALLOWED");
-      }
-      if (code.includes("TOO_MANY_ATTEMPTS")) {
-        throw new Error("TOO_MANY_ATTEMPTS");
-      }
-      throw new Error(code);
+    if (!resultat.data?.uid) {
+      throw new Error("Le serveur n'a pas confirmé la création du compte.");
     }
-
-    if (!resultat.localId) {
-      throw new Error("FIREBASE_UID_MISSING");
-    }
-
-    // Le profil est écrit avec la session de l'administrateur.
-    await setDoc(doc(db, "users", resultat.localId), {
-      username,
-      roles,
-      active: true,
-      createdAt: serverTimestamp(),
-      createdBy: profilConnecte.uid
-    });
 
     $("newUsername").value = "";
     $("newPassword").value = "";
@@ -329,32 +290,21 @@ async function creerCompteMembre(evenement) {
     });
 
     await chargerComptesMembres();
-    message.textContent =
-      "Compte créé avec succès. La liste des comptes a été actualisée.";
+    message.textContent = "Compte créé avec succès. Il apparaît maintenant dans la liste des membres.";
   } catch (erreur) {
-    console.error("Création du compte DMA via l'API Firebase :", erreur);
+    console.error("Création sécurisée du compte DMA :", erreur);
+    const code = erreur.code || "";
 
-    if (erreur.message === "EMAIL_EXISTS") {
-      message.textContent =
-        "Cet identifiant existe déjà dans Firebase. Choisis un autre identifiant.";
-    } else if (erreur.message === "WEAK_PASSWORD") {
-      message.textContent =
-        "Firebase refuse ce mot de passe. Choisis-en un plus robuste.";
-    } else if (erreur.message === "OPERATION_NOT_ALLOWED") {
-      message.textContent =
-        "La création par mot de passe n'est pas activée dans Firebase Authentication.";
-    } else if (erreur.message === "TOO_MANY_ATTEMPTS") {
-      message.textContent =
-        "Trop de tentatives. Attends un peu avant de réessayer.";
-    } else if (
-      erreur.code === "permission-denied" ||
-      erreur.code === "firestore/permission-denied"
-    ) {
-      message.textContent =
-        "Le compte de connexion a été créé, mais Firebase a refusé son profil. Vérifie que les règles Firestore publiées autorisent les administrateurs à créer un document dans users.";
+    if (code.includes("already-exists")) {
+      message.textContent = "Cet identifiant existe déjà. Choisis-en un autre.";
+    } else if (code.includes("permission-denied") || code.includes("unauthenticated")) {
+      message.textContent = "Création refusée : reconnecte-toi avec un compte administrateur DMA actif.";
+    } else if (code.includes("invalid-argument")) {
+      message.textContent = erreur.message || "Les informations du compte ne sont pas valides.";
+    } else if (code.includes("unavailable") || code.includes("deadline-exceeded")) {
+      message.textContent = "Le serveur Firebase ne répond pas. Vérifie que la fonction createDmaAccount est bien déployée en europe-west1.";
     } else {
-      message.textContent =
-        "Échec de création : " + (erreur.message || erreur.code || "erreur inconnue");
+      message.textContent = "Échec de création : " + (erreur.message || code || "erreur inconnue");
     }
   } finally {
     bouton.disabled = false;
