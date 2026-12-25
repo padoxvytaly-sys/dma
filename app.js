@@ -2,7 +2,7 @@ import { auth, db, firebaseConfig } from "./firebase-config.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, deleteUser, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import { doc, getDoc, collection, addDoc, onSnapshot, query, where, orderBy, serverTimestamp, updateDoc, deleteDoc, setDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
-import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
+import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
 
 const $ = id => document.getElementById(id);
 const loginDialog=$("loginDialog"), loginForm=$("loginForm"), loginButton=$("loginButton"), logoutButton=$("logoutButton"), loginError=$("loginError");
@@ -32,6 +32,11 @@ loginDialog?.addEventListener("click",e=>{if(e.target===loginDialog)loginDialog.
 loginForm?.addEventListener("submit",async e=>{e.preventDefault();const id=$("username").value.trim(),pwd=$("password").value,btn=loginForm.querySelector('[type="submit"]');loginError.textContent="";btn.disabled=true;btn.textContent="Connexion…";try{await signInWithEmailAndPassword(auth,identifiantVersEmail(id),pwd);loginDialog.close();loginForm.reset();}catch(err){console.error(err);loginError.textContent=err.code==="auth/invalid-credential"?"Identifiant ou mot de passe incorrect.":err.code==="auth/too-many-requests"?"Trop de tentatives. Réessaie plus tard.":"Connexion impossible ("+(err.code||"erreur inconnue")+").";}finally{btn.disabled=false;btn.textContent="Se connecter";}});
 logoutButton?.addEventListener("click",()=>signOut(auth));
 function renderNews(items){const root=$("newsList");root.innerHTML=items.length?sortNewest(items).map(n=>'<article class="resource-card"><h3>'+esc(n.title||"Actualité")+'</h3><p>'+esc(n.body||n.content||"")+'</p><small>'+esc(n.authorName||"DMA")+'</small></article>').join(""):'<p class="status-message">Aucune actualité publiée pour le moment.</p>';$("statNews").textContent=items.length;}
+function renderPhotoGallery(items){
+ const root=$("photoGallery");if(!root)return;
+ const photos=sortNewest(items);
+ root.innerHTML=photos.length?'<div class="photo-grid">'+photos.map(p=>'<article class="photo-card"><a href="'+esc(p.url||"#")+'" target="_blank" rel="noopener"><img src="'+esc(p.url||"")+'" alt="'+esc(p.caption||"Photo DMA")+'" loading="lazy"></a><div class="photo-card-info"><p>'+esc(p.caption||"Souvenir DMA")+'</p><small>'+esc(p.uploader||"DMA")+'</small>'+(peutGerer()?'<button type="button" class="secondary-button photo-delete-button" data-delete-photo="'+esc(p.id)+'">Supprimer</button>':'')+'</div></article>').join("")+'</div>':'<p class="status-message">Aucune photo pour le moment. Les photos ajoutées par l’équipe DMA apparaîtront ici.</p>';
+}
 function renderSchedules(items){const root=$("scheduleList");root.innerHTML=items.length?items.map(s=>'<article class="resource-card schedule-card"><h3>'+esc(s.group||s.title||"Groupe")+'</h3><p><strong>'+esc(s.day||"")+'</strong> · '+esc(s.time||"")+'</p><small>'+esc(s.place||"")+'</small></article>').join(""):'<p class="status-message">Aucun horaire publié pour le moment.</p>';}
 function renderChatMessages(items){
  const root=$("messageList");if(!root)return;
@@ -88,7 +93,7 @@ async function creerConversation(type){
 }
 function renderFiles(items){$("fileList").innerHTML=items.length?sortNewest(items).map(f=>'<article class="resource-card file-card"><div><strong>'+esc(f.name||"Document")+'</strong><small>'+esc(f.uploader||"DMA")+'</small></div><a href="'+esc(f.url||"#")+'" target="_blank" rel="noopener">Ouvrir</a></article>').join(""):'<p class="status-message">Aucun document partagé.</p>';$("statFiles").textContent=items.length;}
 function renderUsers(items){membresCache=items;$("userList").innerHTML=items.length?items.map(u=>'<article class="resource-card user-card"><div><strong>'+esc(u.username||u.displayName||"Membre")+'</strong><small>'+esc((u.roles||[u.role||"danseur"]).join(", "))+' · '+(u.active===true?"Actif":"Désactivé")+'</small></div>'+(estAdmin()&&u.id!==profilConnecte.uid?'<button class="secondary-button" data-toggle-user="'+esc(u.id)+'">'+(u.active===true?"Désactiver":"Activer")+'</button>':"")+'</article>').join(""):'<p class="status-message">Aucun compte trouvé.</p>';};
-function loadPublicData(){subscribe("news",s=>renderNews(s.docs.map(d=>({id:d.id,...d.data()}))),()=>{$("newsList").textContent="Lecture des actualités indisponible.";});subscribe("schedules",s=>renderSchedules(s.docs.map(d=>({id:d.id,...d.data()}))),()=>{$("scheduleList").textContent="Lecture des horaires indisponible.";});}
+function loadPublicData(){subscribe("news",s=>renderNews(s.docs.map(d=>({id:d.id,...d.data()}))),()=>{$("newsList").textContent="Lecture des actualités indisponible.";});subscribe("photos",s=>renderPhotoGallery(s.docs.map(d=>({id:d.id,...d.data()}))),()=>{$("photoGallery").textContent="Lecture des photos indisponible.";});subscribe("schedules",s=>renderSchedules(s.docs.map(d=>({id:d.id,...d.data()}))),()=>{$("scheduleList").textContent="Lecture des horaires indisponible.";});}
 function loadMemberData(){
  const directoryQuery=query(collection(db,"users"),where("active","==",true));
  const stopDirectory=onSnapshot(directoryQuery,s=>{membresChatCache=s.docs.map(d=>({id:d.id,...d.data()}));renderMemberChoices();},e=>status("conversationStatus","Annuaire indisponible ("+e.code+").",true));desabonnements.push(stopDirectory);
@@ -151,6 +156,42 @@ $("messageForm")?.addEventListener("submit",async e=>{
  const text=$("messageText").value.trim();if(!text)return;const btn=$("sendMessageButton");btn.disabled=true;
  try{await addDoc(collection(db,"conversations",conversationActive.id,"messages"),{text,senderId:profilConnecte.uid,senderName:profilConnecte.username,createdAt:serverTimestamp()});await updateDoc(doc(db,"conversations",conversationActive.id),{lastMessage:text.slice(0,160),lastMessageAt:serverTimestamp(),lastSenderId:profilConnecte.uid});$("messageText").value="";status("messageStatus","Message envoyé.");}
  catch(err){console.error(err);status("messageStatus","Envoi impossible ("+err.code+"). Vérifie les règles Firestore.",true);}
+ finally{btn.disabled=false;}
+});
+$("photoForm")?.addEventListener("submit",async e=>{
+ e.preventDefault();if(!peutGerer())return;
+ const files=[...($("photoFiles").files||[])],caption=$("photoCaption").value.trim(),btn=e.submitter;
+ if(!files.length)return;
+ if(files.length>10){status("photoStatus","Ajoute au maximum 10 photos à la fois.",true);return;}
+ const allowed=["image/jpeg","image/png","image/webp"];
+ const invalid=files.find(f=>!allowed.includes(f.type)||f.size>8*1024*1024);
+ if(invalid){status("photoStatus","Format non accepté ou photo trop volumineuse : "+invalid.name+". Utilise JPG, PNG ou WebP de 8 Mo maximum.",true);return;}
+ btn.disabled=true;status("photoStatus","Envoi des photos…");
+ try{
+  for(let i=0;i<files.length;i++){
+   const file=files[i],safe=file.name.replace(/[^\\w.\\-() ]/g,"_"),path="public/photos/"+Date.now()+"_"+i+"_"+safe,storageRef=ref(storage,path);
+   await uploadBytes(storageRef,file,{contentType:file.type});
+   const url=await getDownloadURL(storageRef);
+   try{await addDoc(collection(db,"photos"),{name:file.name,caption,uploader:profilConnecte.username,uploadedBy:profilConnecte.uid,storagePath:path,url,type:file.type,size:file.size,createdAt:serverTimestamp()});}
+   catch(err){try{await deleteObject(storageRef);}catch(cleanupError){console.warn("Nettoyage photo impossible",cleanupError);}throw err;}
+   status("photoStatus","Photo "+(i+1)+"/"+files.length+" ajoutée…");
+  }
+  $("photoForm").reset();status("photoStatus",files.length+" photo(s) ajoutée(s) à la galerie.");
+ }catch(err){console.error("Ajout photo DMA :",err);status("photoStatus","Ajout impossible ("+(err.code||"erreur inconnue")+"). Vérifie les règles Firebase Storage et Firestore.",true);}
+ finally{btn.disabled=false;}
+});
+$("photoGallery")?.addEventListener("click",async e=>{
+ const btn=e.target.closest("[data-delete-photo]");if(!btn||!peutGerer())return;
+ const photoId=btn.dataset.deletePhoto;
+ if(!confirm("Supprimer cette photo de la galerie ?"))return;
+ btn.disabled=true;
+ try{
+  const snap=await getDoc(doc(db,"photos",photoId));
+  if(!snap.exists())throw new Error("Photo introuvable.");
+  const photo=snap.data();
+  if(photo.storagePath)await deleteObject(ref(storage,photo.storagePath));
+  await deleteDoc(doc(db,"photos",photoId));
+ }catch(err){console.error("Suppression photo DMA :",err);alert("Suppression impossible ("+(err.code||err.message||"erreur inconnue")+").");}
  finally{btn.disabled=false;}
 });
 $("fileForm")?.addEventListener("submit",async e=>{e.preventDefault();if(!peutGerer())return;const file=$("cloudFile").files[0];if(!file)return;if(file.size>20*1024*1024){status("fileStatus","Fichier trop volumineux (maximum 20 Mo).",true);return;}const btn=e.submitter;btn.disabled=true;status("fileStatus","Envoi en cours…");try{const safe=file.name.replace(/[^\w.\-() ]/g,"_"),path="membres/"+Date.now()+"_"+safe,storageRef=ref(storage,path);await uploadBytes(storageRef,file);const url=await getDownloadURL(storageRef);await addDoc(collection(db,"files"),{name:file.name,path,url,size:file.size,type:file.type,uploader:profilConnecte.username,uploadedBy:profilConnecte.uid,createdAt:serverTimestamp()});$("fileForm").reset();status("fileStatus","Document ajouté au Cloud DMA.");}catch(err){console.error(err);status("fileStatus","Envoi refusé ("+err.code+"). Vérifie les règles Storage et Firestore.",true);}finally{btn.disabled=false;}});
