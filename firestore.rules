@@ -54,12 +54,12 @@ service cloud.firestore {
 
     match /news/{documentId} {
       allow read: if true;
-      allow write: if estAdmin();
+      allow write: if estAdmin() || estCoach();
     }
 
     match /schedules/{documentId} {
       allow read: if true;
-      allow write: if estAdmin();
+      allow write: if estAdmin() || estCoach();
     }
 
     match /messages/{messageId} {
