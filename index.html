@@ -392,7 +392,17 @@
     </form>
   </dialog>
 
+  <script src="./horaires-public.js?v=251225a"></script>
   <script>
+    // Affiche les horaires officiels même si Firebase ou le module principal ne répond pas.
+    (function afficherHorairesAutonomes() {
+      const root = document.getElementById("scheduleList");
+      const data = window.DMA_HORAIRES;
+      if (!root || !Array.isArray(data)) return;
+      const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+      const ordered = [...data].sort((a,b) => ["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"].indexOf(a.day)-["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"].indexOf(b.day) || String(a.time).localeCompare(String(b.time)));
+      root.innerHTML = ordered.map(s => '<article class="resource-card schedule-card"><h3>'+escapeHtml(s.group)+'</h3><p><strong>'+escapeHtml(s.day)+'</strong> · '+escapeHtml(s.time)+'</p><small>'+escapeHtml(s.place)+(s.coach?' · Avec '+escapeHtml(s.coach):'')+'</small></article>').join("");
+    })();
     // Navigation publique et ouverture de la connexion indépendantes du module principal.
     document.addEventListener("click", function(event) {
       const button = event.target.closest("[data-page]");
@@ -417,6 +427,6 @@
       }
     }, true);
   </script>
-  <script type="module" src="app.js?v=251225w"></script>
+  <script type="module" src="app.js?v=251225x"></script>
 </body>
 </html>
