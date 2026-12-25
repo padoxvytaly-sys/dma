@@ -392,6 +392,20 @@
     </form>
   </dialog>
 
-  <script type="module" src="app.js?v=251225v"></script>
+  <script>
+    // Navigation publique autonome : reste utilisable même si le module Firebase échoue au chargement.
+    document.addEventListener("click", function(event) {
+      const button = event.target.closest("[data-page]");
+      if (!button) return;
+      const pageId = button.getAttribute("data-page");
+      const page = document.getElementById(pageId);
+      if (!page || !page.classList.contains("page")) return;
+      document.querySelectorAll(".page").forEach(function(item) {
+        item.classList.toggle("active", item === page);
+      });
+      event.preventDefault();
+    }, true);
+  </script>
+  <script type="module" src="app.js?v=251225w"></script>
 </body>
 </html>
