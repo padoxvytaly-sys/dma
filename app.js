@@ -1,15 +1,18 @@
 
 import { auth, db, firebaseConfig } from "./firebase-config.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import {
+  getAuth,
+  createUserWithEmailAndPassword,
+  deleteUser,
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
-import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-functions.js";
-
-const fonctionsDMA = getFunctions(undefined, "europe-west1");
-const appelerCreationCompteDMA = httpsCallable(fonctionsDMA, "createDmaAccount");
+// Authentification secondaire : la création d'un membre ne déconnecte pas l'administrateur.
+const applicationCompteDMA = initializeApp(firebaseConfig, "dmaAccountCreator");
+const authCompteDMA = getAuth(applicationCompteDMA);
 
 import {
   doc,
@@ -276,12 +279,26 @@ async function creerCompteMembre(evenement) {
   bouton.textContent = "Création...";
   message.textContent = "Création sécurisée du compte en cours...";
 
+  let nouvelUtilisateur = null;
   try {
-    const resultat = await appelerCreationCompteDMA({ username, password, roles });
+    // Le compte membre est créé sur une instance Auth séparée pour conserver
+    // la session de l'administrateur sur l'instance principale.
+    const identifiants = await createUserWithEmailAndPassword(
+      authCompteDMA,
+      identifiantVersEmail(username),
+      password
+    );
+    nouvelUtilisateur = identifiants.user;
 
-    if (!resultat.data?.uid) {
-      throw new Error("Le serveur n'a pas confirmé la création du compte.");
-    }
+    // Cette écriture utilise la session principale de l'administrateur.
+    // Les règles Firestore doivent autoriser la création par un admin actif.
+    await setDoc(doc(db, "users", nouvelUtilisateur.uid), {
+      username,
+      roles,
+      active: true,
+      createdAt: serverTimestamp(),
+      createdBy: profilConnecte.uid
+    });
 
     $("newUsername").value = "";
     $("newPassword").value = "";
@@ -292,21 +309,36 @@ async function creerCompteMembre(evenement) {
     await chargerComptesMembres();
     message.textContent = "Compte créé avec succès. Il apparaît maintenant dans la liste des membres.";
   } catch (erreur) {
-    console.error("Création sécurisée du compte DMA :", erreur);
-    const code = erreur.code || "";
+    console.error("Création du compte DMA :", erreur);
 
-    if (code.includes("already-exists")) {
+    // Si le profil Firestore échoue, on supprime le compte Auth tout juste créé
+    // pour éviter de laisser un compte inutilisable.
+    if (nouvelUtilisateur) {
+      try {
+        await deleteUser(nouvelUtilisateur);
+      } catch (erreurNettoyage) {
+        console.error("Nettoyage du compte incomplet impossible :", erreurNettoyage);
+      }
+    }
+
+    const code = erreur.code || "";
+    if (code.includes("email-already-in-use") || code.includes("already-exists")) {
       message.textContent = "Cet identifiant existe déjà. Choisis-en un autre.";
-    } else if (code.includes("permission-denied") || code.includes("unauthenticated")) {
-      message.textContent = "Création refusée : reconnecte-toi avec un compte administrateur DMA actif.";
-    } else if (code.includes("invalid-argument")) {
-      message.textContent = erreur.message || "Les informations du compte ne sont pas valides.";
-    } else if (code.includes("unavailable") || code.includes("deadline-exceeded")) {
-      message.textContent = "Le serveur Firebase ne répond pas. Vérifie que la fonction createDmaAccount est bien déployée en europe-west1.";
+    } else if (code.includes("permission-denied")) {
+      message.textContent = "Firebase refuse l'enregistrement du profil. Vérifie que les règles Firestore publiées autorisent la création par un administrateur actif.";
+    } else if (code.includes("network-request-failed") || code.includes("unavailable")) {
+      message.textContent = "Connexion à Firebase impossible. Vérifie ta connexion Internet et réessaie.";
+    } else if (code.includes("weak-password")) {
+      message.textContent = "Le mot de passe choisi est trop faible. Utilise au moins 8 caractères.";
     } else {
       message.textContent = "Échec de création : " + (erreur.message || code || "erreur inconnue");
     }
   } finally {
+    try {
+      await signOut(authCompteDMA);
+    } catch (erreurDeconnexionSecondaire) {
+      console.warn("Fermeture de la session secondaire :", erreurDeconnexionSecondaire);
+    }
     bouton.disabled = false;
     bouton.textContent = "Créer le compte";
   }
