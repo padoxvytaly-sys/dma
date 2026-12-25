@@ -225,7 +225,7 @@ function afficherGestionComptes() {
           <label><input type="checkbox" name="newRole" value="coach"> Coach</label>
           <label><input type="checkbox" name="newRole" value="admin"> Administrateur</label>
         </fieldset>
-        <button class="primary-button" type="submit" style="width:100%;margin-top:16px">Créer le compte</button>
+        <button id="createMemberButton" class="primary-button" type="button" style="width:100%;margin-top:16px">Créer le compte</button>
         <p id="createMemberMessage" class="status-message" role="status" aria-live="polite"></p>
       </form>
     </div>
@@ -238,15 +238,19 @@ function afficherGestionComptes() {
     <div id="memberAccountsList" aria-live="polite"></div>
   `;
 
-  $("createMemberForm").addEventListener("submit", creerCompteMembre);
+  // Le formulaire ne doit jamais provoquer de rechargement de page.
+  $("createMemberForm").addEventListener("submit", evenement => evenement.preventDefault());
+  $("createMemberButton").addEventListener("click", creerCompteMembre);
   $("refreshMemberAccounts").addEventListener("click", chargerComptesMembres);
   ecouterComptesMembres();
 }
 
 async function creerCompteMembre(evenement) {
-  evenement.preventDefault();
+  evenement?.preventDefault();
+  const formulaire = $("createMemberForm");
   const message = $("createMemberMessage");
-  const bouton = $("createMemberForm").querySelector('button[type="submit"]');
+  const bouton = $("createMemberButton");
+  if (!formulaire || !message || !bouton) return;
 
   if (!profilConnecte?.roles.includes("admin")) {
     message.textContent = "Accès réservé aux administrateurs.";
@@ -308,7 +312,7 @@ async function creerCompteMembre(evenement) {
 
     await signOutSecondary(authSecondaire);
     utilisateurSecondaire = null;
-    $("createMemberForm").reset();
+    formulaire.reset();
     await chargerComptesMembres();
     message.textContent = "Compte créé et profil enregistré. La liste vient d’être actualisée.";
   } catch (erreur) {
