@@ -19,8 +19,8 @@ service firebase.storage {
 
     function aRole(role) {
       return estActif() && (
-        monProfil().role == role ||
-        (monProfil().roles is list && role in monProfil().roles)
+        (('role' in monProfil()) && monProfil().role == role) ||
+        (('roles' in monProfil()) && monProfil().roles is list && role in monProfil().roles)
       );
     }
 
@@ -33,10 +33,7 @@ service firebase.storage {
     }
 
     function estMembre() {
-      return estActif() && (
-        monProfil().role in ["admin", "coach", "danseur"] ||
-        (monProfil().roles is list && monProfil().roles.hasAny(["admin", "coach", "danseur"]))
-      );
+      return aRole("admin") || aRole("coach") || aRole("danseur");
     }
 
     match /public/{allPaths=**} {
