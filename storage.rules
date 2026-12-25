@@ -1,4 +1,3 @@
-
 rules_version = '2';
 
 service firebase.storage {
@@ -18,22 +17,31 @@ service firebase.storage {
       return estConnecte() && monProfil().active == true;
     }
 
+    function aRole(role) {
+      return estActif() && (
+        monProfil().role == role ||
+        (monProfil().roles is list && role in monProfil().roles)
+      );
+    }
+
     function estAdmin() {
-      return estActif() && monProfil().role == "admin";
+      return aRole("admin");
     }
 
     function estCoach() {
-      return estActif() && monProfil().role == "coach";
+      return aRole("coach");
     }
 
     function estMembre() {
-      return estActif() &&
-        monProfil().role in ["admin", "coach", "danseur"];
+      return estActif() && (
+        monProfil().role in ["admin", "coach", "danseur"] ||
+        (monProfil().roles is list && monProfil().roles.hasAny(["admin", "coach", "danseur"]))
+      );
     }
 
     match /public/{allPaths=**} {
       allow read: if true;
-      allow write: if estAdmin();
+      allow write: if estAdmin() || estCoach();
     }
 
     match /membres/{allPaths=**} {
