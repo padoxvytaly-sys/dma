@@ -210,7 +210,7 @@ function afficherGestionComptes() {
   zone.innerHTML = `
     <div class="content-card" style="margin-top:16px">
       <h3>Créer un compte membre</h3>
-      <form id="createMemberForm">
+      <div id="createMemberForm">
         <label for="newUsername">Identifiant</label>
         <input id="newUsername" type="text" minlength="3" maxlength="40"
           autocomplete="off" required
@@ -227,7 +227,7 @@ function afficherGestionComptes() {
         </fieldset>
         <button id="createMemberButton" class="primary-button" type="button" style="width:100%;margin-top:16px">Créer le compte</button>
         <p id="createMemberMessage" class="status-message" role="status" aria-live="polite"></p>
-      </form>
+      </div>
     </div>
     <div style="border-top:1px solid #64748b;margin:20px 0"></div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
@@ -238,8 +238,6 @@ function afficherGestionComptes() {
     <div id="memberAccountsList" aria-live="polite"></div>
   `;
 
-  // Le formulaire ne doit jamais provoquer de rechargement de page.
-  $("createMemberForm").addEventListener("submit", evenement => evenement.preventDefault());
   $("createMemberButton").addEventListener("click", creerCompteMembre);
   $("refreshMemberAccounts").addEventListener("click", chargerComptesMembres);
   ecouterComptesMembres();
@@ -312,7 +310,9 @@ async function creerCompteMembre(evenement) {
 
     await signOutSecondary(authSecondaire);
     utilisateurSecondaire = null;
-    formulaire.reset();
+    $("newUsername").value = "";
+    $("newPassword").value = "";
+    document.querySelectorAll('input[name="newRole"]').forEach(x => { x.checked = x.value === "danseur"; });
     await chargerComptesMembres();
     message.textContent = "Compte créé et profil enregistré. La liste vient d’être actualisée.";
   } catch (erreur) {
