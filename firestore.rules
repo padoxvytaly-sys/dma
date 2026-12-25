@@ -18,19 +18,23 @@ service cloud.firestore {
       return estConnecte() && monProfil().active == true;
     }
 
+    function aRole(role) {
+      return estActif() && (
+        (('role' in monProfil()) && monProfil().role == role) ||
+        (('roles' in monProfil()) && monProfil().roles is list && role in monProfil().roles)
+      );
+    }
+
     function estAdmin() {
-      return estActif() && (monProfil().role == "admin" || (monProfil().roles is list && "admin" in monProfil().roles));
+      return aRole("admin");
     }
 
     function estCoach() {
-      return estActif() && (monProfil().role == "coach" || (monProfil().roles is list && "coach" in monProfil().roles));
+      return aRole("coach");
     }
 
     function estMembre() {
-      return estActif() && (
-        monProfil().role in ["admin", "coach", "danseur"] ||
-        (monProfil().roles is list && monProfil().roles.hasAny(["admin", "coach", "danseur"]))
-      );
+      return aRole("admin") || aRole("coach") || aRole("danseur");
     }
 
     match /users/{userId} {
