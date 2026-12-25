@@ -169,7 +169,7 @@ $("photoForm")?.addEventListener("submit",async e=>{
  btn.disabled=true;status("photoStatus","Envoi des photos…");
  try{
   for(let i=0;i<files.length;i++){
-   const file=files[i],safe=file.name.replace(/[^\\w.\\-() ]/g,"_"),path="public/photos/"+Date.now()+"_"+i+"_"+safe,storageRef=ref(storage,path);
+   const file=files[i],safe=file.name.replace(/[^a-zA-Z0-9._() -]/g,"_"),path="public/photos/"+Date.now()+"_"+i+"_"+safe,storageRef=ref(storage,path);
    await uploadBytes(storageRef,file,{contentType:file.type});
    const url=await getDownloadURL(storageRef);
    try{await addDoc(collection(db,"photos"),{name:file.name,caption,uploader:profilConnecte.username,uploadedBy:profilConnecte.uid,storagePath:path,url,type:file.type,size:file.size,createdAt:serverTimestamp()});}
