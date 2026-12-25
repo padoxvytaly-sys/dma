@@ -1,15 +1,16 @@
-import { auth, db } from "./firebase-config.js";
-import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-functions.js";
-import { getFirestore, doc, getDoc, collection, addDoc, onSnapshot, query, where, orderBy, serverTimestamp, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { auth, db, firebaseConfig } from "./firebase-config.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, deleteUser, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { doc, getDoc, collection, addDoc, onSnapshot, query, where, orderBy, serverTimestamp, updateDoc, deleteDoc, setDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
 
 const $ = id => document.getElementById(id);
 const loginDialog=$("loginDialog"), loginForm=$("loginForm"), loginButton=$("loginButton"), logoutButton=$("logoutButton"), loginError=$("loginError");
 let profilConnecte=null, chargementProfil=false, desabonnements=[], membresCache=[], membresChatCache=[], conversationsCache=[], conversationActive=null, annulerMessagesChat=null;
 const storage=getStorage();
-const functions=getFunctions(auth.app,"europe-west1");
-const createDmaAccount=httpsCallable(functions,"createDmaAccount");
+// Instance Auth séparée : créer un membre sans déconnecter l’administrateur.
+const applicationCompteDMA=initializeApp(firebaseConfig,"dmaAccountCreator");
+const authCompteDMA=getAuth(applicationCompteDMA);
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const roles=()=>profilConnecte?.roles||[];
 const estAdmin=()=>roles().includes("admin");
@@ -102,34 +103,43 @@ function applyRoles(r){$("gestionTab").classList.toggle("hidden",!peutGerer());$
 $("createUserForm")?.addEventListener("submit",async e=>{
   e.preventDefault();
   if(!estAdmin())return;
-  const btn=e.submitter;
-  const payload={
-    displayName:$("newUserName").value.trim(),
-    username:$("newUserUsername").value.trim().toLowerCase(),
-    password:$("newUserPassword").value,
-    roles:[...document.querySelectorAll('input[name="newUserRoles"]:checked')].map(input=>input.value)
-  };
-  if(!payload.displayName||!payload.username||!payload.password)return;
-  if(!payload.roles.length){status("accountStatus","Sélectionne au moins un rôle.",true);return;}
+  const btn=e.submitter || $("createUserForm").querySelector('[type="submit"]');
+  const displayName=$("newUserName").value.trim();
+  const username=$("newUserUsername").value.trim().toLowerCase();
+  const password=$("newUserPassword").value;
+  const roles=[...document.querySelectorAll('input[name="newUserRoles"]:checked')].map(input=>input.value);
+  const rolesAutorises=["danseur","coach","admin"];
+  if(!displayName || !/^[a-z0-9._-]{3,40}$/.test(username) || password.length<8 || password.length>128 || !roles.length || roles.some(r=>!rolesAutorises.includes(r))){
+    status("accountStatus","Vérifie le nom, l’identifiant, le mot de passe (8 caractères minimum) et les rôles.",true);
+    return;
+  }
   btn.disabled=true;btn.textContent="Création…";
   status("accountStatus","Création du compte sécurisée en cours…");
+  let nouvelUtilisateur=null;
   try{
-    const result=await createDmaAccount(payload);
+    const credentials=await createUserWithEmailAndPassword(authCompteDMA,identifiantVersEmail(username),password);
+    nouvelUtilisateur=credentials.user;
+    await setDoc(doc(db,"users",nouvelUtilisateur.uid),{
+      displayName,username,roles,active:true,createdAt:serverTimestamp(),createdBy:profilConnecte.uid
+    });
     $("createUserForm").reset();
-    status("accountStatus","Compte créé : "+result.data.username+". Le membre peut maintenant se connecter à DMA.");
+    status("accountStatus","Compte créé : "+username+". Le membre peut maintenant se connecter à DMA.");
   }catch(err){
-    console.error(err);
-    const messages={
-      "functions/unauthenticated":"Ta session a expiré. Reconnecte-toi.",
-      "functions/permission-denied":"Création refusée : ton compte n'est pas reconnu comme administrateur par le serveur.",
-      "functions/already-exists":"Cet identifiant existe déjà. Choisis-en un autre.",
-      "functions/invalid-argument":"Vérifie le nom, l’identifiant et le mot de passe (8 caractères minimum).",
-      "functions/not-found":"Le service de création n'est pas déployé sur Firebase. Le code est sur GitHub, mais le serveur doit encore être installé.",
-      "functions/unavailable":"Le serveur Firebase est indisponible. Réessaie plus tard.",
-      "functions/internal":"Le serveur n'a pas pu créer le compte. Vérifie les journaux de la fonction createDmaAccount dans Firebase."
-    };
-    status("accountStatus",messages[err.code]||("Création impossible ("+(err.code||"erreur inconnue")+"). Consulte la console pour le détail."),true);
-  }finally{btn.disabled=false;btn.textContent="Créer le compte";}
+    console.error("Création du compte DMA :",err);
+    if(nouvelUtilisateur){
+      try{await deleteUser(nouvelUtilisateur);}catch(cleanupError){console.error("Nettoyage du compte incomplet :",cleanupError);}
+    }
+    const code=err.code||"";
+    const message=code.includes("email-already-in-use")?"Cet identifiant existe déjà. Choisis-en un autre."
+      :code.includes("permission-denied")?"Firebase refuse l’enregistrement du profil. Vérifie les règles Firestore publiées."
+      :code.includes("weak-password")?"Le mot de passe choisi est trop faible. Utilise au moins 8 caractères."
+      :code.includes("network-request-failed")||code.includes("unavailable")?"Connexion à Firebase impossible. Réessaie plus tard."
+      :"Création impossible ("+(code||err.message||"erreur inconnue")+").";
+    status("accountStatus",message,true);
+  }finally{
+    try{await signOut(authCompteDMA);}catch(cleanupError){console.warn("Fermeture de la session secondaire :",cleanupError);}
+    btn.disabled=false;btn.textContent="Créer le compte";
+  }
 });
 
 $("newConversationButton")?.addEventListener("click",()=>{$("newConversationPanel").classList.toggle("hidden");renderMemberChoices();});
