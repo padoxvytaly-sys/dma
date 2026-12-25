@@ -1,7 +1,7 @@
 
 import { auth, db, firebaseConfig } from "./firebase-config.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword as signInSecondary, signOut as signOutSecondary } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword as signInSecondary, signOut as signOutSecondary, setPersistence, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 import {
   signInWithEmailAndPassword,
@@ -29,7 +29,7 @@ const logoutButton = $("logoutButton");
 const loginError = $("loginError");
 
 let profilConnecte = null;
-let chargementProfil = false;
+let versionEtatAuth = 0;
 let arretEcouteComptes = null;
 const appSecondaire = initializeApp(firebaseConfig, "DMAAccountCreator");
 const authSecondaire = getAuth(appSecondaire);
@@ -279,6 +279,8 @@ async function creerCompteMembre(evenement) {
   let utilisateurSecondaire = null;
 
   try {
+    // La session temporaire du compte créé reste isolée de la connexion administrateur.
+    await setPersistence(authSecondaire, inMemoryPersistence);
     try {
       const resultat = await createUserWithEmailAndPassword(authSecondaire, email, password);
       utilisateurSecondaire = resultat.user;
@@ -412,9 +414,10 @@ function ecouterComptesMembres() {
 
 // Vérification du profil Firebase
 onAuthStateChanged(auth, async utilisateur => {
-  profilConnecte = null;
+  const versionCourante = ++versionEtatAuth;
 
   if (!utilisateur) {
+    profilConnecte = null;
     if (arretEcouteComptes) { arretEcouteComptes(); arretEcouteComptes = null; }
     loginButton?.classList.remove("hidden");
     logoutButton?.classList.add("hidden");
@@ -423,15 +426,20 @@ onAuthStateChanged(auth, async utilisateur => {
     return;
   }
 
-  if (chargementProfil) return;
-  chargementProfil = true;
+  profilConnecte = null;
+  loginButton?.classList.add("hidden");
+  logoutButton?.classList.remove("hidden");
+  $("userInfo").textContent = "Vérification du profil DMA...";
 
   try {
     const profilReference = doc(db, "users", utilisateur.uid);
     const profilDocument = await getDoc(profilReference);
 
+    // Ignore une ancienne réponse si l'état de connexion a changé entre-temps.
+    if (versionCourante !== versionEtatAuth) return;
+
     if (!profilDocument.exists()) {
-      afficherErreurProfil("Profil DMA introuvable. Contacte un administrateur.");
+      afficherErreurProfil("Ce compte Firebase n'a pas encore de profil DMA. Demande à un administrateur de vérifier sa création.");
       await signOut(auth);
       return;
     }
@@ -439,18 +447,17 @@ onAuthStateChanged(auth, async utilisateur => {
     const profil = profilDocument.data();
 
     if (profil.active !== true) {
-      afficherErreurProfil("Ce compte est désactivé.");
+      afficherErreurProfil("Ce compte DMA est désactivé. Contacte un administrateur.");
       await signOut(auth);
       return;
     }
 
     const roles = Array.isArray(profil.roles) ? profil.roles : (profil.role ? [profil.role] : []);
-
     const rolesAutorises = ["admin", "coach", "danseur"];
     const rolesValides = roles.filter(role => rolesAutorises.includes(role));
 
     if (rolesValides.length === 0) {
-      afficherErreurProfil("Aucun rôle valide n'est associé à ce compte.");
+      afficherErreurProfil("Aucun rôle valide n'est associé à ce compte. Contacte un administrateur.");
       await signOut(auth);
       return;
     }
@@ -460,9 +467,6 @@ onAuthStateChanged(auth, async utilisateur => {
       username: profil.username || "Membre",
       roles: rolesValides
     };
-
-    loginButton?.classList.add("hidden");
-    logoutButton?.classList.remove("hidden");
 
     $("userInfo").textContent =
       "Connecté : " + profilConnecte.username +
@@ -476,21 +480,17 @@ onAuthStateChanged(auth, async utilisateur => {
     afficherPageMembre("tableauBord");
 
   } catch (erreur) {
+    if (versionCourante !== versionEtatAuth) return;
     console.error("Erreur de chargement du profil DMA :", erreur);
-
     afficherErreurProfil(
-      "Impossible de charger le profil. Code : " +
+      "Impossible de vérifier le profil DMA. Code : " +
       (erreur.code || "erreur inconnue")
     );
-
     alert(
-      "Le profil DMA n'a pas pu être chargé. " +
-      "Code d'erreur : " + (erreur.code || "inconnu")
+      "Le profil DMA n'a pas pu être vérifié. Code d'erreur : " +
+      (erreur.code || "inconnu")
     );
-
     await signOut(auth);
 
-  } finally {
-    chargementProfil = false;
   }
 });
