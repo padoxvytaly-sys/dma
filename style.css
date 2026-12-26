@@ -665,7 +665,7 @@ button:disabled {
 
 /* Galerie de personnages humains réalistes – DMA */
 .studio-character-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0 14px}
-.studio-character-card{display:flex;flex-direction:column;gap:4px;min-width:0;padding:10px;border:1px solid var(--border);border-radius:10px;background:#1c2740;color:var(--text);text-decoration:none}
+.studio-character-card{display:flex;flex-direction:column;gap:4px;min-width:0;padding:10px;border:1px solid var(--border);border-radius:10px;background:#1c2740;color:var(--text);text-align:left;font:inherit;cursor:pointer}
 .studio-character-card:hover,.studio-character-card:focus-visible{border-color:var(--primary);background:#292044;outline:2px solid transparent}
 .studio-character-card strong{font-size:13px}.studio-character-card span{font-size:11px;color:var(--muted);line-height:1.35}.studio-character-card small{font-size:11px;color:#c4b5fd;font-weight:700;margin-top:3px}
 @media(max-width:560px){.studio-character-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
