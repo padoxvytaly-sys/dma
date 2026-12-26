@@ -361,10 +361,15 @@
                 </select>
                 <div id="studioStepLibrary" class="studio-step-library"></div>
                 <h3>Personnages 3D DMA</h3>
-                <p class="status-message">Un danseur 3D articulé est créé automatiquement pour chaque personnage ajouté à la scène. Il bouge en continu et interprète les pas sélectionnés. Tu peux aussi importer un modèle GLB/GLTF animé pour remplacer cet avatar.</p>
-                <label for="studioCharacterModel">Importer un modèle 3D animé (.glb ou .gltf)</label>
+                <p class="status-message">Choisis un personnage humain 3D déjà intégré à DMA. Il est articulé et peut exécuter les animations de danse intégrées. Aucun fichier à importer.</p>
+                <label for="studioBuiltInCharacter">Personnage</label>
+                <select id="studioBuiltInCharacter">
+                  <option value="woman-average">Danseuse</option>
+                  <option value="man-average">Danseur</option>
+                </select>
+                <label for="studioCharacterModel">Importer un autre modèle 3D (.glb ou .gltf) (facultatif)</label>
                 <input id="studioCharacterModel" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json">
-                <p id="studioCharacterStatus" class="status-message">Optionnel : importer un autre modèle 3D animé (.glb ou .gltf). Le personnage DMA intégré fonctionne sans fichier à importer.</p>
+                <p id="studioCharacterStatus" class="status-message">Le personnage intégré sera chargé automatiquement à l’ouverture de la vue 3D.</p>
                 <label for="studioDanceAnimation">Animation à faire danser</label>
                 <select id="studioDanceAnimation" disabled><option value="">Charge d’abord un personnage animé</option></select>
                 <p id="studioDanceStatus" class="status-message">Les animations intégrées au modèle importé apparaîtront ici. Les avatars DMA intégrés dans la scène dansent automatiquement.</p>
