@@ -627,3 +627,8 @@ button:disabled {
 .user-card .role-picker label{display:flex;align-items:center;gap:9px;cursor:pointer}
 .user-card .role-picker input{width:18px;height:18px;accent-color:var(--primary)}
 .user-card .profile-details button{margin:5px 8px 5px 0}
+
+
+/* Menus déroulants de gestion des horaires */
+.admin-form select{width:100%;padding:12px;border:1px solid var(--border);border-radius:10px;background:#0b1120;color:white;font:inherit;min-height:44px}
+.admin-form select:focus{outline:2px solid var(--primary);outline-offset:2px}
