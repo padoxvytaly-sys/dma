@@ -385,6 +385,23 @@
                 <label for="studioDanceAnimation">Animation à faire danser</label>
                 <select id="studioDanceAnimation" disabled><option value="">Charge d’abord un personnage animé</option></select>
                 <p id="studioDanceStatus" class="status-message">Les animations disponibles dans le modèle apparaîtront ici. Elles suivront la position de la musique.</p>
+                <h3>Bibliothèque de maquillage</h3>
+                <p class="status-message">Choisis un style et applique-le au personnage 3D importé. Le résultat dépend des matériaux du visage présents dans le modèle.</p>
+                <div id="studioMakeupLibrary" class="studio-makeup-library">
+                  <button type="button" class="studio-makeup-card" data-makeup="naturel"><span class="studio-makeup-swatch natural"></span><strong>Naturel</strong><small>Teintes douces</small></button>
+                  <button type="button" class="studio-makeup-card" data-makeup="glamour"><span class="studio-makeup-swatch glamour"></span><strong>Glamour</strong><small>Regard marqué</small></button>
+                  <button type="button" class="studio-makeup-card" data-makeup="artistique"><span class="studio-makeup-swatch artistic"></span><strong>Artistique</strong><small>Couleurs de scène</small></button>
+                  <button type="button" class="studio-makeup-card" data-makeup="paillettes"><span class="studio-makeup-swatch glitter"></span><strong>Paillettes</strong><small>Effet spectacle</small></button>
+                  <button type="button" class="studio-makeup-card" data-makeup="rose"><span class="studio-makeup-swatch pink"></span><strong>Rose</strong><small>Rose et lumineux</small></button>
+                  <button type="button" class="studio-makeup-card" data-makeup="smoky"><span class="studio-makeup-swatch smoky"></span><strong>Smoky</strong><small>Yeux charbonneux</small></button>
+                </div>
+                <div class="studio-makeup-custom">
+                  <label for="studioMakeupColor">Couleur personnalisée</label>
+                  <input id="studioMakeupColor" type="color" value="#c85a78">
+                  <button id="studioMakeupApply" type="button" class="secondary-button">Appliquer la couleur</button>
+                  <button id="studioMakeupReset" type="button" class="secondary-button">Retirer le maquillage</button>
+                </div>
+                <p id="studioMakeupStatus" class="status-message">Importe un personnage 3D pour essayer les styles de maquillage.</p>
                 <h3>Référence de tenue</h3>
                 <label for="studioOutfitPhoto">Photo de la tenue (JPG, PNG ou WebP)</label>
                 <input id="studioOutfitPhoto" type="file" accept="image/jpeg,image/png,image/webp">
