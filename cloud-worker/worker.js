@@ -98,9 +98,10 @@ async function s3Request(method, objectKey, query, body, contentType, env) {
   const payloadHash = await sha256(body || new Uint8Array());
   const headers = { "x-amz-content-sha256": payloadHash, "x-amz-date": amzDate };
   if (contentType) headers["content-type"] = contentType;
-  const signedHeaders = Object.keys(headers).sort().join(";");
-  const canonicalHeaders = Object.keys(headers).sort().map(k => k + ":" + headers[k].trim() + "\n").join("") + "host:" + endpoint.host + "\n";
-  const allSignedHeaders = "host;" + signedHeaders;
+  const allHeaders = { ...headers, host: endpoint.host };
+  const headerNames = Object.keys(allHeaders).sort();
+  const allSignedHeaders = headerNames.join(";");
+  const canonicalHeaders = headerNames.map(k => k + ":" + String(allHeaders[k]).trim() + "\n").join("");
   const canonicalRequest = [method, path, queryString, canonicalHeaders, allSignedHeaders, payloadHash].join("\n");
   const scope = date + "/" + env.B2_REGION + "/s3/aws4_request";
   const stringToSign = ["AWS4-HMAC-SHA256", amzDate, scope, await sha256(canonicalRequest)].join("\n");
@@ -166,7 +167,7 @@ export default {
         return r.ok ? response({ ok: true }, 200, origin) : fail("Création du dossier impossible (" + r.status + ").", 502, origin);
       }
       if (action === "upload" && request.method === "PUT") {
-        if (!relative || relative.includes("/")) return fail("Nom de fichier invalide.", 400, origin);
+        if (!relative || relative.split("/").some(part => !part)) return fail("Nom de fichier invalide.", 400, origin);
         const size = Number(request.headers.get("Content-Length") || 0);
         if (size > MAX_UPLOAD_BYTES) return fail("Fichier limité à 20 Mo.", 413, origin);
         const body = await request.arrayBuffer();
