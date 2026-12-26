@@ -360,6 +360,15 @@
                   <option value="K-pop">K-pop</option>
                 </select>
                 <div id="studioStepLibrary" class="studio-step-library"></div>
+                <h3>Personnage 3D réaliste</h3>
+                <label for="studioCharacterModel">Importer un modèle 3D riggé (.glb ou .gltf)</label>
+                <input id="studioCharacterModel" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json">
+                <p id="studioCharacterStatus" class="status-message">Choisis un modèle avec squelette (armature) et, si possible, des animations intégrées.</p>
+                <h3>Référence de tenue</h3>
+                <label for="studioOutfitPhoto">Photo de la tenue (JPG, PNG ou WebP)</label>
+                <input id="studioOutfitPhoto" type="file" accept="image/jpeg,image/png,image/webp">
+                <img id="studioOutfitPreview" class="studio-outfit-preview" alt="Aperçu de la photo de tenue" hidden>
+                <p id="studioOutfitStatus" class="status-message">La photo est affichée comme référence pour préparer l’habillage 3D.</p>
                 <h3>Vidéo modèle</h3>
                 <input id="studioVideo" type="file" accept="video/*">
                 <video id="studioVideoPreview" class="studio-video" controls playsinline></video>
