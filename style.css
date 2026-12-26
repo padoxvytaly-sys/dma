@@ -657,3 +657,7 @@ button:disabled {
 @media(max-width:560px){.studio-step-library{max-height:360px}.studio-step-card{grid-template-columns:42px minmax(0,1fr)}}
 
 .studio-step-duration{width:58px;min-width:52px;padding:7px;border:1px solid var(--border);border-radius:8px;background:#090d18;color:var(--text)}
+
+/* Import de modèles articulés et références de tenues dans le studio */
+.studio-outfit-preview{display:block;width:100%;max-height:230px;object-fit:contain;margin:8px 0;border:1px solid var(--border);border-radius:10px;background:#090d18}
+#studioCharacterModel,#studioOutfitPhoto{display:block;width:100%;margin:7px 0 10px}
