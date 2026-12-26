@@ -632,3 +632,14 @@ button:disabled {
 /* Menus déroulants de gestion des horaires */
 .admin-form select{width:100%;padding:12px;border:1px solid var(--border);border-radius:10px;background:#0b1120;color:white;font:inherit;min-height:44px}
 .admin-form select:focus{outline:2px solid var(--primary);outline-offset:2px}
+
+
+/* Liste des horaires repliable dans Gestion */
+.admin-schedule-dropdown{margin-top:22px;border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,.025);overflow:hidden}
+.admin-schedule-dropdown>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 16px;cursor:pointer;list-style:none;font-weight:700}
+.admin-schedule-dropdown>summary::-webkit-details-marker{display:none}
+.admin-schedule-dropdown>summary::before{content:"＋";display:inline-grid;place-items:center;width:25px;height:25px;border-radius:7px;background:rgba(139,92,246,.18);color:var(--primary);flex:none}
+.admin-schedule-dropdown[open]>summary::before{content:"−"}
+.admin-schedule-dropdown>summary span:first-of-type{margin-right:auto}
+.schedule-dropdown-hint{font-size:.82rem;font-weight:400;color:var(--muted,#a7b1c5)}
+.admin-schedule-dropdown>.resource-list{padding:0 14px 14px}
