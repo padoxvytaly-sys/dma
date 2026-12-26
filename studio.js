@@ -5,7 +5,7 @@ import { collection, addDoc, getDocs, doc, getDoc, updateDoc, deleteDoc, serverT
 let THREE=null,GLTFLoaderClass=null,SkeletonUtils=null;
 
 const $=id=>document.getElementById(id);
-const state={user:null,profile:null,editable:false,view:"2d",projectId:null,title:"",published:false,dancers:[],frames:[],steps:[],recording:false,recordStart:0,recordTimer:null,scene:null,camera:null,renderer:null,avatarGroups:[],avatarParts:[],animation:null,videoUrl:null,musicUrl:null,videoCloudPath:null,characterTemplate:null,characterAnimations:[],characterModelUrl:null,mixers:[],init3DPromise:null,outfitUrl:null,selectedDanceIndex:0,makeupPreset:"",makeupColor:"#c85a78",makeupOriginalMaterials:new WeakMap()};
+const state={user:null,profile:null,editable:false,view:"2d",projectId:null,title:"",published:false,dancers:[],frames:[],steps:[],recording:false,recordStart:0,recordTimer:null,scene:null,camera:null,renderer:null,avatarGroups:[],avatarParts:[],animation:null,videoUrl:null,musicUrl:null,videoCloudPath:null,characterTemplate:null,characterAnimations:[],characterModelUrl:null,mixers:[],avatarAnimationControllers:[],init3DPromise:null,outfitUrl:null,selectedDanceIndex:0,makeupPreset:"",makeupColor:"#c85a78",makeupOriginalMaterials:new WeakMap()};
 const escapeHTML=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const timeLabel=s=>{s=Math.max(0,Number(s)||0);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(Math.floor(s%60)).padStart(2,"0");};
 const status=(msg,bad=false)=>{const el=$("studioStatus");if(el){el.textContent=msg;el.style.color=bad?"#fca5a5":"";}};
@@ -135,12 +135,29 @@ function createDmaDancer(d){
 }
 function render3D(){
  if(!state.scene)return;
- state.avatarGroups.forEach(g=>state.scene.remove(g));state.avatarGroups=[];state.avatarParts=[];state.mixers=[];
+ state.avatarGroups.forEach(g=>state.scene.remove(g));
+ state.avatarGroups=[];state.avatarParts=[];state.mixers=[];state.avatarAnimationControllers=[];
  state.dancers.forEach(d=>{
-  const g=new THREE.Group();g.position.set((d.x-.5)*8,0,(d.y-.5)*5);
+  const g=new THREE.Group();
+  g.position.set((d.x-.5)*8,0,(d.y-.5)*5);
   if(state.characterTemplate&&SkeletonUtils){
-   const model=SkeletonUtils.clone(state.characterTemplate);const box=new THREE.Box3().setFromObject(model);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());const scale=1.75/Math.max(size.y,.001);model.scale.setScalar(scale);model.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);g.add(model);model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});if(state.characterAnimations.length){const clip=state.characterAnimations[state.selectedDanceIndex]||state.characterAnimations[0];const mixer=new THREE.AnimationMixer(model);mixer.clipAction(clip).play();state.mixers.push(mixer);}state.avatarParts.push(null);
-  }else{state.avatarParts.push(null);}
+   const model=SkeletonUtils.clone(state.characterTemplate);
+   const box=new THREE.Box3().setFromObject(model);
+   const size=box.getSize(new THREE.Vector3());
+   const center=box.getCenter(new THREE.Vector3());
+   const scale=1.75/Math.max(size.y,.001);
+   model.scale.setScalar(scale);
+   model.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
+   g.add(model);
+   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+   if(state.characterAnimations.length){
+    const mixer=new THREE.AnimationMixer(model),actions={};
+    state.characterAnimations.forEach(clip=>{actions[clip.name]=mixer.clipAction(clip);});
+    const initial=state.characterAnimations[state.selectedDanceIndex]||state.characterAnimations[0];
+    if(initial){actions[initial.name]?.play();state.avatarAnimationControllers.push({mixer,actions,currentName:initial.name});}
+   }
+   state.avatarParts.push(null);
+  }else state.avatarParts.push(null);
   state.scene.add(g);state.avatarGroups.push(g);
  });
 }
@@ -185,7 +202,7 @@ function resetMakeup(){
  state.makeupPreset="";document.querySelectorAll(".studio-makeup-card").forEach(b=>b.classList.remove("active"));
  $("studioMakeupStatus").textContent=restored?"Maquillage retiré : "+restored+" matériau(x) restauré(s).":"Aucun maquillage modifiable n’avait été appliqué.";
 }
-function populateDanceAnimations(){const select=$("studioDanceAnimation");if(!select)return;select.innerHTML="";state.characterAnimations.forEach((clip,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=clip.name||("Animation "+(index+1));select.appendChild(option);});select.disabled=!state.characterAnimations.length;if(!state.characterAnimations.length){const option=document.createElement("option");option.value="";option.textContent="Aucune animation intégrée";select.appendChild(option);}$("studioDanceStatus").textContent=state.characterAnimations.length?state.characterAnimations.length+" mouvement(s) détecté(s). Choisis celui que le personnage doit danser.":"Aucun mouvement détecté dans ce fichier.";}
+function populateDanceAnimations(){const select=$("studioDanceAnimation");if(!select)return;select.innerHTML="";state.characterAnimations.forEach((clip,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=clip.name||("Animation "+(index+1));select.appendChild(option);});select.disabled=!state.characterAnimations.length;if(state.characterAnimations.length)select.value=String(state.selectedDanceIndex);if(!state.characterAnimations.length){const option=document.createElement("option");option.value="";option.textContent="Aucune animation intégrée";select.appendChild(option);}$("studioDanceStatus").textContent=state.characterAnimations.length?state.characterAnimations.length+" mouvement(s) détecté(s). Choisis celui que le personnage doit danser.":"Aucun mouvement détecté dans ce fichier.";}
 function selectDanceAnimation(index){const n=Number(index);if(!Number.isInteger(n)||!state.characterAnimations[n])return;state.selectedDanceIndex=n;render3D();$("studioDanceStatus").textContent="Mouvement sélectionné : "+(state.characterAnimations[n].name||("Animation "+(n+1)))+". Lance la musique pour le voir danser en rythme.";}
 const BUILTIN_CHARACTERS={
  "man-average":"https://characters.vinish.dev/h1-base-bodies/man-average.glb",
@@ -221,44 +238,26 @@ async function loadBuiltInCharacter(kind){
  }
 }
 async function loadCharacterModel(file){if(!file)return;if(!/\.(glb|gltf)$/i.test(file.name)){status("Choisis un fichier .glb ou .gltf.",true);return;}if(!GLTFLoaderClass){const ready=await init3D();if(!ready||!GLTFLoaderClass){$("studioCharacterStatus").textContent="Le moteur 3D n’a pas pu démarrer. Ouvre la vue 3D pour lire le détail dans le message du studio.";return;}}const label=$("studioCharacterStatus");label.textContent="Chargement et vérification du personnage…";try{const loader=new GLTFLoaderClass();const data=await file.arrayBuffer();const gltf=await new Promise((resolve,reject)=>loader.parse(data,"",resolve,reject));if(!gltf.scene)throw new Error("Le fichier ne contient pas de scène 3D.");state.characterTemplate=gltf.scene;state.characterAnimations=gltf.animations||[];state.selectedDanceIndex=0;state.characterModelUrl=file.name;populateDanceAnimations();render3D();label.textContent="Personnage chargé : "+file.name+" · "+(state.characterAnimations.length?state.characterAnimations.length+" animation(s) intégrée(s)":"aucun clip d’animation détecté")+". Le modèle reste chargé dans cette session.";if(state.characterAnimations.length){$("studioDanceStatus").textContent="Choisis une animation : elle se répétera en boucle et suivra le temps de la musique.";}else{$("studioDanceStatus").textContent="Ce modèle ne contient aucun mouvement. Importe un modèle riggé avec des animations de danse pour qu’il puisse réellement danser.";}status("Modèle 3D importé. "+(state.characterAnimations.length?"Sélectionne un mouvement de danse.":"Aucune animation de danse intégrée : il faut ajouter un modèle animé."));}catch(e){label.textContent="Import impossible : "+e.message;status("Le modèle 3D n’a pas pu être lu.",true);}}
+const STEP_DANCE_CLIPS={
+ "step-touch":"Dance Side Step","marche-rythmee":"Dance Groove","pas-chasse":"Dance Shuffle","pas-cote":"Dance Side Step",
+ "bounce":"Dance Bounce","running-man":"Dance Shuffle","v-step":"Dance Side Step","top-rock":"Dance Groove",
+ "patty-duck":"Dance Groove","bart-simpson":"Dance Point","cabbage-patch":"Dance Groove","heel-toe":"Dance Twist",
+ "body-wave":"Dance Sway","pas-glisse":"Dance Sway","pivot":"Dance Twist","tour":"Dance Twist","ondulation":"Dance Sway",
+ "afro-rebond":"Dance Bounce","afro-lateral":"Dance Side Step","epaule":"Dance Sway","kpop-sync":"Dance Groove","kpop-arms":"Dance Point"
+};
 function update3DPose(t){
  state.mixers.forEach(mixer=>mixer.setTime(t));
- state.avatarParts.forEach((rig,index)=>{
-  if(!rig)return;
-  const dancer=state.dancers[index];const step=state.steps.find(s=>t>=Number(s.startTime||0)&&t<=Number(s.startTime||0)+Number(s.duration||0));
-  const local=step?Math.max(0,Math.min(1,(t-step.startTime)/Math.max(.1,step.duration))):0;
-  const beat=t*Math.PI*2*1.35;const phase=step?local*Math.PI*4:beat;
-  const bounce=Math.abs(Math.sin(phase))*.075;
-  const groove=Math.sin(phase)*.34;
-  rig.root.position.y=bounce;
-  rig.torso.rotation.z=Math.sin(phase*.5)*.07;
-  rig.torso.rotation.x=Math.sin(phase)*.045;
-  rig.head.rotation.y=Math.sin(phase*.5)*.13;
-  rig.head.rotation.z=-rig.torso.rotation.z*.45;
-  rig.hips.rotation.y=Math.sin(phase*.5)*.11;
-  rig.armPivots.forEach((arm,j)=>{
-   const side=j===0?-1:1;
-   let swing=Math.sin(phase+side*.8)*.58;
-   let lift=.0;
-   if(step?.baseId==="cabbage-patch"){swing=Math.sin(phase*1.4+side)*.75;lift=.42;}
-   if(step?.baseId==="bart-simpson"){swing=Math.sin(phase*1.5+side)*.85;lift=.18;}
-   if(step?.baseId==="kpop-arms"||step?.baseId==="kpop-sync")lift=.5+Math.sin(phase)*.16;
-   if(step?.baseId==="body-wave"||step?.baseId==="ondulation")swing*=.35;
-   arm.rotation.x=Math.sin(phase+side)*.22;
-   arm.rotation.z=side*(.12+swing*.55-lift);
-   arm.userData.fore.rotation.z=side*(.12+Math.max(0,Math.sin(phase+side))*.28);
-   arm.userData.hand.rotation.x=Math.sin(phase*1.4)*.12;
-  });
-  rig.legPivots.forEach((leg,j)=>{
-   const side=j===0?-1:1;
-   let swing=Math.sin(phase+side*Math.PI/2)*.38;
-   if(step?.baseId==="running-man")swing=Math.sin(phase+side*Math.PI/2)*.72;
-   if(step?.baseId==="v-step"||step?.baseId==="top-rock")swing=Math.sin(phase+side)*.48;
-   leg.rotation.x=Math.max(-.55,Math.min(.55,swing));
-   leg.rotation.z=side*Math.max(0,Math.sin(phase+side))*.12;
-   leg.userData.shin.rotation.x=Math.max(0,-Math.sin(phase+side))*.58;
-   leg.userData.foot.rotation.x=-leg.userData.shin.rotation.x*.35;
-  });
+ const activeStep=state.steps.find(s=>t>=Number(s.startTime||0)&&t<=Number(s.startTime||0)+Number(s.duration||0));
+ const defaultClip=state.characterAnimations[state.selectedDanceIndex]||state.characterAnimations[0];
+ const targetName=activeStep?(STEP_DANCE_CLIPS[activeStep.baseId]||defaultClip?.name):defaultClip?.name;
+ state.avatarAnimationControllers.forEach(controller=>{
+  const action=targetName?controller.actions[targetName]:null;
+  if(action&&controller.currentName!==targetName){
+   Object.values(controller.actions).forEach(a=>a.stop());
+   action.reset().play();
+   controller.currentName=targetName;
+  }
+  controller.mixer.setTime(activeStep?Math.max(0,t-Number(activeStep.startTime||0)):t);
  });
 }
 function setView(v){state.view=v;$("studioStage2D").classList.toggle("hidden",v!=="2d");$("studioStage3D").classList.toggle("hidden",v!=="3d");$("studio2D").className=v==="2d"?"primary-button":"secondary-button";$("studio3D").className=v==="3d"?"primary-button":"secondary-button";$("studioViewHelp").textContent=v==="2d"?"Déplace les personnages sur la scène.":"Aperçu 3D des personnages et formations.";if(v==="3d")init3D();}
