@@ -349,6 +349,17 @@
                 <textarea id="studioPrompt" rows="4" placeholder="Ex. Les danseurs avancent en claquant des doigts puis tournent à droite."></textarea>
                 <button id="studioGenerate" type="button" class="secondary-button">Créer la séquence</button>
                 <p id="studioPromptStatus" class="status-message"></p>
+                <h3>Bibliothèque de pas de base</h3>
+                <p class="status-message">Choisis un pas pour l’ajouter à la chorégraphie.</p>
+                <select id="studioStepCategory" aria-label="Filtrer les pas">
+                  <option value="Tous">Tous les styles</option>
+                  <option value="Débutants">Débutants</option>
+                  <option value="Hip-hop / Street">Hip-hop / Street</option>
+                  <option value="Moderne / Lyrical">Moderne / Lyrical</option>
+                  <option value="Afro">Afro</option>
+                  <option value="K-pop">K-pop</option>
+                </select>
+                <div id="studioStepLibrary" class="studio-step-library"></div>
                 <h3>Vidéo modèle</h3>
                 <input id="studioVideo" type="file" accept="video/*">
                 <video id="studioVideoPreview" class="studio-video" controls playsinline></video>
@@ -364,7 +375,7 @@
                 <div class="studio-audio-row"><input id="studioMusic" type="file" accept="audio/*"><audio id="studioAudio" controls></audio></div>
                 <div class="studio-time-row"><span id="studioCurrentTime">00:00</span><input id="studioSeek" type="range" min="0" max="1000" value="0"><span id="studioDuration">00:00</span></div>
                 <div class="studio-actions"><button id="studioAddKeyframe" type="button" class="secondary-button">+ Enregistrer une position</button><button id="studioRecord" type="button" class="secondary-button">● Enregistrer les déplacements</button><button id="studioStopRecord" type="button" class="secondary-button" disabled>Arrêter</button></div>
-                <div id="studioKeyframes" class="studio-keyframes"></div>
+                <div id="studioKeyframes" class="studio-keyframes"></div><h3>Pas ajoutés à la séquence</h3><div id="studioAddedSteps" class="studio-added-steps">Aucun pas ajouté pour le moment.</div>
               </div>
               <p id="studioStatus" class="status-message" role="status">Connecte-toi pour ouvrir le studio DMA.</p>
             </div>
