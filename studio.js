@@ -5,7 +5,7 @@ import { collection, addDoc, getDocs, doc, getDoc, updateDoc, deleteDoc, serverT
 let THREE=null,GLTFLoaderClass=null,SkeletonUtils=null;
 
 const $=id=>document.getElementById(id);
-const state={user:null,profile:null,editable:false,view:"2d",projectId:null,title:"",published:false,dancers:[],frames:[],steps:[],recording:false,recordStart:0,recordTimer:null,scene:null,camera:null,renderer:null,avatarGroups:[],avatarParts:[],animation:null,videoUrl:null,musicUrl:null,videoCloudPath:null,characterTemplate:null,characterAnimations:[],characterModelUrl:null,mixers:[],outfitUrl:null,selectedDanceIndex:0};
+const state={user:null,profile:null,editable:false,view:"2d",projectId:null,title:"",published:false,dancers:[],frames:[],steps:[],recording:false,recordStart:0,recordTimer:null,scene:null,camera:null,renderer:null,avatarGroups:[],avatarParts:[],animation:null,videoUrl:null,musicUrl:null,videoCloudPath:null,characterTemplate:null,characterAnimations:[],characterModelUrl:null,mixers:[],outfitUrl:null,selectedDanceIndex:0,makeupPreset:"",makeupColor:"#c85a78",makeupOriginalMaterials:new WeakMap()};
 const escapeHTML=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const timeLabel=s=>{s=Math.max(0,Number(s)||0);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(Math.floor(s%60)).padStart(2,"0");};
 const status=(msg,bad=false)=>{const el=$("studioStatus");if(el){el.textContent=msg;el.style.color=bad?"#fca5a5":"";}};
@@ -24,6 +24,47 @@ function updateAt(t){if(!state.frames.length)return;let before=state.frames[0],a
 function sync3DPositions(){state.avatarGroups.forEach((g,i)=>{const d=state.dancers[i];if(d)g.position.set((d.x-.5)*8,0,(d.y-.5)*5);});}
 async function init3D(){if(state.renderer)return;if(!THREE){try{THREE=await import("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js");const loaderModule=await import("https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js");const skeletonModule=await import("https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/SkeletonUtils.js");GLTFLoaderClass=loaderModule.GLTFLoader;SkeletonUtils=skeletonModule;}catch(e){status("La bibliothèque 3D ne peut pas être chargée. La vue 2D reste disponible.",true);return;}}const mount=$("studioThreeMount");try{state.scene=new THREE.Scene();state.scene.background=new THREE.Color("#17243a");state.camera=new THREE.PerspectiveCamera(42,1,.1,100);state.camera.position.set(0,6,10);state.camera.lookAt(0,0,0);state.renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});state.renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));mount.appendChild(state.renderer.domElement);state.scene.add(new THREE.HemisphereLight(0xffffff,0x405070,2));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(4,8,5);state.scene.add(light);const floor=new THREE.Mesh(new THREE.PlaneGeometry(10,7),new THREE.MeshStandardMaterial({color:0x263954,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.04;state.scene.add(floor);const grid=new THREE.GridHelper(10,20,0x91a6c4,0x526783);grid.position.y=-.02;state.scene.add(grid);const loop=()=>{state.animation=requestAnimationFrame(loop);const w=mount.clientWidth||640,h=mount.clientHeight||400;state.camera.aspect=w/h;state.camera.updateProjectionMatrix();state.renderer.setSize(w,h,false);update3DPose(Number($("studioAudio")?.currentTime)||0);state.renderer.render(state.scene,state.camera);};loop();render3D();}catch(e){status("La vue 3D n'est pas disponible sur cet appareil ("+e.message+").",true);}}
 function render3D(){if(!state.scene)return;state.avatarGroups.forEach(g=>state.scene.remove(g));state.avatarGroups=[];state.avatarParts=[];state.mixers=[];state.dancers.forEach(d=>{const g=new THREE.Group();g.position.set((d.x-.5)*8,0,(d.y-.5)*5);if(state.characterTemplate&&SkeletonUtils){const model=SkeletonUtils.clone(state.characterTemplate);const box=new THREE.Box3().setFromObject(model);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());const scale=1.75/Math.max(size.y,.001);model.scale.setScalar(scale);model.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);g.add(model);model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});if(state.characterAnimations.length){const clip=state.characterAnimations[state.selectedDanceIndex]||state.characterAnimations[0];const mixer=new THREE.AnimationMixer(model);mixer.clipAction(clip).play();state.mixers.push(mixer);}state.avatarParts.push(null);}else{const mat=new THREE.MeshStandardMaterial({color:d.color||"#8b5cf6"});const skin=new THREE.MeshStandardMaterial({color:0xe6b99b});const body=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,.85,12),mat);body.position.y=.9;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.19,16,12),skin);head.position.y=1.48;g.add(head);const arms=[],legs=[];for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.065,.07,.65,8),mat);leg.position.set(side*.11,.32,0);g.add(leg);legs.push(leg);const arm=new THREE.Mesh(new THREE.CylinderGeometry(.055,.06,.65,8),skin);arm.position.set(side*.25,1.02,0);arm.rotation.z=side*.28;g.add(arm);arms.push(arm);}state.avatarParts.push({body,head,arms,legs});}state.scene.add(g);state.avatarGroups.push(g);});}
+const MAKEUP_PRESETS={
+ naturel:{lip:"#b96f76",eye:"#b78d83",blush:"#d98c91",liner:"#59464b"},
+ glamour:{lip:"#a51f45",eye:"#8d607e",blush:"#c96d83",liner:"#211b2a"},
+ artistique:{lip:"#a92c65",eye:"#6243a6",blush:"#d05c8d",liner:"#21152f"},
+ paillettes:{lip:"#bd356a",eye:"#b18acb",blush:"#d77c9d",liner:"#38213e"},
+ rose:{lip:"#d65b91",eye:"#d69ab6",blush:"#e79aae",liner:"#654456"},
+ smoky:{lip:"#87485b",eye:"#514553",blush:"#bd7c83",liner:"#17151d"}
+};
+function applyMakeup(preset,colorOverride){
+ if(!state.characterTemplate){$("studioMakeupStatus").textContent="Importe d’abord un personnage 3D.";return;}
+ const p=MAKEUP_PRESETS[preset]||MAKEUP_PRESETS.naturel;
+ const custom=colorOverride||null;let changed=0,matched={lip:false,eye:false,blush:false,liner:false};
+ state.characterTemplate.traverse(node=>{
+  if(!node.isMesh||!node.material)return;
+  const mats=Array.isArray(node.material)?node.material:[node.material];
+  mats.forEach(mat=>{
+   const key=(String(node.name||"")+" "+String(mat.name||"")).toLowerCase();
+   let tone=null,kind="";
+   if(/lip|mouth|levre|l[eè]vre|labial/.test(key)){tone=custom||p.lip;kind="lip";}
+   else if(/eyeshadow|eye.?shadow|fard|eyelid|paupi/.test(key)){tone=custom||p.eye;kind="eye";}
+   else if(/blush|rouge.?cheek|cheek|joue/.test(key)){tone=custom||p.blush;kind="blush";}
+   else if(/eyeliner|eye.?line|lash|eyelash|liner/.test(key)){tone=custom||p.liner;kind="liner";}
+   if(!tone)return;
+   if(!state.makeupOriginalMaterials.has(mat))state.makeupOriginalMaterials.set(mat,mat.color?.clone?.()||null);
+   if(mat.color){mat.color.set(tone);mat.needsUpdate=true;changed++;matched[kind]=true;}
+  });
+ });
+ state.makeupPreset=preset||"personnalisé";state.makeupColor=custom||"";
+ document.querySelectorAll(".studio-makeup-card").forEach(b=>b.classList.toggle("active",b.dataset.makeup===preset));
+ const parts=Object.keys(matched).filter(k=>matched[k]);
+ $("studioMakeupStatus").textContent=changed
+  ?"Maquillage appliqué sur "+changed+" matériau(x) : "+(parts.join(", ")||"visage")+"."
+  :"Ce modèle ne sépare pas les zones de maquillage dans ses matériaux. Essaie un modèle 3D avec des matériaux nommés lips, eyeshadow, blush ou eyeliner.";
+}
+function resetMakeup(){
+ if(!state.characterTemplate)return;
+ let restored=0;
+ state.characterTemplate.traverse(node=>{if(!node.isMesh||!node.material)return;const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(mat=>{const original=state.makeupOriginalMaterials.get(mat);if(original&&mat.color){mat.color.copy(original);mat.needsUpdate=true;restored++;}});});
+ state.makeupPreset="";document.querySelectorAll(".studio-makeup-card").forEach(b=>b.classList.remove("active"));
+ $("studioMakeupStatus").textContent=restored?"Maquillage retiré : "+restored+" matériau(x) restauré(s).":"Aucun maquillage modifiable n’avait été appliqué.";
+}
 function populateDanceAnimations(){const select=$("studioDanceAnimation");if(!select)return;select.innerHTML="";state.characterAnimations.forEach((clip,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=clip.name||("Animation "+(index+1));select.appendChild(option);});select.disabled=!state.characterAnimations.length;if(!state.characterAnimations.length){const option=document.createElement("option");option.value="";option.textContent="Aucune animation intégrée";select.appendChild(option);}$("studioDanceStatus").textContent=state.characterAnimations.length?state.characterAnimations.length+" mouvement(s) détecté(s). Choisis celui que le personnage doit danser.":"Aucun mouvement détecté dans ce fichier.";}
 function selectDanceAnimation(index){const n=Number(index);if(!Number.isInteger(n)||!state.characterAnimations[n])return;state.selectedDanceIndex=n;render3D();$("studioDanceStatus").textContent="Mouvement sélectionné : "+(state.characterAnimations[n].name||("Animation "+(n+1)))+". Lance la musique pour le voir danser en rythme.";}
 async function loadCharacterModel(file){if(!file)return;if(!/\.(glb|gltf)$/i.test(file.name)){status("Choisis un fichier .glb ou .gltf.",true);return;}if(!GLTFLoaderClass)await init3D();if(!GLTFLoaderClass){$("studioCharacterStatus").textContent="Le moteur 3D n’a pas pu démarrer.";return;}const label=$("studioCharacterStatus");label.textContent="Chargement et vérification du personnage…";try{const loader=new GLTFLoaderClass();const data=await file.arrayBuffer();const gltf=await new Promise((resolve,reject)=>loader.parse(data,"",resolve,reject));if(!gltf.scene)throw new Error("Le fichier ne contient pas de scène 3D.");state.characterTemplate=gltf.scene;state.characterAnimations=gltf.animations||[];state.selectedDanceIndex=0;state.characterModelUrl=file.name;populateDanceAnimations();render3D();label.textContent="Personnage chargé : "+file.name+" · "+(state.characterAnimations.length?state.characterAnimations.length+" animation(s) intégrée(s)":"aucun clip d’animation détecté")+". Le modèle reste chargé dans cette session.";if(state.characterAnimations.length){$("studioDanceStatus").textContent="Choisis une animation : elle se répétera en boucle et suivra le temps de la musique.";}else{$("studioDanceStatus").textContent="Ce modèle ne contient aucun mouvement. Importe un modèle riggé avec des animations de danse pour qu’il puisse réellement danser.";}status("Modèle 3D importé. "+(state.characterAnimations.length?"Sélectionne un mouvement de danse.":"Aucune animation de danse intégrée : il faut ajouter un modèle animé."));}catch(e){label.textContent="Import impossible : "+e.message;status("Le modèle 3D n’a pas pu être lu.",true);}}
@@ -137,5 +178,9 @@ $("studioVideo")?.addEventListener("change",e=>{const f=e.target.files?.[0];if(!
 $("studioKeepVideo")?.addEventListener("click",keepVideo);
 $("studioCharacterModel")?.addEventListener("change",e=>loadCharacterModel(e.target.files?.[0]));
 $("studioDanceAnimation")?.addEventListener("change",e=>selectDanceAnimation(e.target.value));
+document.querySelectorAll(".studio-makeup-card").forEach(button=>button.addEventListener("click",()=>applyMakeup(button.dataset.makeup)));
+$("studioMakeupApply")?.addEventListener("click",()=>applyMakeup("personnalisé",$("studioMakeupColor").value));
+$("studioMakeupReset")?.addEventListener("click",resetMakeup);
+
 $("studioOutfitPhoto")?.addEventListener("change",e=>{const file=e.target.files?.[0];if(!file)return;if(state.outfitUrl)URL.revokeObjectURL(state.outfitUrl);state.outfitUrl=URL.createObjectURL(file);$("studioOutfitPreview").src=state.outfitUrl;$("studioOutfitPreview").hidden=false;$("studioOutfitStatus").textContent="Référence chargée : "+file.name+". Elle n’est pas encore transformée en vêtement 3D.";});
 onAuthStateChanged(auth,async user=>{state.user=user||null;if(!user){setEditable(false);status("Connecte-toi pour ouvrir le studio DMA.");return;}try{const snap=await getDoc(doc(db,"users",user.uid));const p=snap.data()||{};state.profile=p;const roles=Array.isArray(p.roles)?p.roles:[p.role].filter(Boolean);const canEdit=p.active===true&&(roles.includes("coach")||roles.includes("admin"));setEditable(canEdit);status(canEdit?"Mode création activé.":"Mode consultation : tu peux ouvrir les chorégraphies publiées.");await loadProjects();}catch(e){setEditable(false);status("Profil inaccessible ("+(e.code||e.message)+").",true);}});
