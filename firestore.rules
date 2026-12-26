@@ -45,10 +45,10 @@ service cloud.firestore {
         || (estMembre() && resource.data.active == true);
       allow create, delete: if estAdmin();
       allow update: if estAdmin() ||
-        (estActif() &&
-         request.auth.uid == userId &&
-         request.resource.data.role == resource.data.role &&
-         request.resource.data.active == resource.data.active);
+        (estActif() && request.auth.uid == userId &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(["recoveryEmail", "recoveryPhone"]) &&
+         request.resource.data.recoveryEmail is string && request.resource.data.recoveryEmail.size() <= 254 &&
+         request.resource.data.recoveryPhone is string && request.resource.data.recoveryPhone.size() <= 25);
     }
 
     match /photos/{photoId} {
