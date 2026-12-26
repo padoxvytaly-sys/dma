@@ -44,7 +44,7 @@ async function keepVideo(){
  if(file&&file.size>20*1024*1024){$('studioVideoStatus').textContent='La vidéo dépasse la limite actuelle de 20 Mo.';return;}
  const button=$('studioKeepVideo');button.disabled=true;
  try{if(!state.projectId)await saveProject(false);if(!state.projectId)throw new Error('Enregistre la chorégraphie avant la vidéo.');
- if(file){const safe=file.name.replace(/[^\\wÀ-ÿ.() -]/g,'_');const path='studio-videos/'+state.projectId+'/'+safe;
+ if(file){const safe=encodeURIComponent(file.name).replaceAll('%20','_');const path='studio-videos/'+state.projectId+'/'+safe;
  $('studioVideoStatus').textContent='Enregistrement de la vidéo dans le Cloud DMA…';
  await cloudVideoRequest('upload',path,{method:'PUT',body:file,contentType:file.type||'video/mp4'});
  state.videoCloudPath=path;await updateDoc(doc(db,'choreographies',state.projectId),{videoCloudPath:path,updatedAt:serverTimestamp()});
