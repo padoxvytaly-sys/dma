@@ -39,9 +39,9 @@ async function init3D(){
    if(!mount)throw new Error("La zone d’affichage 3D est introuvable.");
    state.scene=new THREE.Scene();
    state.scene.background=new THREE.Color("#17243a");
-   state.camera=new THREE.PerspectiveCamera(42,1,.1,100);
-   state.camera.position.set(0,6,10);
-   state.camera.lookAt(0,0,0);
+   state.camera=new THREE.PerspectiveCamera(36,1,.1,100);
+   state.camera.position.set(0,3.7,5.6);
+   state.camera.lookAt(0,0.95,0);
    state.renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
    state.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
    mount.replaceChildren(state.renderer.domElement);
