@@ -109,7 +109,7 @@ service cloud.firestore {
     }
 
     match /choreographies/{choreographyId} {
-      allow read: if estMembre();
+      allow read: if estAdmin() || estCoach() || (aRole("danseur") && resource.data.published == true);
       allow create: if (estAdmin() || estCoach())
         && request.resource.data.ownerId == request.auth.uid;
       allow update: if (estAdmin() || estCoach())
