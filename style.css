@@ -669,3 +669,20 @@ button:disabled {
 .studio-character-card:hover,.studio-character-card:focus-visible{border-color:var(--primary);background:#292044;outline:2px solid transparent}
 .studio-character-card strong{font-size:13px}.studio-character-card span{font-size:11px;color:var(--muted);line-height:1.35}.studio-character-card small{font-size:11px;color:#c4b5fd;font-weight:700;margin-top:3px}
 @media(max-width:560px){.studio-character-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Bibliothèque de maquillage numérique DMA */
+.studio-makeup-library{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:9px 0}
+.studio-makeup-card{display:grid;grid-template-columns:38px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;gap:2px 9px;padding:9px;text-align:left;color:var(--text);background:#1c2740;border:1px solid var(--border);border-radius:10px;cursor:pointer}
+.studio-makeup-card:hover,.studio-makeup-card.active{border-color:var(--primary);background:#30244e}
+.studio-makeup-swatch{grid-row:span 2;width:36px;height:36px;border-radius:50%;border:2px solid #ffffff55;background:linear-gradient(135deg,#d9a0a4,#b65b78)}
+.studio-makeup-swatch.glamour{background:linear-gradient(135deg,#211b2a 0 35%,#8d607e 36% 65%,#a51f45 66%)}
+.studio-makeup-swatch.artistic{background:linear-gradient(135deg,#6243a6,#d05c8d,#a92c65)}
+.studio-makeup-swatch.glitter{background:radial-gradient(circle at 30% 30%,#fff 0 2px,transparent 3px),linear-gradient(135deg,#b18acb,#bd356a,#e7b5cf)}
+.studio-makeup-swatch.pink{background:linear-gradient(135deg,#d69ab6,#e79aae,#d65b91)}
+.studio-makeup-swatch.smoky{background:linear-gradient(135deg,#17151d,#514553,#87485b)}
+.studio-makeup-card strong{font-size:12px}.studio-makeup-card small{font-size:10px;color:var(--muted)}
+.studio-makeup-custom{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}
+.studio-makeup-custom label{font-size:12px;color:var(--muted)}
+.studio-makeup-custom input[type=color]{width:42px;height:38px;padding:3px;border:1px solid var(--border);border-radius:8px;background:#090d18}
+.studio-makeup-custom button{font-size:11px;padding:8px}
