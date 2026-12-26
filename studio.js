@@ -68,7 +68,8 @@ async function init3D(){
    };
    loop();
    render3D();
-   status("Moteur 3D démarré.");
+   status("Moteur 3D démarré. Chargement du personnage intégré…");
+   await loadBuiltInCharacter($("studioBuiltInCharacter")?.value||"woman-average");
    return true;
   }catch(e){
    console.error("Démarrage du moteur 3D impossible",e);
@@ -139,7 +140,7 @@ function render3D(){
   const g=new THREE.Group();g.position.set((d.x-.5)*8,0,(d.y-.5)*5);
   if(state.characterTemplate&&SkeletonUtils){
    const model=SkeletonUtils.clone(state.characterTemplate);const box=new THREE.Box3().setFromObject(model);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());const scale=1.75/Math.max(size.y,.001);model.scale.setScalar(scale);model.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);g.add(model);model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});if(state.characterAnimations.length){const clip=state.characterAnimations[state.selectedDanceIndex]||state.characterAnimations[0];const mixer=new THREE.AnimationMixer(model);mixer.clipAction(clip).play();state.mixers.push(mixer);}state.avatarParts.push(null);
-  }else{const rig=createDmaDancer(d);g.add(rig.root);state.avatarParts.push(rig);}
+  }else{state.avatarParts.push(null);}
   state.scene.add(g);state.avatarGroups.push(g);
  });
 }
@@ -186,6 +187,39 @@ function resetMakeup(){
 }
 function populateDanceAnimations(){const select=$("studioDanceAnimation");if(!select)return;select.innerHTML="";state.characterAnimations.forEach((clip,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=clip.name||("Animation "+(index+1));select.appendChild(option);});select.disabled=!state.characterAnimations.length;if(!state.characterAnimations.length){const option=document.createElement("option");option.value="";option.textContent="Aucune animation intégrée";select.appendChild(option);}$("studioDanceStatus").textContent=state.characterAnimations.length?state.characterAnimations.length+" mouvement(s) détecté(s). Choisis celui que le personnage doit danser.":"Aucun mouvement détecté dans ce fichier.";}
 function selectDanceAnimation(index){const n=Number(index);if(!Number.isInteger(n)||!state.characterAnimations[n])return;state.selectedDanceIndex=n;render3D();$("studioDanceStatus").textContent="Mouvement sélectionné : "+(state.characterAnimations[n].name||("Animation "+(n+1)))+". Lance la musique pour le voir danser en rythme.";}
+const BUILTIN_CHARACTERS={
+ "man-average":"https://characters.vinish.dev/h1-base-bodies/man-average.glb",
+ "woman-average":"https://characters.vinish.dev/h1-base-bodies/woman-average.glb"
+};
+const BUILTIN_DANCE_CLIPS="https://characters.vinish.dev/vd-humanoid/a10-dance-emotions.glb";
+async function loadBuiltInCharacter(kind){
+ const label=$("studioCharacterStatus");
+ if(!GLTFLoaderClass){if(label)label.textContent="Démarre la vue 3D pour charger le personnage intégré.";return;}
+ const url=BUILTIN_CHARACTERS[kind]||BUILTIN_CHARACTERS["woman-average"];
+ if(label)label.textContent="Chargement du personnage 3D intégré…";
+ try{
+  const loader=new GLTFLoaderClass();
+  const body=await loader.loadAsync(url);
+  if(!body.scene)throw new Error("Le modèle ne contient pas de personnage.");
+  let clips=Array.isArray(body.animations)?body.animations.slice():[];
+  try{
+   const dance=await loader.loadAsync(BUILTIN_DANCE_CLIPS);
+   clips=clips.concat((dance.animations||[]).filter(clip=>/^Dance/i.test(clip.name||"")));
+  }catch(animationError){console.warn("Bibliothèque de danse indisponible",animationError);}
+  state.characterTemplate=body.scene;
+  state.characterAnimations=clips;
+  state.selectedDanceIndex=Math.max(0,clips.findIndex(clip=>/Dance Groove/i.test(clip.name||"")));
+  state.characterModelUrl=url;
+  populateDanceAnimations();
+  render3D();
+  if(label)label.textContent="Personnage intégré chargé : "+(kind==="man-average"?"Homme":"Femme")+". Aucun fichier à importer.";
+  $("studioDanceStatus").textContent=clips.some(clip=>/^Dance/i.test(clip.name||""))?"Personnage prêt : les animations de danse intégrées sont disponibles.":"Personnage prêt, mais les clips de danse n'ont pas pu être chargés.";
+ }catch(e){
+  console.error("Chargement du personnage DMA impossible",e);
+  if(label)label.textContent="Chargement impossible ("+(e.message||"erreur réseau")+"). Vérifie la connexion puis réessaie.";
+  status("Le modèle humain 3D intégré n'a pas pu être chargé.",true);
+ }
+}
 async function loadCharacterModel(file){if(!file)return;if(!/\.(glb|gltf)$/i.test(file.name)){status("Choisis un fichier .glb ou .gltf.",true);return;}if(!GLTFLoaderClass){const ready=await init3D();if(!ready||!GLTFLoaderClass){$("studioCharacterStatus").textContent="Le moteur 3D n’a pas pu démarrer. Ouvre la vue 3D pour lire le détail dans le message du studio.";return;}}const label=$("studioCharacterStatus");label.textContent="Chargement et vérification du personnage…";try{const loader=new GLTFLoaderClass();const data=await file.arrayBuffer();const gltf=await new Promise((resolve,reject)=>loader.parse(data,"",resolve,reject));if(!gltf.scene)throw new Error("Le fichier ne contient pas de scène 3D.");state.characterTemplate=gltf.scene;state.characterAnimations=gltf.animations||[];state.selectedDanceIndex=0;state.characterModelUrl=file.name;populateDanceAnimations();render3D();label.textContent="Personnage chargé : "+file.name+" · "+(state.characterAnimations.length?state.characterAnimations.length+" animation(s) intégrée(s)":"aucun clip d’animation détecté")+". Le modèle reste chargé dans cette session.";if(state.characterAnimations.length){$("studioDanceStatus").textContent="Choisis une animation : elle se répétera en boucle et suivra le temps de la musique.";}else{$("studioDanceStatus").textContent="Ce modèle ne contient aucun mouvement. Importe un modèle riggé avec des animations de danse pour qu’il puisse réellement danser.";}status("Modèle 3D importé. "+(state.characterAnimations.length?"Sélectionne un mouvement de danse.":"Aucune animation de danse intégrée : il faut ajouter un modèle animé."));}catch(e){label.textContent="Import impossible : "+e.message;status("Le modèle 3D n’a pas pu être lu.",true);}}
 function update3DPose(t){
  state.mixers.forEach(mixer=>mixer.setTime(t));
@@ -273,19 +307,21 @@ function renderStepLibrary(){
  if(!root.children.length)root.textContent="Aucun pas dans cette catégorie.";
 }
 function addBaseStep(step,durationValue=step.duration){
- if(!state.editable)return;
- if(!state.dancers.length){status("Ajoute au moins un personnage avant d’ajouter un pas.",true);return;}
- const start=Number($("studioAudio").currentTime)||0;
+ if(!state.editable){status("Le mode création n'est pas actif.",true);return;}
+ const start=Number($("studioAudio")?.currentTime)||0;
  const duration=Math.max(1,Math.min(30,Number(durationValue)||4));
  const startPositions=state.dancers.map(d=>({id:d.id,x:d.x,y:d.y}));
  const endPositions=state.dancers.map(d=>({id:d.id,x:Math.max(.05,Math.min(.95,d.x+(step.move?.[0]||0))),y:Math.max(.08,Math.min(.92,d.y+(step.move?.[1]||0)))}));
  const stepItem={id:crypto.randomUUID(),baseId:step.id,name:step.name,category:step.category,level:step.level,description:step.description,startTime:start,duration};
  state.steps.push(stepItem);
- state.frames.push({time:start,stepId:stepItem.id,positions:startPositions},{time:start+duration,stepId:stepItem.id,positions:endPositions});
- state.frames.sort((a,b)=>a.time-b.time);
- endPositions.forEach(p=>{const d=state.dancers.find(x=>x.id===p.id);if(d){d.x=p.x;d.y=p.y;}});
- drawDancers();renderFrames();renderAddedSteps();
- status(step.name+" ajouté à "+timeLabel(start)+". Pense à enregistrer la chorégraphie.");
+ if(state.dancers.length){
+  state.frames.push({time:start,stepId:stepItem.id,positions:startPositions},{time:start+duration,stepId:stepItem.id,positions:endPositions});
+  state.frames.sort((a,b)=>a.time-b.time);
+  endPositions.forEach(p=>{const d=state.dancers.find(x=>x.id===p.id);if(d){d.x=p.x;d.y=p.y;}});
+  drawDancers();renderFrames();
+ }
+ renderAddedSteps();
+ status(step.name+" ajouté à la séquence à "+timeLabel(start)+". "+(state.dancers.length?"Le mouvement sera joué par les personnages.":"Le pas est enregistré : ajoute des danseurs pour le voir exécuté.")+" Pense à enregistrer.");
 }
 function renderAddedSteps(){
  const root=$("studioAddedSteps");if(!root)return;root.innerHTML="";
@@ -334,7 +370,8 @@ $("studioAudio")?.addEventListener("timeupdate",()=>{const a=$("studioAudio");$(
 $("studioSeek")?.addEventListener("input",e=>{$("studioAudio").currentTime=Number(e.target.value)/10;});
 $("studioVideo")?.addEventListener("change",e=>{const f=e.target.files?.[0];if(!f)return;if(state.videoUrl)URL.revokeObjectURL(state.videoUrl);state.videoUrl=URL.createObjectURL(f);$("studioVideoPreview").src=state.videoUrl;$("studioVideoPreview").load();$("studioVideoStatus").textContent="Aperçu prêt : regarde la vidéo tout en travaillant sur la scène. Clique sur Conserver la vidéo pour la retrouver plus tard.";});
 $("studioKeepVideo")?.addEventListener("click",keepVideo);
-$("studioCharacterModel")?.addEventListener("change",e=>loadCharacterModel(e.target.files?.[0]));
+$("studioBuiltInCharacter")?.addEventListener("change",e=>loadBuiltInCharacter(e.target.value));
+ $("studioCharacterModel")?.addEventListener("change",e=>loadCharacterModel(e.target.files?.[0]));
 $("studioDanceAnimation")?.addEventListener("change",e=>selectDanceAnimation(e.target.value));
 document.querySelectorAll(".studio-makeup-card").forEach(button=>button.addEventListener("click",()=>applyMakeup(button.dataset.makeup)));
 $("studioMakeupApply")?.addEventListener("click",()=>applyMakeup("personnalisé",$("studioMakeupColor").value));
