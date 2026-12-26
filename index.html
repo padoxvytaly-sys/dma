@@ -71,7 +71,7 @@
       .spectacle-live-container iframe { height:700px; }
       .header { justify-content:center; }
     }
-  </style>
+  \n    .cloud-scope-buttons,.cloud-toolbar,.cloud-file-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.cloud-folder-list{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.cloud-folder{max-width:100%}.cloud-file-actions{margin:0}.cloud-file-actions button{white-space:nowrap}\n  </style>
 </head>
 
 <body>
@@ -324,7 +324,7 @@
  </div>
 </div></section>
 
-      <section id="fichiers" class="memberPage"><div class="content-card"><h2>Cloud DMA</h2><p class="status-message">Documents partagés de l’école. L’ajout est réservé aux administrateurs et coachs.</p><form id="fileForm" class="inline-form"><label for="cloudFile">Ajouter un document</label><input id="cloudFile" type="file" required><button class="primary-button" type="submit">Envoyer le fichier</button><p id="fileStatus" class="status-message" role="status"></p></form><div id="fileList" class="resource-list"></div></div></section>
+      <section id="fichiers" class="memberPage"><div class="content-card"><h2>Cloud DMA</h2><p class="status-message">Stockage privé par coach et espace commun de l’équipe.</p><div id="cloudControls" class="hidden"><div class="cloud-scope-buttons"><button id="cloudPrivateButton" type="button" class="primary-button">Mon espace privé</button><button id="cloudSharedButton" type="button" class="secondary-button">Espace commun</button></div><p id="cloudCurrentPath" class="status-message">Mon espace privé</p><div class="cloud-toolbar"><button id="cloudUpButton" type="button" class="secondary-button">↑ Dossier parent</button><button id="cloudNewFolder" type="button" class="secondary-button">+ Nouveau dossier</button></div><form id="fileForm" class="inline-form"><label for="cloudFile">Ajouter un fichier (20 Mo maximum)</label><input id="cloudFile" type="file" required><button class="primary-button" type="submit">Envoyer le fichier</button></form><p id="fileStatus" class="status-message" role="status"></p><h3>Dossiers</h3><div id="cloudFolderList" class="resource-list"></div><h3>Fichiers</h3><div id="fileList" class="resource-list"></div></div><p id="cloudAccessMessage" class="status-message">Le Cloud DMA est réservé aux coachs et administrateurs.</p></div></section>
 
       <section id="spectacles" class="memberPage">
         <div class="content-card">
@@ -427,6 +427,7 @@
       }
     }, true);
   </script>
-  <script type="module" src="app.js?v=251225x"></script>
+  <script type="module" src="app.js?v=20261226a"></script>
+  <script type="module" src="cloud-ui.js?v=20261226a"></script>
 </body>
 </html>
