@@ -292,10 +292,12 @@
         <button data-member-page="fichiers">Cloud DMA</button>
         <button data-member-page="studio">Studio chorégraphique</button>
         <button data-member-page="spectacles">Spectacles</button>
+        <button data-member-page="monCompte">Mon compte</button>
         <button data-member-page="gestion" id="gestionTab" class="hidden">Gestion</button>
       </nav>
 
-      <section id="tableauBord" class="memberPage active">
+      <section id="monCompte" class="memberPage"><div class="content-card"><h2>Mon compte</h2><p class="status-message">Gère ton mot de passe et tes coordonnées de récupération.</p><form id="changePasswordForm" class="admin-form"><h3>Modifier mon mot de passe</h3><label for="currentAccountPassword">Mot de passe actuel</label><input id="currentAccountPassword" type="password" autocomplete="current-password" required><label for="newAccountPassword">Nouveau mot de passe</label><input id="newAccountPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" required><label for="confirmAccountPassword">Confirmer le nouveau mot de passe</label><input id="confirmAccountPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" required><button class="primary-button" type="submit">Modifier mon mot de passe</button><p id="passwordChangeStatus" class="status-message" role="status"></p></form><hr><form id="recoveryDetailsForm" class="admin-form"><h3>Coordonnées de récupération</h3><label for="recoveryEmail">Adresse e-mail personnelle</label><input id="recoveryEmail" type="email" maxlength="254" autocomplete="email" placeholder="exemple@mail.com"><label for="recoveryPhone">Numéro de téléphone</label><input id="recoveryPhone" type="tel" maxlength="25" autocomplete="tel" placeholder="+33 6 00 00 00 00"><p class="status-message">Ces coordonnées servent à te contacter pour récupérer ton compte. Elles ne déclenchent pas encore une réinitialisation automatique.</p><button class="primary-button" type="submit">Enregistrer mes coordonnées</button><p id="recoveryDetailsStatus" class="status-message" role="status"></p></form></div></section>
+<section id="tableauBord" class="memberPage active">
         <div class="content-card">
           <h2>Tableau de bord</h2>
           <p id="dashboardInfo">Bienvenue dans ton espace DMA.</p><div class="stats-grid"><div class="stat-card"><strong id="statNews">—</strong><span>Actualités</span></div><div class="stat-card"><strong id="statMessages">—</strong><span>Messages</span></div><div class="stat-card"><strong id="statFiles">—</strong><span>Documents</span></div></div><p id="dashboardStatus" class="status-message">Les informations de ton espace apparaîtront ici.</p>
@@ -430,7 +432,7 @@
       <input id="password" type="password" autocomplete="current-password" required>
 
       <button type="submit" class="primary-button full-width">Se connecter</button>
-      <p id="loginError" class="error-message" role="alert"></p>
+      <p id="loginError" class="error-message" role="alert"></p><button type="button" id="forgotPasswordButton" class="text-button">Mot de passe oublié ?</button><p id="forgotPasswordInfo" class="status-message" role="status"></p>
       <p class="dialog-note">L'accès est réservé aux membres autorisés de la DMA.</p>
     </form>
   </dialog>
