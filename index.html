@@ -363,7 +363,10 @@
                 <h3>Personnage 3D réaliste</h3>
                 <label for="studioCharacterModel">Importer un modèle 3D riggé (.glb ou .gltf)</label>
                 <input id="studioCharacterModel" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json">
-                <p id="studioCharacterStatus" class="status-message">Choisis un modèle avec squelette (armature) et, si possible, des animations intégrées.</p>
+                <p id="studioCharacterStatus" class="status-message">Choisis un modèle 3D avec squelette et animations de danse intégrées.</p>
+                <label for="studioDanceAnimation">Animation à faire danser</label>
+                <select id="studioDanceAnimation" disabled><option value="">Charge d’abord un personnage animé</option></select>
+                <p id="studioDanceStatus" class="status-message">Les animations disponibles dans le modèle apparaîtront ici. Elles suivront la position de la musique.</p>
                 <h3>Référence de tenue</h3>
                 <label for="studioOutfitPhoto">Photo de la tenue (JPG, PNG ou WebP)</label>
                 <input id="studioOutfitPhoto" type="file" accept="image/jpeg,image/png,image/webp">
