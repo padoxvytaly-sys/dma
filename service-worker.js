@@ -1,4 +1,4 @@
-const CACHE_NAME = "dma-shell-v26";
+const CACHE_NAME = "dma-shell-v27";
 const APP_SHELL = ["./","./index.html","./horaires-public.js?v=251225a","./style.css?v=251226c","./app.js?v=20261226e","./cloud-ui.js?v=20261226a","./cloud-config.js","./studio.js?v=20261226c","./firebase-config.js","./manifest.json?v=251225u","./assets/dma-logo.webp","./assets/dma-icon.svg"];
 self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(APP_SHELL)));self.skipWaiting();});
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE_NAME).map(k=>caches.delete(k)))));self.clients.claim();});
