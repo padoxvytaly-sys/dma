@@ -360,13 +360,14 @@
                   <option value="K-pop">K-pop</option>
                 </select>
                 <div id="studioStepLibrary" class="studio-step-library"></div>
-                <h3>Modèle 3D personnalisé</h3>
+                <h3>Personnages 3D DMA</h3>
+                <p class="status-message">Un danseur 3D articulé est créé automatiquement pour chaque personnage ajouté à la scène. Il bouge en continu et interprète les pas sélectionnés. Tu peux aussi importer un modèle GLB/GLTF animé pour remplacer cet avatar.</p>
                 <label for="studioCharacterModel">Importer un modèle 3D animé (.glb ou .gltf)</label>
                 <input id="studioCharacterModel" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json">
-                <p id="studioCharacterStatus" class="status-message">Les modèles 3D personnels peuvent être importés ici. La galerie intégrée ajoute des avatars de scène.</p>
+                <p id="studioCharacterStatus" class="status-message">Optionnel : importer un autre modèle 3D animé (.glb ou .gltf). Le personnage DMA intégré fonctionne sans fichier à importer.</p>
                 <label for="studioDanceAnimation">Animation à faire danser</label>
                 <select id="studioDanceAnimation" disabled><option value="">Charge d’abord un personnage animé</option></select>
-                <p id="studioDanceStatus" class="status-message">Les animations disponibles dans le modèle apparaîtront ici. Elles suivront la position de la musique.</p>
+                <p id="studioDanceStatus" class="status-message">Les animations intégrées au modèle importé apparaîtront ici. Les avatars DMA intégrés dans la scène dansent automatiquement.</p>
                 <h3>Bibliothèque de maquillage</h3>
                 <p class="status-message">Choisis un style et applique-le au personnage 3D importé. Le résultat dépend des matériaux du visage présents dans le modèle.</p>
                 <div id="studioMakeupLibrary" class="studio-makeup-library">
