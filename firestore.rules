@@ -38,7 +38,11 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow read: if estAdmin() || (estActif() && request.auth.uid == userId) || (estMembre() && resource.data.active == true);
+      // Un utilisateur doit pouvoir lire son propre profil pour terminer la connexion.
+      // Ne pas appeler estActif() ici : cette fonction relit ce même document.
+      allow read: if estConnecte() && request.auth.uid == userId
+        || estAdmin()
+        || (estMembre() && resource.data.active == true);
       allow create, delete: if estAdmin();
       allow update: if estAdmin() ||
         (estActif() &&
