@@ -108,6 +108,16 @@ service cloud.firestore {
       allow write: if estAdmin() || estCoach();
     }
 
+    match /choreographies/{choreographyId} {
+      allow read: if estMembre();
+      allow create: if (estAdmin() || estCoach())
+        && request.resource.data.ownerId == request.auth.uid;
+      allow update: if (estAdmin() || estCoach())
+        && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == resource.data.ownerId;
+      allow delete: if estAdmin() || (estCoach() && resource.data.ownerId == request.auth.uid);
+    }
+
     match /shows/{showId} {
       allow read: if estMembre();
       allow write: if estAdmin() || estCoach();
