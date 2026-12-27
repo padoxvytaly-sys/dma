@@ -68,8 +68,8 @@ async function init3D(){
    };
    loop();
    render3D();
-   status("Moteur 3D démarré. Chargement du personnage intégré…");
-   loadBuiltInCharacter($("studioBuiltInCharacter")?.value||"woman-average").catch(e=>console.warn("Chargement du personnage intégré différé",e));
+   status("Moteur 3D démarré. Personnages DMA générés directement dans le studio.");
+   const characterLabel=$("studioCharacterStatus");if(characterLabel)characterLabel.textContent="Personnage 3D DMA intégré : visage, cheveux et articulations générés sans fichier externe.";
    return true;
   }catch(e){
    console.error("Démarrage du moteur 3D impossible",e);
@@ -86,86 +86,84 @@ async function init3D(){
  return state.init3DPromise;
 }
 function makeMat(color,roughness=.72,metalness=0){return new THREE.MeshStandardMaterial({color,roughness,metalness});}
-function addEllipsoid(parent,material,pos,scale,segments=20){const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,segments,Math.max(12,Math.floor(segments*.7))),material);mesh.position.set(...pos);mesh.scale.set(...scale);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
-function addLimb(parent,material,length,radiusTop,radiusBottom){const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radiusTop,radiusBottom,length,16,2),material);mesh.position.y=-length/2;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
+function addEllipsoid(parent,material,pos,scale,segments=24){const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,segments,Math.max(14,Math.floor(segments*.72))),material);mesh.position.set(...pos);mesh.scale.set(...scale);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
+function addBone(parent,name,x=0,y=0,z=0,bones=[]){const b=new THREE.Bone();b.name=name;b.position.set(x,y,z);parent.add(b);bones.push(b);return b;}
+function addSegment(parent,material,length,radiusTop,radiusBottom,offset=0){const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radiusTop,radiusBottom,length,20,3),material);mesh.position.y=-length/2+offset;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
+function addJoint(parent,material,r){return addEllipsoid(parent,material,[0,0,0],[r,r,r],18);}
 function createDmaDancer(d){
- const root=new THREE.Group();
- const skinTones=[0xf1c8a8,0xd9a17c,0x9b6248,0x704532,0xe7b99b];
- const skin=makeMat(skinTones[Math.abs((state.dancers.indexOf(d)+1)*7)%skinTones.length]);
- const cloth=makeMat(d.color||"#7654b8"),clothDark=makeMat(0x202638),pants=makeMat(0x252b3b),shoe=makeMat(0x10131c,.55),sole=makeMat(0xe9e9ee),hair=makeMat([0x211711,0x39251c,0x6a4328,0x171820][Math.abs(state.dancers.indexOf(d))%4]),white=makeMat(0xf8f5ef),iris=makeMat(0x49352c),lip=makeMat(0x9d555c);
- const torso=new THREE.Group();torso.position.y=1.02;root.add(torso);
- addEllipsoid(torso,cloth,[0,0,0],[.255,.39,.15],24);
- addEllipsoid(torso,clothDark,[0,-.29,0],[.23,.12,.145]);
- const neck=new THREE.Mesh(new THREE.CylinderGeometry(.075,.085,.16,16),skin);neck.position.y=.39;torso.add(neck);
- const head=new THREE.Group();head.position.set(0,.57,.015);torso.add(head);
- addEllipsoid(head,skin,[0,0,0],[.175,.225,.155],24);
- // oreilles, nez, yeux et sourcils donnent un visage lisible de face
+ const root=new THREE.Group(),index=Math.max(0,state.dancers.indexOf(d));
+ const skinPalette=[0xf1c8a8,0xd9a17c,0x9b6248,0x704532,0xe7b99b,0xf0d2b7];
+ const skin=makeMat(skinPalette[index%skinPalette.length]),shirt=makeMat(d.color||"#7654b8"),shirtShade=makeMat(0x28243a),trousers=makeMat(index%2?0x252b3b:0x34313c),shoe=makeMat(0x11131b,.5),sole=makeMat(0xe9e9ee),hair=makeMat([0x211711,0x39251c,0x6a4328,0x171820,0x9a6a36][index%5]),hairLight=makeMat([0x35251d,0x563925,0x805638,0x292735,0xb18450][index%5]),white=makeMat(0xfaf8f2),iris=makeMat(0x49352c),pupil=makeMat(0x101018),lip=makeMat(0x98545d);
+ const bones=[];
+ const pelvis=addBone(root,"Hips",0,1.02,0,bones);
+ addEllipsoid(pelvis,trousers,[0,-.015,0],[.235,.17,.145],28);
+ const spine=addBone(pelvis,"Spine",0,.06,0,bones);
+ addEllipsoid(spine,shirt,[0,.19,0],[.255,.34,.15],30);
+ addEllipsoid(spine,shirtShade,[0,-.08,-.005],[.245,.09,.15],24);
+ const chest=addBone(spine,"Chest",0,.34,0,bones);
+ addEllipsoid(chest,shirt,[0,.025,0],[.255,.13,.15],26);
+ const neck=addBone(chest,"Neck",0,.13,0,bones);
+ addSegment(neck,skin,.17,.067,.078);
+ const head=addBone(neck,"Head",0,.16,0,bones);
+ addEllipsoid(head,skin,[0,.055,0],[.155,.205,.145],30);
+ // oreilles, yeux, pupilles, sourcils, nez et bouche
  for(const side of [-1,1]){
-  addEllipsoid(head,skin,[side*.17,-.015,0],[.035,.065,.035],14);
-  addEllipsoid(head,white,[side*.067,.035,.137],[.043,.027,.018],16);
-  addEllipsoid(head,iris,[side*.067,.035,.153],[.014,.018,.009],12);
-  addEllipsoid(head,hair,[side*.068,.083,.139],[.05,.012,.014],12);
+  addEllipsoid(head,skin,[side*.151,.045,-.005],[.032,.055,.035],16);
+  addEllipsoid(head,white,[side*.059,.085,.126],[.043,.027,.018],20);
+  addEllipsoid(head,iris,[side*.059,.085,.143],[.018,.019,.009],16);
+  addEllipsoid(head,pupil,[side*.059,.085,.151],[.008,.011,.005],12);
+  addEllipsoid(head,hair,[side*.059,.127,.122],[.047,.012,.014],16);
+  addEllipsoid(head,skin,[side*.027,-.005,.139],[.018,.026,.018],14);
  }
- addEllipsoid(head,skin,[0,-.005,.16],[.025,.045,.028],14);
- addEllipsoid(head,lip,[0,-.105,.145],[.043,.012,.012],14);
- // coiffure en mèches superposées, sans texture externe
- addEllipsoid(head,hair,[0,.145,-.005],[.185,.105,.17],22);
- addEllipsoid(head,hair,[-.12,.075,-.015],[.055,.16,.13],16);
- addEllipsoid(head,hair,[.12,.075,-.015],[.055,.16,.13],16);
- const hips=new THREE.Group();hips.position.y=-.34;torso.add(hips);
- const legPivots=[],armPivots=[];
+ addEllipsoid(head,skin,[0,.025,.15],[.022,.042,.027],16);
+ addEllipsoid(head,lip,[0,-.052,.137],[.043,.012,.012],16);
+ // crâne, mèches frontales et mèches latérales modelées
+ addEllipsoid(head,hair,[0,.205,-.005],[.16,.095,.15],28);
+ addEllipsoid(head,hair,[-.105,.145,.035],[.055,.115,.115],20);
+ addEllipsoid(head,hair,[.105,.145,.035],[.055,.115,.115],20);
+ addEllipsoid(head,hairLight,[-.065,.205,.105],[.045,.055,.035],16);
+ addEllipsoid(head,hairLight,[.025,.23,.105],[.05,.05,.035],16);
+ // nuque et cheveux arrière
+ addEllipsoid(head,hair,[0,.075,-.115],[.14,.17,.065],22);
+ const leftLeg=addBone(pelvis,"LeftUpperLeg",-.115,-.09,0,bones),rightLeg=addBone(pelvis,"RightUpperLeg",.115,-.09,0,bones);
+ const legs=[leftLeg,rightLeg];
+ legs.forEach((leg,i)=>{
+  addEllipsoid(leg,trousers,[0,-.19,0],[.105,.225,.115],24);
+  const knee=addBone(leg,i?"RightLowerLeg":"LeftLowerLeg",0,-.39,0,bones);leg.userData.knee=knee;
+  addJoint(knee,trousers,.075);addSegment(knee,trousers,.39,.066,.085,-.19);
+  const ankle=addBone(knee,i?"RightFoot":"LeftFoot",0,-.38,.015,bones);leg.userData.ankle=ankle;
+  addEllipsoid(ankle,shoe,[0,-.015,.075],[.083,.055,.145],20);
+  addEllipsoid(ankle,sole,[0,-.055,.078],[.085,.016,.145],18);
+ });
+ const arms=[];
  for(const side of [-1,1]){
-  const leg=new THREE.Group();leg.position.set(side*.115,-.04,0);hips.add(leg);legPivots.push(leg);
-  addLimb(leg,pants,.43,.09,.115);
-  const shin=new THREE.Group();shin.position.y=-.42;leg.add(shin);leg.userData.shin=shin;
-  addLimb(shin,pants,.39,.065,.085);
-  const foot=new THREE.Group();foot.position.set(0,-.39,.075);shin.add(foot);leg.userData.foot=foot;
-  addEllipsoid(foot,shoe,[0,-.015,.035],[.09,.055,.16],16);
-  addEllipsoid(foot,sole,[0,-.052,.045],[.092,.018,.16],16);
-  const arm=new THREE.Group();arm.position.set(side*.27,.29,0);torso.add(arm);armPivots.push(arm);
-  addEllipsoid(arm,cloth,[0,-.13,0],[.085,.17,.09],16);
-  const fore=new THREE.Group();fore.position.y=-.27;arm.add(fore);arm.userData.fore=fore;
-  addLimb(fore,skin,.28,.055,.065);
-  const hand=new THREE.Group();hand.position.y=-.29;fore.add(hand);arm.userData.hand=hand;
-  addEllipsoid(hand,skin,[0,-.025,.005],[.065,.075,.045],14);
+  const arm=addBone(chest,side<0?"LeftUpperArm":"RightUpperArm",side*.27,.065,0,bones);arms.push(arm);
+  addEllipsoid(arm,shirt,[side*-.025,-.115,0],[.082,.16,.085],22);
+  const elbow=addBone(arm,side<0?"LeftForeArm":"RightForeArm",0,-.255,0,bones);arm.userData.elbow=elbow;
+  addJoint(elbow,skin,.057);addSegment(elbow,skin,.255,.048,.061,-.125);
+  const hand=addBone(elbow,side<0?"LeftHand":"RightHand",0,-.25,.005,bones);arm.userData.hand=hand;
+  addEllipsoid(hand,skin,[0,-.035,.005],[.055,.075,.035],18);
+  for(let f=0;f<4;f++)addEllipsoid(hand,skin,[(f-1.5)*.022,-.085,.012],[.012,.045,.013],12);
+  addEllipsoid(hand,skin,[side*.055,-.025,.015],[.018,.045,.018],12);
  }
- const collar=addEllipsoid(torso,clothDark,[0,.32,.115],[.105,.07,.045],16);
- const belt=addEllipsoid(hips,clothDark,[0,-.02,0],[.235,.035,.12],16);
- return {root,torso,head,hips,armPivots,legPivots};
+ addEllipsoid(chest,shirtShade,[0,.105,.135],[.12,.035,.025],18);
+ // petit détail de coiffure attaché au crâne : queue de cheval derrière
+ const pony=addBone(head,"Ponytail",0,.02,-.14,bones);
+ addEllipsoid(pony,hair,[0,-.12,-.025],[.065,.16,.065],18);
+ addEllipsoid(pony,hairLight,[0,-.25,-.025],[.045,.09,.045],16);
+ const skeleton=new THREE.Skeleton(bones);
+ return {root,rig:{pelvis,spine,chest,neck,head,legs,arms,skeleton,bones}};
 }
 function render3D(){
  if(!state.scene)return;
  state.avatarGroups.forEach(g=>state.scene.remove(g));
  state.avatarGroups=[];state.avatarParts=[];state.mixers=[];state.avatarAnimationControllers=[];
  state.dancers.forEach(d=>{
-  const g=new THREE.Group();
-  g.position.set((d.x-.5)*8,0,(d.y-.5)*5);
-  if(state.characterTemplate&&SkeletonUtils){
-   const model=SkeletonUtils.clone(state.characterTemplate);
-   const box=new THREE.Box3().setFromObject(model);
-   const size=box.getSize(new THREE.Vector3());
-   const center=box.getCenter(new THREE.Vector3());
-   const scale=1.75/Math.max(size.y,.001);
-   model.scale.setScalar(scale);
-   model.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
-   g.add(model);
-   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
-   if(state.characterAnimations.length){
-    const mixer=new THREE.AnimationMixer(model),actions={};
-    state.characterAnimations.forEach(clip=>{actions[clip.name]=mixer.clipAction(clip);});
-    const initial=state.characterAnimations[state.selectedDanceIndex]||state.characterAnimations[0];
-    if(initial){actions[initial.name]?.play();state.avatarAnimationControllers.push({mixer,actions,currentName:initial.name});}
-   }
-   state.avatarParts.push(null);
-  }else{
-   const fallback=createDmaDancer(d);
-   g.add(fallback.root);
-   state.avatarParts.push(fallback);
-  }
-  state.scene.add(g);state.avatarGroups.push(g);
+  const g=new THREE.Group();g.position.set((d.x-.5)*8,0,(d.y-.5)*5);
+  const avatar=createDmaDancer(d);g.add(avatar.root);
+  state.avatarParts.push(avatar);state.scene.add(g);state.avatarGroups.push(g);
  });
-}
-const MAKEUP_PRESETS={
+}const MAKEUP_PRESETS={
  naturel:{lip:"#b96f76",eye:"#b78d83",blush:"#d98c91",liner:"#59464b"},
  glamour:{lip:"#a51f45",eye:"#8d607e",blush:"#c96d83",liner:"#211b2a"},
  artistique:{lip:"#a92c65",eye:"#6243a6",blush:"#d05c8d",liner:"#21152f"},
@@ -174,10 +172,10 @@ const MAKEUP_PRESETS={
  smoky:{lip:"#87485b",eye:"#514553",blush:"#bd7c83",liner:"#17151d"}
 };
 function applyMakeup(preset,colorOverride){
- if(!state.characterTemplate){$("studioMakeupStatus").textContent="Importe d’abord un personnage 3D.";return;}
+ if(!state.avatarParts.length){$("studioMakeupStatus").textContent="Ajoute un danseur puis ouvre la vue 3D pour appliquer le maquillage.";return;}
  const p=MAKEUP_PRESETS[preset]||MAKEUP_PRESETS.naturel;
  const custom=colorOverride||null;let changed=0,matched={lip:false,eye:false,blush:false,liner:false};
- state.characterTemplate.traverse(node=>{
+ state.characterTemplate?.traverse(node=>{
   if(!node.isMesh||!node.material)return;
   const mats=Array.isArray(node.material)?node.material:[node.material];
   mats.forEach(mat=>{
@@ -200,7 +198,7 @@ function applyMakeup(preset,colorOverride){
   :"Ce modèle ne sépare pas les zones de maquillage dans ses matériaux. Essaie un modèle 3D avec des matériaux nommés lips, eyeshadow, blush ou eyeliner.";
 }
 function resetMakeup(){
- if(!state.characterTemplate)return;
+ if(!state.avatarParts.length)return;
  let restored=0;
  state.characterTemplate.traverse(node=>{if(!node.isMesh||!node.material)return;const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(mat=>{const original=state.makeupOriginalMaterials.get(mat);if(original&&mat.color){mat.color.copy(original);mat.needsUpdate=true;restored++;}});});
  state.makeupPreset="";document.querySelectorAll(".studio-makeup-card").forEach(b=>b.classList.remove("active"));
@@ -251,18 +249,30 @@ const STEP_DANCE_CLIPS={
  "afro-rebond":"Dance Bounce","afro-lateral":"Dance Side Step","epaule":"Dance Sway","kpop-sync":"Dance Groove","kpop-arms":"Dance Point"
 };
 function update3DPose(t){
- state.mixers.forEach(mixer=>mixer.setTime(t));
+ const beat=t*Math.PI*2*1.6;
  const activeStep=state.steps.find(s=>t>=Number(s.startTime||0)&&t<=Number(s.startTime||0)+Number(s.duration||0));
- const defaultClip=state.characterAnimations[state.selectedDanceIndex]||state.characterAnimations[0];
- const targetName=activeStep?(STEP_DANCE_CLIPS[activeStep.baseId]||defaultClip?.name):defaultClip?.name;
- state.avatarAnimationControllers.forEach(controller=>{
-  const action=targetName?controller.actions[targetName]:null;
-  if(action&&controller.currentName!==targetName){
-   Object.values(controller.actions).forEach(a=>a.stop());
-   action.reset().play();
-   controller.currentName=targetName;
-  }
-  controller.mixer.setTime(activeStep?Math.max(0,t-Number(activeStep.startTime||0)):t);
+ state.avatarParts.forEach((avatar,index)=>{
+  const rig=avatar?.rig;if(!rig)return;
+  const phase=beat+index*.8,energy=activeStep?1.35:1;
+  rig.pelvis.rotation.y=Math.sin(phase*.5)*.08;
+  rig.spine.rotation.z=Math.sin(phase)*.045;
+  rig.spine.rotation.x=Math.sin(phase*2)*.035;
+  rig.chest.rotation.z=Math.sin(phase+1)*.045;
+  rig.head.rotation.y=Math.sin(phase*.65)*.12;
+  rig.head.rotation.x=Math.sin(phase*1.2)*.025;
+  rig.arms.forEach((arm,i)=>{
+   const side=i===0?-1:1;
+   arm.rotation.z=side*(.18+Math.sin(phase+i*Math.PI)*.34)*energy;
+   arm.rotation.x=Math.sin(phase+i*Math.PI)*.24;
+   arm.userData.elbow.rotation.z=side*(.18+Math.max(0,Math.sin(phase+i*Math.PI))*.38);
+   arm.userData.hand.rotation.x=Math.sin(phase*2+i)*.12;
+  });
+  rig.legs.forEach((leg,i)=>{
+   const swing=Math.sin(phase+i*Math.PI)*.27*energy;
+   leg.rotation.x=swing;
+   leg.userData.knee.rotation.x=Math.max(0,-swing)*1.25;
+   leg.userData.ankle.rotation.x=-leg.userData.knee.rotation.x*.35;
+  });
  });
 }
 function setView(v){state.view=v;$("studioStage2D").classList.toggle("hidden",v!=="2d");$("studioStage3D").classList.toggle("hidden",v!=="3d");$("studio2D").className=v==="2d"?"primary-button":"secondary-button";$("studio3D").className=v==="3d"?"primary-button":"secondary-button";$("studioViewHelp").textContent=v==="2d"?"Déplace les personnages sur la scène.":"Aperçu 3D des personnages et formations.";if(v==="3d")init3D();}
@@ -374,7 +384,7 @@ $("studioAudio")?.addEventListener("timeupdate",()=>{const a=$("studioAudio");$(
 $("studioSeek")?.addEventListener("input",e=>{$("studioAudio").currentTime=Number(e.target.value)/10;});
 $("studioVideo")?.addEventListener("change",e=>{const f=e.target.files?.[0];if(!f)return;if(state.videoUrl)URL.revokeObjectURL(state.videoUrl);state.videoUrl=URL.createObjectURL(f);$("studioVideoPreview").src=state.videoUrl;$("studioVideoPreview").load();$("studioVideoStatus").textContent="Aperçu prêt : regarde la vidéo tout en travaillant sur la scène. Clique sur Conserver la vidéo pour la retrouver plus tard.";});
 $("studioKeepVideo")?.addEventListener("click",keepVideo);
-$("studioBuiltInCharacter")?.addEventListener("change",e=>loadBuiltInCharacter(e.target.value));
+$("studioBuiltInCharacter")?.addEventListener("change",()=>{const label=$("studioCharacterStatus");if(label)label.textContent="Les personnages DMA sont générés directement dans le studio ; aucun modèle externe à télécharger.";});
  $("studioCharacterModel")?.addEventListener("change",e=>loadCharacterModel(e.target.files?.[0]));
 $("studioDanceAnimation")?.addEventListener("change",e=>selectDanceAnimation(e.target.value));
 document.querySelectorAll(".studio-makeup-card").forEach(button=>button.addEventListener("click",()=>applyMakeup(button.dataset.makeup)));
