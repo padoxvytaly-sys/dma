@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="assets/dma-icon.svg?v=20261225">
   <meta name="description" content="DMA - Danse Moderne Academy">
   <title>DMA - Danse Moderne Academy</title>
-  <link rel="stylesheet" href="style.css?v=251226c">
+  <link rel="stylesheet" href="style.css?v=20261227a">
   <style>
     .header { align-items: center; }
     .logo { display:flex; align-items:center; gap:12px; }
@@ -500,7 +500,7 @@
       const data = window.DMA_HORAIRES;
       if (!root || !Array.isArray(data)) return;
       const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-      const ordered = [...data].sort((a,b) => ["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"].indexOf(a.day)-["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"].indexOf(b.day) || String(a.time).localeCompare(String(b.time)));
+      const ordered = [...data].map(row => Array.isArray(row) ? {group:row[0],day:row[1],time:row[2],place:row[3],coach:row[4]} : row).sort((a,b) => ["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"].indexOf(a.day)-["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"].indexOf(b.day) || String(a.time).localeCompare(String(b.time)));
       root.innerHTML = ordered.map(s => '<article class="resource-card schedule-card"><h3>'+escapeHtml(s.group)+'</h3><p><strong>'+escapeHtml(s.day)+'</strong> · '+escapeHtml(s.time)+'</p><small>'+escapeHtml(s.place)+(s.coach?' · Avec '+escapeHtml(s.coach):'')+'</small></article>').join("");
     })();
     // Navigation publique et ouverture de la connexion indépendantes du module principal.
@@ -535,8 +535,8 @@
       }
     }
   </script>
-  <script type="module" src="app.js?v=20261226e"></script>
+  <script type="module" src="app.js?v=20261227a"></script>
   <script type="module" src="studio.js?v=20261227m"></script>
-  <script type="module" src="cloud-ui.js?v=20261226a"></script>
+  <script type="module" src="cloud-ui.js?v=20261227a"></script>
 </body>
 </html>
