@@ -3,6 +3,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
 import { getAuth, createUserWithEmailAndPassword, deleteUser, signInWithEmailAndPassword, signOut, onAuthStateChanged, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import { doc, getDoc, collection, addDoc, onSnapshot, query, where, orderBy, serverTimestamp, updateDoc, deleteDoc, setDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
+import { getApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-functions.js";
 
 const $ = id => document.getElementById(id);
 const loginDialog=$("loginDialog"), loginForm=$("loginForm"), loginButton=$("loginButton"), logoutButton=$("logoutButton"), loginError=$("loginError");
@@ -213,3 +215,48 @@ $("userList")?.addEventListener("click",async e=>{const open=e.target.closest("[
 function setInitialDashboard(){ $("dashboardStatus").textContent="Ton espace est prêt. Les actualités, messages et documents se mettent à jour automatiquement.";}
 onAuthStateChanged(auth,async user=>{clearListeners();profilConnecte=null;if(!user){membresChatCache=[];$("conversationList").innerHTML="";$("activeChatPanel").classList.add("hidden");$("conversationListPanel").classList.remove("mobile-chat-open");loginButton.classList.remove("hidden");logoutButton.classList.add("hidden");$("gestionTab").classList.add("hidden");loadPublicData();pagePublique("accueil");return;}if(chargementProfil)return;chargementProfil=true;try{const snap=await getDoc(doc(db,"users",user.uid));if(!snap.exists())throw new Error("Profil DMA introuvable.");const p=snap.data();if(p.active!==true)throw new Error("Ce compte est désactivé.");const roleSource=Array.isArray(p.roles)?p.roles:(typeof p.roles==="string"?[p.roles]:[]);const r=[...roleSource,p.role,p.roleName,p.accountRole].filter(x=>typeof x==="string").map(x=>x.trim().toLowerCase());const valid=[...new Set(r.map(x=>({"administrateur":"admin","administrator":"admin","administration":"admin","entraîneur":"coach","entraineur":"coach"}[x]||x)).filter(x=>["admin","coach","danseur"].includes(x)))];if(p.isAdmin===true&&!valid.includes("admin"))valid.push("admin");if(!valid.length)throw new Error("Aucun rôle valide associé au compte.");profilConnecte={uid:user.uid,username:p.username||"Membre",roles:valid};getDoc(doc(db,"privateAccountData",user.uid)).then(privateSnap=>{if(privateSnap.exists()){$("recoveryEmail").value=privateSnap.data().recoveryEmail||"";$("recoveryPhone").value=privateSnap.data().recoveryPhone||"";}}).catch(err=>console.warn("Coordonnées privées non chargées",err));loginButton.classList.add("hidden");logoutButton.classList.remove("hidden");$("userInfo").textContent="Connecté : "+profilConnecte.username+" — Rôles : "+valid.join(", ");$("dashboardInfo").textContent="Bienvenue "+profilConnecte.username+".";applyRoles(valid);setInitialDashboard();loadPublicData();loadMemberData();loadAdminData();pageMembre("tableauBord");}catch(err){console.error("Échec du chargement du profil DMA :",err);const detail=err.code==="permission-denied"?"Accès Firestore refusé : publie les règles Firestore corrigées dans la console Firebase.":(err.message||"Profil inaccessible.");$("userInfo").textContent="Connexion Firebase réussie, mais chargement du profil impossible : "+detail; if(loginError){loginError.textContent="Connexion reconnue, mais profil DMA inaccessible : "+detail;} loginButton.classList.remove("hidden");logoutButton.classList.remove("hidden");pagePublique("accueil");if(loginDialog&&!loginDialog.open)loginDialog.showModal();}finally{chargementProfil=false;}});
 if("serviceWorker"in navigator&&location.protocol==="https:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(console.warn));}
+
+
+const batchDancerFunctions=getFunctions(getApp(),"europe-west1");
+const createDmaAccountsBatchCall=httpsCallable(batchDancerFunctions,"createDmaAccountsBatch");
+let batchCredentialsText="";
+$("batchDancerForm")?.addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!estAdmin()){
+    status("batchDancerStatus","Action réservée aux administrateurs.",true);
+    return;
+  }
+  const names=$("batchDancerNames").value.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+  if(!names.length||names.length>25||names.some(n=>n.length<2||n.length>80)){
+    status("batchDancerStatus","Entre 1 et 25 noms, avec 2 à 80 caractères par nom.",true);
+    return;
+  }
+  if(!confirm("Créer "+names.length+" compte(s) avec le rôle DANSEUR ? Les mots de passe seront affichés une seule fois."))return;
+  const btn=e.submitter;
+  btn.disabled=true;btn.textContent="Création des comptes…";
+  $("batchDancerResults").innerHTML="";
+  $("copyBatchCredentials").classList.add("hidden");
+  batchCredentialsText="";
+  status("batchDancerStatus","Création sécurisée en cours…");
+  try{
+    const response=await createDmaAccountsBatchCall({names});
+    const created=response.data?.created||[];
+    batchCredentialsText=created.map(x=>x.displayName+" | Identifiant : "+x.username+" | Mot de passe provisoire : "+x.password).join("\\n");
+    $("batchDancerResults").innerHTML=created.map(x=>'<article class="resource-card"><strong>'+esc(x.displayName)+'</strong><p>Identifiant : <code>'+esc(x.username)+'</code></p><p>Mot de passe provisoire : <code>'+esc(x.password)+'</code></p></article>').join("");
+    $("batchDancerNames").value="";
+    $("copyBatchCredentials").classList.toggle("hidden",!created.length);
+    status("batchDancerStatus",created.length+" compte(s) danseur(s) créé(s). Copie et conserve les identifiants maintenant : les mots de passe ne seront pas enregistrés en clair.");
+  }catch(err){
+    console.error("Création groupée DMA :",err);
+    status("batchDancerStatus",err.code==="functions/permission-denied"?"Action réservée aux administrateurs.":err.message||"Création groupée impossible.",true);
+  }finally{
+    btn.disabled=false;btn.textContent="Préparer et créer les comptes";
+  }
+});
+$("copyBatchCredentials")?.addEventListener("click",async()=>{
+  if(!batchCredentialsText)return;
+  try{
+    await navigator.clipboard.writeText(batchCredentialsText);
+    status("batchDancerStatus","Identifiants copiés. Conserve-les dans un endroit sûr.");
+  }catch(err){status("batchDancerStatus","Copie automatique impossible. Sélectionne les identifiants affichés.",true);}
+});
