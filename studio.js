@@ -120,7 +120,7 @@ function createSkinnedTube(root,skeleton,boneA,boneB,material,radiusStart,radius
   }
  }
  for(let j=0;j<rings;j++)for(let k=0;k<radial;k++){
-  const a=j*(radial+1)+k,b=a+radial+1;indices.push(a,b,a+1,b,b+1,a+1);
+  const a=j*(radial+1)+k,b=a+radial+1;indices.push(a,a+1,b,b,a+1,b+1);
  }
  const geometry=new THREE.BufferGeometry();
  geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
