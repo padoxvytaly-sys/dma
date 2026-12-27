@@ -399,6 +399,7 @@
               <div id="studioStage3D" class="studio-stage-3d hidden"><div id="studioThreeMount"></div></div>
               <div class="studio-timeline">
                 <div class="studio-audio-row"><input id="studioMusic" type="file" accept="audio/*"><audio id="studioAudio" controls></audio></div>
+                <div class="studio-actions"><button id="studioPreviewRender" type="button" class="primary-button">▶ Lancer le rendu</button><span class="status-message">Lance l’aperçu 3D même sans musique.</span></div>
                 <div class="studio-time-row"><span id="studioCurrentTime">00:00</span><input id="studioSeek" type="range" min="0" max="1000" value="0"><span id="studioDuration">00:00</span></div>
                 <div class="studio-actions"><button id="studioAddKeyframe" type="button" class="secondary-button">+ Enregistrer une position</button><button id="studioRecord" type="button" class="secondary-button">● Enregistrer les déplacements</button><button id="studioStopRecord" type="button" class="secondary-button" disabled>Arrêter</button></div>
                 <div id="studioKeyframes" class="studio-keyframes"></div><h3>Pas ajoutés à la séquence</h3><div id="studioAddedSteps" class="studio-added-steps">Aucun pas ajouté pour le moment.</div>
@@ -518,7 +519,7 @@
     }
   </script>
   <script type="module" src="app.js?v=20261226e"></script>
-  <script type="module" src="studio.js?v=20261227c"></script>
+  <script type="module" src="studio.js?v=20261227d"></script>
   <script type="module" src="cloud-ui.js?v=20261226a"></script>
 </body>
 </html>
