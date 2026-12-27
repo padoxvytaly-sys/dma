@@ -5,13 +5,13 @@ import { collection, addDoc, getDocs, doc, getDoc, updateDoc, deleteDoc, serverT
 let THREE=null,GLTFLoaderClass=null,SkeletonUtils=null;
 
 const $=id=>document.getElementById(id);
-const state={user:null,profile:null,editable:false,view:"2d",projectId:null,title:"",published:false,dancers:[],frames:[],steps:[],previewing:false,previewStartedAt:0,previewStartTime:0,recording:false,recordStart:0,recordTimer:null,scene:null,camera:null,renderer:null,avatarGroups:[],avatarParts:[],animation:null,videoUrl:null,musicUrl:null,videoCloudPath:null,characterTemplate:null,characterTemplates:{},characterAnimations:[],characterModelUrl:null,mixers:[],avatarAnimationControllers:[],init3DPromise:null,outfitUrl:null,selectedDanceIndex:0,makeupPreset:"",makeupColor:"#c85a78",makeupOriginalMaterials:new WeakMap()};
+const state={user:null,profile:null,editable:false,view:"2d",projectId:null,title:"",published:false,dancers:[],frames:[],steps:[],previewing:false,previewStartedAt:0,previewStartTime:0,recording:false,recordStart:0,recordTimer:null,scene:null,camera:null,renderer:null,avatarGroups:[],avatarParts:[],animation:null,videoUrl:null,musicUrl:null,videoCloudPath:null,characterTemplate:null,characterAnimations:[],characterModelUrl:null,mixers:[],avatarAnimationControllers:[],init3DPromise:null,outfitUrl:null,selectedDanceIndex:0,makeupPreset:"",makeupColor:"#c85a78",makeupOriginalMaterials:new WeakMap()};
 const escapeHTML=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const timeLabel=s=>{s=Math.max(0,Number(s)||0);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(Math.floor(s%60)).padStart(2,"0");};
 const status=(msg,bad=false)=>{const el=$("studioStatus");if(el){el.textContent=msg;el.style.color=bad?"#fca5a5":"";}};
 function setEditable(v){state.editable=!!v;["studioCoachTools","studioSave","studioPublish","studioNew"].forEach(id=>$(id)?.classList.toggle("hidden",!state.editable));const role=$("studioRole");if(role)role.textContent=state.editable?"Création admin / coach":"Consultation danseur";document.querySelectorAll("#studioTitle,#studioMusic,#studioAddKeyframe,#studioRecord").forEach(el=>{if(el)el.disabled=!state.editable;});if(typeof renderStepLibrary==="function")renderStepLibrary();}
 function projectData(){return {title:state.title||"Chorégraphie sans titre",ownerId:state.user.uid,description:"",dancers:state.dancers,frames:state.frames,steps:state.steps,published:state.published,videoCloudPath:state.videoCloudPath||null,updatedAt:serverTimestamp()};}
-function drawDancers(){const clothingTarget=$("studioClothingTarget");if(clothingTarget){const previous=clothingTarget.value;clothingTarget.innerHTML="";state.dancers.forEach(d=>{const option=document.createElement("option");option.value=d.id;option.textContent=d.name;clothingTarget.appendChild(option);});if(state.dancers.some(d=>d.id===previous))clothingTarget.value=previous;}const stage=$("studioStage2D");stage.querySelectorAll(".studio-avatar").forEach(n=>n.remove());$("studioDancers").innerHTML="";state.dancers.forEach((d,i)=>{const el=document.createElement("div");el.className="studio-avatar";el.textContent=d.name.slice(0,2).toUpperCase();el.title=d.name;el.style.background=d.color;el.style.left=(d.x*100)+"%";el.style.top=(d.y*100)+"%";el.style.transform="translate(-50%,-50%)";el.dataset.id=d.id;el.addEventListener("pointerdown",startDrag);stage.appendChild(el);const row=document.createElement("div");row.className="studio-dancer-item";row.innerHTML='<span class="studio-dot" style="background:'+escapeHTML(d.color)+'"></span><span>'+escapeHTML(d.name)+'</span>';if(state.editable){const del=document.createElement("button");del.type="button";del.textContent="×";del.className="secondary-button";del.style.marginLeft="auto";del.addEventListener("click",()=>{state.dancers=state.dancers.filter(x=>x.id!==d.id);drawDancers();render3D();});row.appendChild(del);} $("studioDancers").appendChild(row);});render3D();}
+function drawDancers(){const stage=$("studioStage2D");stage.querySelectorAll(".studio-avatar").forEach(n=>n.remove());$("studioDancers").innerHTML="";state.dancers.forEach((d,i)=>{const el=document.createElement("div");el.className="studio-avatar";el.textContent=d.name.slice(0,2).toUpperCase();el.title=d.name;el.style.background=d.color;el.style.left=(d.x*100)+"%";el.style.top=(d.y*100)+"%";el.style.transform="translate(-50%,-50%)";el.dataset.id=d.id;el.addEventListener("pointerdown",startDrag);stage.appendChild(el);const row=document.createElement("div");row.className="studio-dancer-item";row.innerHTML='<span class="studio-dot" style="background:'+escapeHTML(d.color)+'"></span><span>'+escapeHTML(d.name)+'</span>';if(state.editable){const del=document.createElement("button");del.type="button";del.textContent="×";del.className="secondary-button";del.style.marginLeft="auto";del.addEventListener("click",()=>{state.dancers=state.dancers.filter(x=>x.id!==d.id);drawDancers();render3D();});row.appendChild(del);} $("studioDancers").appendChild(row);});render3D();}
 let drag=null;
 function startDrag(e){if(!state.editable||state.view!=="2d")return;e.preventDefault();const node=e.currentTarget,d=state.dancers.find(x=>x.id===node.dataset.id);if(!d)return;drag={node,d};node.setPointerCapture(e.pointerId);node.addEventListener("pointermove",moveDrag);node.addEventListener("pointerup",endDrag,{once:true});}
 function moveDrag(e){if(!drag)return;const rect=$("studioStage2D").getBoundingClientRect();drag.d.x=Math.max(.04,Math.min(.96,(e.clientX-rect.left)/rect.width));drag.d.y=Math.max(.08,Math.min(.92,(e.clientY-rect.top)/rect.height));drag.node.style.left=(drag.d.x*100)+"%";drag.node.style.top=(drag.d.y*100)+"%";render3D();}
@@ -219,11 +219,8 @@ function render3D(){
  state.dancers.forEach(d=>{
   const g=new THREE.Group();g.position.set((d.x-.5)*8,0,(d.y-.5)*5);
   let avatar;
-  const wantedTemplate=state.characterTemplates[d.gender==="garçon"?"man-average":"woman-average"]||state.characterTemplate;
-  if(wantedTemplate&&SkeletonUtils?.clone){
-   const model=SkeletonUtils.clone(wantedTemplate);
-   model.updateMatrixWorld(true);
-   applyClothingToModel(model,d.outfit||"street");
+  if(state.characterTemplate&&SkeletonUtils?.clone){
+   const model=SkeletonUtils.clone(state.characterTemplate);
    model.updateMatrixWorld(true);
    const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
    const scale=1.65/Math.max(.001,size.y);
@@ -241,80 +238,7 @@ function render3D(){
   }
   state.avatarParts.push(avatar);state.scene.add(g);state.avatarGroups.push(g);
  });
-}const CLOTHING_PRESETS={
- street:{name:"Streetwear",top:"#343b58",bottom:"#171b2b",extra:"#b85b37"},
- scene:{name:"Tenue de scène",top:"#8d285b",bottom:"#24172f",extra:"#d6b65b"},
- sport:{name:"Sport",top:"#256c85",bottom:"#172f46",extra:"#e5e7eb"},
- casual:{name:"Décontractée",top:"#6b8f71",bottom:"#394b3b",extra:"#d5c6a1"},
- black:{name:"Total noir",top:"#171717",bottom:"#090909",extra:"#454545"},
- white:{name:"Blanc",top:"#e8e8e8",bottom:"#c8c8c8",extra:"#ffffff"}
-};
-function findClothingBone(bones,patterns){
- return bones.find(b=>patterns.some(pattern=>pattern.test(String(b.name||""))))||null;
-}
-function addWearableSegment(boneA,boneB,color,radius,materialName){
- if(!boneA||!boneB||!THREE)return false;
- boneA.updateWorldMatrix(true,false);boneB.updateWorldMatrix(true,false);
- const inverse=boneA.matrixWorld.clone().invert();
- const a=new THREE.Vector3().setFromMatrixPosition(boneA.matrixWorld).applyMatrix4(inverse);
- const b=new THREE.Vector3().setFromMatrixPosition(boneB.matrixWorld).applyMatrix4(inverse);
- const delta=b.clone().sub(a),length=delta.length();
- if(length<.025)return false;
- const geometry=new THREE.CylinderGeometry(radius*.82,radius,length,16,2,false);
- const material=new THREE.MeshStandardMaterial({color,roughness:.82,metalness:0});
- material.name="DMA wearable "+materialName;
- const mesh=new THREE.Mesh(geometry,material);
- mesh.name="DMA wearable "+materialName;
- mesh.position.copy(a).add(b).multiplyScalar(.5);
- mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
- mesh.castShadow=true;mesh.receiveShadow=true;boneA.add(mesh);
- return true;
-}
-function applyClothingToModel(model,preset){
- const outfit=typeof preset==="object"&&preset?{...CLOTHING_PRESETS.street,...preset}:CLOTHING_PRESETS[preset]||CLOTHING_PRESETS.street;
- const bones=[];model.traverse(node=>{if(node.isBone)bones.push(node);});
- const patterns={
-  hips:[/hips$/i,/pelvis/i,/root/i],
-  spine:[/spine1$/i,/spine_01/i,/spine.?lower/i,/spine$/i],
-  chest:[/spine2$/i,/spine_02/i,/chest/i,/upper.?chest/i],
-  lShoulder:[/leftshoulder/i,/shoulder_l/i,/l_shoulder/i],
-  lArm:[/leftarm$/i,/upperarm_l/i,/l_upperarm/i],
-  lForearm:[/leftforearm/i,/lowerarm_l/i,/l_forearm/i],
-  rShoulder:[/rightshoulder/i,/shoulder_r/i,/r_shoulder/i],
-  rArm:[/rightarm$/i,/upperarm_r/i,/r_upperarm/i],
-  rForearm:[/rightforearm/i,/lowerarm_r/i,/r_forearm/i],
-  lThigh:[/leftupleg/i,/thigh_l/i,/l_thigh/i,/leftupperleg/i],
-  lShin:[/leftleg$/i,/calf_l/i,/l_calf/i,/leftlowerleg/i],
-  rThigh:[/rightupleg/i,/thigh_r/i,/r_thigh/i,/rightupperleg/i],
-  rShin:[/rightleg$/i,/calf_r/i,/r_calf/i,/rightlowerleg/i],
-  lFoot:[/leftfoot/i,/foot_l/i,/l_foot/i],
-  rFoot:[/rightfoot/i,/foot_r/i,/r_foot/i]
- };
- const b={};Object.keys(patterns).forEach(k=>b[k]=findClothingBone(bones,patterns[k]));
- const applied={top:0,bottom:0,shoes:0};
- if(b.spine&&b.chest)applied.top+=addWearableSegment(b.spine,b.chest,outfit.top,.17,"haut")?1:0;
- if(b.lShoulder&&b.lArm)applied.top+=addWearableSegment(b.lShoulder,b.lArm,outfit.top,.075,"manche gauche")?1:0;
- if(b.lArm&&b.lForearm)applied.top+=addWearableSegment(b.lArm,b.lForearm,outfit.top,.065,"manche gauche")?1:0;
- if(b.rShoulder&&b.rArm)applied.top+=addWearableSegment(b.rShoulder,b.rArm,outfit.top,.075,"manche droite")?1:0;
- if(b.rArm&&b.rForearm)applied.top+=addWearableSegment(b.rArm,b.rForearm,outfit.top,.065,"manche droite")?1:0;
- if(b.lThigh&&b.lShin)applied.bottom+=addWearableSegment(b.lThigh,b.lShin,outfit.bottom,.105,"pantalon gauche")?1:0;
- if(b.rThigh&&b.rShin)applied.bottom+=addWearableSegment(b.rThigh,b.rShin,outfit.bottom,.105,"pantalon droit")?1:0;
- if(b.lFoot)applied.shoes+=addWearableSegment(b.lFoot,b.lFoot.parent||b.lFoot,outfit.extra,.07,"chaussure gauche")?1:0;
- if(b.rFoot)applied.shoes+=addWearableSegment(b.rFoot,b.rFoot.parent||b.rFoot,outfit.extra,.07,"chaussure droite")?1:0;
- return applied;
-}
-function applyClothing(preset){
- const selected=CLOTHING_PRESETS[preset];if(!selected)return;
- const targetId=$("studioClothingTarget")?.value||state.dancers[0]?.id;
- const dancer=state.dancers.find(d=>d.id===targetId);
- if(!dancer){$("studioClothingStatus").textContent="Ajoute une personne avant de choisir ses vêtements.";return;}
- dancer.outfit=preset;
- render3D();
- const statusEl=$("studioClothingStatus");
- if(statusEl)statusEl.textContent="Tenue « "+selected.name+" » appliquée à "+dancer.name+". Les éléments 3D suivent les os reconnus du personnage ; vérifie le résultat dans la vue 3D.";
- document.querySelectorAll(".studio-clothing-card").forEach(button=>button.classList.toggle("active",button.dataset.clothing===preset));
-}
-const MAKEUP_PRESETS={
+}const MAKEUP_PRESETS={
  naturel:{lip:"#b96f76",eye:"#b78d83",blush:"#d98c91",liner:"#59464b"},
  glamour:{lip:"#a51f45",eye:"#8d607e",blush:"#c96d83",liner:"#211b2a"},
  artistique:{lip:"#a92c65",eye:"#6243a6",blush:"#d05c8d",liner:"#21152f"},
@@ -366,14 +290,8 @@ const BUILTIN_DANCE_CLIPS=DMA_MODEL_PROXY+"/dance.glb";
 async function loadBuiltInCharacter(kind){
  const label=$("studioCharacterStatus");
  if(!GLTFLoaderClass){if(label)label.textContent="Ouvre la vue 3D pour charger le personnage.";return;}
- const selectedKind=BUILTIN_CHARACTERS[kind]?kind:"woman-average";
- const url=BUILTIN_CHARACTERS[selectedKind];
- if(state.characterTemplates[selectedKind]){
-  state.characterTemplate=state.characterTemplates[selectedKind];state.characterModelUrl=url;render3D();
-  if(label)label.textContent=(selectedKind==="man-average"?"Personnage garçon":"Personnage fille")+" prêt · squelette 65 os.";
-  return;
- }
- if(label)label.textContent="Téléchargement du personnage 3D (squelette 65 os)…";
+ const url=BUILTIN_CHARACTERS[kind]||BUILTIN_CHARACTERS["woman-average"];
+ if(label)label.textContent="Téléchargement du vrai personnage 3D (squelette 65 os)…";
  try{
   const loader=new GLTFLoaderClass();
   const body=await loader.loadAsync(url);
@@ -386,21 +304,12 @@ async function loadBuiltInCharacter(kind){
    const dance=await loader.loadAsync(BUILTIN_DANCE_CLIPS);
    clips=clips.concat((dance.animations||[]).filter(clip=>/^Dance/i.test(clip.name||"")));
   }catch(animationError){console.warn("Bibliothèque de danse indisponible",animationError);}
-  state.characterTemplates[selectedKind]=body.scene;
   state.characterTemplate=body.scene;
   state.characterAnimations=clips;
   state.selectedDanceIndex=Math.max(0,clips.findIndex(clip=>/Dance Groove/i.test(clip.name||"")));
   state.characterModelUrl=url;
   populateDanceAnimations();
   render3D();
-  const otherKind=selectedKind==="man-average"?"woman-average":"man-average";
-  const otherGender=otherKind==="man-average"?"garçon":"fille";
-  if(state.dancers.some(d=>d.gender===otherGender)&&!state.characterTemplates[otherKind]){
-   const otherBody=await loader.loadAsync(BUILTIN_CHARACTERS[otherKind]);
-   let otherBones=0;otherBody.scene.traverse(node=>{if(node.isSkinnedMesh&&node.skeleton)otherBones=Math.max(otherBones,node.skeleton.bones.length);});
-   if(otherBones===65)state.characterTemplates[otherKind]=otherBody.scene;
-   render3D();
-  }
   if(label)label.textContent="Personnage humain 3D chargé · squelette vérifié : 65 os · "+skinnedMeshes+" maillage(s) articulé(s).";
   $("studioDanceStatus").textContent=clips.some(clip=>/^Dance/i.test(clip.name||""))?"Personnage prêt : clips de danse chargés et synchronisés avec la chronologie.":"Personnage prêt ; animations de danse externes indisponibles, mouvements intégrés utilisés en secours.";
  }catch(e){
@@ -661,7 +570,7 @@ async function keepVideo(){
 async function loadSavedVideo(){try{$('studioVideoStatus').textContent='Chargement de la vidéo conservée…';const response=await cloudVideoRequest('download',state.videoCloudPath);const blob=await response.blob();state.videoUrl=URL.createObjectURL(blob);$('studioVideoPreview').src=state.videoUrl;$('studioVideoStatus').textContent='Vidéo conservée chargée depuis le Cloud DMA.';}catch(e){$('studioVideoStatus').textContent='Vidéo enregistrée mais impossible à charger : '+e.message;}}
 function beginRecording(){if(!state.editable)return;const audio=$("studioAudio");if(!audio.src){status("Ajoute une musique avant l'enregistrement.",true);return;}state.recording=true;state.recordStart=audio.currentTime;$("studioRecord").disabled=true;$("studioStopRecord").disabled=false;audio.play();state.recordTimer=setInterval(()=>{const t=audio.currentTime;const last=state.frames[state.frames.length-1];if(!last||t-last.time>=.12){state.frames.push(makeFrame());}},120);status("Enregistrement des déplacements en cours…");}
 function stopRecording(){if(!state.recording)return;state.recording=false;clearInterval(state.recordTimer);$("studioRecord").disabled=false;$("studioStopRecord").disabled=true;state.frames.sort((a,b)=>a.time-b.time);renderFrames();status("Déplacements enregistrés. Enregistre la chorégraphie pour les conserver.");}
-$("studioAddDancer")?.addEventListener("click",async()=>{if(!state.editable)return;const name=$("studioDancerName").value.trim()||"Danseur "+(state.dancers.length+1);const gender=$("studioDancerGender")?.value||"fille";state.dancers.push({id:crypto.randomUUID(),name,gender,outfit:"street",color:$("studioDancerColor").value,x:.3+(state.dancers.length%4)*.12,y:.45});$("studioDancerName").value="";drawDancers();if(state.renderer)await loadBuiltInCharacter(gender==="garçon"?"man-average":"woman-average");});
+$("studioAddDancer")?.addEventListener("click",()=>{if(!state.editable)return;const name=$("studioDancerName").value.trim()||"Danseur "+(state.dancers.length+1);state.dancers.push({id:crypto.randomUUID(),name,color:$("studioDancerColor").value,x:.3+(state.dancers.length%4)*.12,y:.45});$("studioDancerName").value="";drawDancers();});
 $("studioStepCategory")?.addEventListener("change",renderStepLibrary);renderStepLibrary();renderAddedSteps();$("studioAddKeyframe")?.addEventListener("click",saveFrame);$("studioGenerate")?.addEventListener("click",parseDescription);$("studioSave")?.addEventListener("click",()=>saveProject(false));$("studioPublish")?.addEventListener("click",()=>saveProject(true));$("studioNew")?.addEventListener("click",newProject);$("studio2D")?.addEventListener("click",()=>setView("2d"));$("studio3D")?.addEventListener("click",()=>setView("3d"));$("studioRecord")?.addEventListener("click",beginRecording);$("studioStopRecord")?.addEventListener("click",stopRecording);
 $("studioMusic")?.addEventListener("change",e=>{const f=e.target.files?.[0];if(!f)return;if(state.musicUrl)URL.revokeObjectURL(state.musicUrl);state.musicUrl=URL.createObjectURL(f);$("studioAudio").src=state.musicUrl;$("studioAudio").onloadedmetadata=()=>{$("studioDuration").textContent=timeLabel($("studioAudio").duration);$("studioSeek").max=Math.round($("studioAudio").duration*10);};status("Musique chargée. Elle sera conservée sur cet appareil pendant la session ; ajoute-la au Cloud DMA pour la partager.");});
 $("studioAudio")?.addEventListener("timeupdate",()=>{const a=$("studioAudio");$("studioCurrentTime").textContent=timeLabel(a.currentTime);$("studioSeek").value=Math.round(a.currentTime*10);updateAt(a.currentTime);});
@@ -673,9 +582,8 @@ $("studioBuiltInCharacter")?.addEventListener("change",e=>loadBuiltInCharacter(e
  $("studioCharacterModel")?.addEventListener("change",e=>loadCharacterModel(e.target.files?.[0]));
 $("studioDanceAnimation")?.addEventListener("change",e=>selectDanceAnimation(e.target.value));
 document.querySelectorAll(".studio-makeup-card").forEach(button=>button.addEventListener("click",()=>applyMakeup(button.dataset.makeup)));
-document.querySelectorAll(".studio-clothing-card").forEach(button=>button.addEventListener("click",()=>applyClothing(button.dataset.clothing)));\n$("studioClothingTarget")?.addEventListener("change",()=>{document.querySelectorAll(".studio-clothing-card").forEach(button=>button.classList.toggle("active",button.dataset.clothing===(state.dancers.find(d=>d.id===$("studioClothingTarget").value)?.outfit||"street")));});
 $("studioMakeupApply")?.addEventListener("click",()=>applyMakeup("personnalisé",$("studioMakeupColor").value));
 $("studioMakeupReset")?.addEventListener("click",resetMakeup);
 
 $("studioOutfitPhoto")?.addEventListener("change",e=>{const file=e.target.files?.[0];if(!file)return;if(state.outfitUrl)URL.revokeObjectURL(state.outfitUrl);state.outfitUrl=URL.createObjectURL(file);$("studioOutfitPreview").src=state.outfitUrl;$("studioOutfitPreview").hidden=false;$("studioOutfitStatus").textContent="Référence chargée : "+file.name+". Elle n’est pas encore transformée en vêtement 3D.";});
-onAuthStateChanged(auth,async user=>{state.user=user||null;if(!user){state.profile=null;setEditable(false);status("Connecte-toi pour ouvrir le studio DMA.");return;}try{const snap=await getDoc(doc(db,"users",user.uid));if(!snap.exists())throw new Error("Profil DMA introuvable.");const p=snap.data()||{};state.profile=p;const roleSource=Array.isArray(p.roles)?p.roles:(typeof p.roles==="string"?[p.roles]:[]);const roleValues=[...roleSource,p.role,p.roleName,p.accountRole].filter(v=>typeof v==="string").map(v=>v.trim().toLowerCase());const roles=[...new Set(roleValues.map(v=>({"administrateur":"admin","administrator":"admin","administration":"admin","entraîneur":"coach","entraineur":"coach"}[v]||v)))];const active=p.active===true;const canEdit=active&&(roles.includes("coach")||roles.includes("admin")||p.isAdmin===true);setEditable(canEdit);if(canEdit){status("Mode création activé — rôle : "+roles.filter(r=>r==="admin"||r==="coach").join(", ")+".");}else{status("Accès création non reconnu : compte "+(active?"actif":"inactif")+" ; rôles lus : "+(roles.join(", ")||"aucun")+". Vérifie le profil dans Gestion DMA.");}await loadProjects();}catch(e){setEditable(false);status("Profil inaccessible ("+(e.code||e.message)+").",true);}});
+onAuthStateChanged(auth,async user=>{state.user=user||null;if(!user){state.profile=null;setEditable(false);status("Connecte-toi pour ouvrir le studio DMA.");return;}try{const snap=await getDoc(doc(db,"users",user.uid));if(!snap.exists())throw new Error("Profil DMA introuvable.");const p=snap.data()||{};state.profile=p;const roleValues=[...(Array.isArray(p.roles)?p.roles:[]),p.role].filter(v=>typeof v==="string").map(v=>v.trim().toLowerCase());const roles=[...new Set(roleValues)];const active=p.active===true;const canEdit=active&&(roles.includes("coach")||roles.includes("admin"));setEditable(canEdit);if(canEdit){status("Mode création activé — rôle : "+roles.filter(r=>r==="admin"||r==="coach").join(", ")+".");}else{status("Accès création non reconnu : compte "+(active?"actif":"inactif")+" ; rôles lus : "+(roles.join(", ")||"aucun")+". Vérifie le profil dans Gestion DMA.");}await loadProjects();}catch(e){setEditable(false);status("Profil inaccessible ("+(e.code||e.message)+").",true);}});
