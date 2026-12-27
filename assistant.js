@@ -32,7 +32,7 @@ root.innerHTML=`
 <section id="dmaAssistantPanel" aria-label="DMA Assistant" aria-live="polite">
  <header class="dma-ai-head"><div><strong>✦ DMA Assistant</strong><small>Danse · Studio · Organisation</small></div><button class="dma-ai-close" id="dmaAiClose" aria-label="Fermer">×</button></header>
  <div id="dmaAssistantMessages"><div class="dma-ai-bubble assistant">Bonjour ! Je peux t'aider dans le studio, la messagerie et les gestions DMA. Je peux préparer des brouillons et proposer certaines actions à confirmer.</div></div>
- <form id="dmaAssistantForm" class="dma-ai-compose"><textarea id="dmaAssistantInput" maxlength="2500" placeholder="Écris ta demande…" required></textarea><button id="dmaAssistantSend" type="submit">Envoyer</button><div class="dma-ai-note">Ne partage pas d'informations privées. Les actions nécessitent une confirmation.</div></form>
+ <form id="dmaAssistantForm" class="dma-ai-compose"><textarea id="dmaAssistantInput" maxlength="2500" placeholder="Écris ta demande…" required></textarea><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="dmaAssistantSend" type="submit">Envoyer</button><button id="dmaAssistantExcel" type="button" style="background:#0f766e">Créer un fichier Excel</button></div><div class="dma-ai-note">Ne partage pas d'informations privées. Les actions nécessitent une confirmation.</div></form>
 </section>`;
 document.body.append(root);
 const panel=$("dmaAssistantPanel"), launcher=$("dmaAssistantLauncher"), messages=$("dmaAssistantMessages"), input=$("dmaAssistantInput"), send=$("dmaAssistantSend");
@@ -42,5 +42,34 @@ function showDraft(text,holder){const card=document.createElement("div");card.cl
 function showPending(action,holder){pending=action;const card=document.createElement("div");card.className="dma-ai-actions";const title=document.createElement("strong");title.textContent="Action proposée : créer un brouillon de chorégraphie";const name=document.createElement("input");name.value=action.title||"Nouvelle chorégraphie";name.maxLength=100;name.style.cssText="width:100%;margin-top:8px;padding:9px;border-radius:8px";const desc=document.createElement("textarea");desc.value=action.description||"";desc.maxLength=1500;const confirm=document.createElement("button");confirm.textContent="Confirmer la création";const cancel=document.createElement("button");cancel.textContent="Annuler";cancel.className="secondary";cancel.onclick=()=>{pending=null;card.remove();bubble("Action annulée.");};confirm.onclick=async()=>{if(!profile||!profile.roles.some(r=>r==="admin"||r==="coach")){bubble("La création de chorégraphies est réservée aux coachs et administrateurs.");return;}confirm.disabled=true;try{const ref=await addDoc(collection(db,"choreographies"),{title:name.value.trim()||"Nouvelle chorégraphie",ownerId:auth.currentUser.uid,description:desc.value.trim(),dancers:[],frames:[],steps:[],published:false,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});card.remove();pending=null;bubble("Brouillon créé dans le studio DMA. Tu peux l'ouvrir dans la liste des chorégraphies. Référence : "+ref.id);}catch(error){console.error(error);bubble("Création refusée par les règles DMA ("+(error.code||"erreur")+"). Vérifie que ton compte a le rôle coach ou administrateur.");}finally{confirm.disabled=false;}};card.append(title,name,desc,confirm,cancel);holder.append(card);}
 launcher.onclick=()=>{panel.classList.toggle("open");launcher.setAttribute("aria-expanded",String(panel.classList.contains("open")));if(panel.classList.contains("open"))input.focus();};
 $("dmaAiClose").onclick=()=>{panel.classList.remove("open");launcher.setAttribute("aria-expanded","false");};
-$("dmaAssistantForm").addEventListener("submit",async e=>{e.preventDefault();if(busy)return;const message=input.value.trim();if(!message)return;if(!auth.currentUser||!profile){bubble("Connecte-toi à ton compte DMA pour utiliser l'assistant.");return;}busy=true;send.disabled=true;input.disabled=true;bubble(message,"user");input.value="";const wait=bubble("Je prépare une réponse…");try{const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+await auth.currentUser.getIdToken()},body:JSON.stringify({message,history,page:currentPage(),role:profile.roles.join(",")})});const data=await response.json();wait.remove();if(!response.ok)throw new Error(data.error||"Erreur de connexion");const reply=bubble(data.text||"");history.push({role:"user",content:message},{role:"assistant",content:data.text||""});history=history.slice(-8);if(data.pendingAction)showPending(data.pendingAction,reply);if(data.draftMessage)showDraft(data.draftMessage,reply);}catch(error){wait.remove();bubble(error.message||"DMA Assistant est indisponible.");}finally{busy=false;send.disabled=false;input.disabled=false;input.focus();}});
+async function askAssistant(mode="chat"){
+ if(busy)return;
+ const message=input.value.trim();if(!message)return;
+ if(!auth.currentUser||!profile){bubble("Connecte-toi à ton compte DMA pour utiliser l'assistant.");return;}
+ if(!profile.roles.some(r=>r==="admin"||r==="coach")){bubble("Accès réservé aux coachs et administrateurs.");return;}
+ busy=true;send.disabled=true;$("dmaAssistantExcel").disabled=true;input.disabled=true;
+ bubble(message,"user");input.value="";
+ const wait=bubble(mode==="excel"?"Je prépare ton classeur Excel…":"Je prépare une réponse…");
+ try{
+  const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+await auth.currentUser.getIdToken()},body:JSON.stringify({message,history,page:currentPage(),mode})});
+  const data=await response.json();wait.remove();if(!response.ok)throw new Error(data.error||"Erreur de connexion");
+  if(mode==="excel"){
+   const book=data.workbook;if(!book||!Array.isArray(book.columns)||!Array.isArray(book.rows))throw new Error("Le tableau Excel généré est incomplet. Reformule la demande.");
+   const XLSX=await import("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm");
+   const safe=value=>{if(value===null||value===undefined)return "";if(typeof value==="string"&&/^[=+@\\-]/.test(value))return "'"+value;return value;};
+   const rows=[book.columns.map(safe),...book.rows.map(row=>book.columns.map((_,i)=>safe(row?.[i])))];
+   const ws=XLSX.utils.aoa_to_sheet(rows),wb=XLSX.utils.book_new();
+   XLSX.utils.book_append_sheet(wb,ws,String(book.sheetName||"DMA").slice(0,31));ws["!cols"]=book.columns.map(()=>({wch:20}));
+   const filename=String(book.filename||"DMA-tableau.xlsx").replace(/[^a-zA-Z0-9._-]/g,"_");
+   XLSX.writeFile(wb,filename.endsWith(".xlsx")?filename:filename+".xlsx");
+   bubble("Fichier Excel créé et téléchargé : "+filename);
+  }else{
+   const reply=bubble(data.text||"");history.push({role:"user",content:message},{role:"assistant",content:data.text||""});history=history.slice(-8);
+   if(data.pendingAction)showPending(data.pendingAction,reply);if(data.draftMessage)showDraft(data.draftMessage,reply);
+  }
+ }catch(error){wait.remove();console.error("DMA Assistant",error);bubble(error.message||"DMA Assistant est indisponible.");}
+ finally{busy=false;send.disabled=false;$("dmaAssistantExcel").disabled=false;input.disabled=false;input.focus();}
+}
+$("dmaAssistantForm").addEventListener("submit",e=>{e.preventDefault();askAssistant("chat");});
+$("dmaAssistantExcel").addEventListener("click",()=>askAssistant("excel"));
 onAuthStateChanged(auth,async user=>{profile=null;launcher.style.display="none";panel.classList.remove("open");launcher.setAttribute("aria-expanded","false");if(!user){history=[];return;}try{const snap=await getDoc(doc(db,"users",user.uid));if(!snap.exists())return;const p=snap.data();if(p.active!==true)return;const roles=Array.isArray(p.roles)?p.roles:(typeof p.roles==="string"?[p.roles]:(p.role?[p.role]:[]));if(p.role)roles.push(p.role);const normalized=[...new Set(roles.map(x=>String(x).toLowerCase()))];if(!normalized.some(role=>role==="admin"||role==="coach"))return;profile={roles:normalized};launcher.style.display="block";}catch(error){console.warn("DMA Assistant profile",error);launcher.style.display="none";}});
