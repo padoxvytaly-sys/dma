@@ -288,7 +288,7 @@ function addClothingShoes(model,foot,color){
  model.updateMatrixWorld(true);
  const p=new THREE.Vector3(),q=new THREE.Quaternion();
  foot.getWorldPosition(p);foot.getWorldQuaternion(q);
- const geometry=new THREE.BoxGeometry(.23,.095,.34);
+ const geometry=new THREE.BoxGeometry(.14,.075,.26);
  const material=new THREE.MeshStandardMaterial({color,roughness:.55,metalness:.04});
  const shoe=new THREE.Mesh(geometry,material);
  shoe.position.copy(p).add(new THREE.Vector3(0,-.045,.075));
@@ -323,8 +323,8 @@ function applyClothingToModel(model,dancer){
  if(outfit.bottom==="pants"||outfit.bottom==="shorts"){
   const short=outfit.bottom==="shorts";
   const leg=(thigh,shin,foot)=>{
-   if(addClothingSegment(model,thigh,shin,color,short?.115:.105,short?.095:.078,short?.58:1))made++;
-   if(!short&&addClothingSegment(model,shin,foot,color,.078,.055))made++;
+   if(addClothingSegment(model,thigh,shin,color,short?.105:.085,short?.085:.065,short?.58:1))made++;
+   if(!short&&addClothingSegment(model,shin,foot,color,.065,.047))made++;
   };
   leg(bones.leftThigh,bones.leftShin,bones.leftFoot);
   leg(bones.rightThigh,bones.rightShin,bones.rightFoot);
@@ -346,7 +346,8 @@ function applyClothingItem(item){
  dancer.outfit.color=$("studioClothingColor")?.value||dancer.outfit.color||"#30384f";
  dancer.outfit.detailColor="#151b2a";
  render3D();
- const label=$("studioClothingStatus");if(label)label.textContent=definition.label+" ajouté à "+dancer.name+". Le vêtement est attaché aux os du personnage et suit ses mouvements.";
+ const label=$("studioClothingStatus");const avatar=state.avatarParts[state.dancers.indexOf(dancer)];
+ if(label)label.textContent=avatar?.clothingPartCount?definition.label+" ajouté à "+dancer.name+" · "+avatar.clothingPartCount+" pièces 3D attachées au squelette.":"Le vêtement a été sélectionné, mais les os nécessaires n’ont pas été reconnus sur ce modèle. Le vêtement ne peut pas encore être affiché.";
  document.querySelectorAll(".studio-clothing-card").forEach(b=>b.classList.toggle("active",b.dataset.clothing===item));
 }
 function resetClothing(){
@@ -376,11 +377,11 @@ function render3D(){
    model.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;if(node.material){const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(mat=>{if(mat){mat.needsUpdate=true;}});}}});
    g.add(model);
    g.updateMatrixWorld(true);model.updateMatrixWorld(true);
-   applyClothingToModel(model,d);
+   const clothingPartCount=applyClothingToModel(model,d);
    const mixer=new THREE.AnimationMixer(model);
    const idle=state.characterAnimations.find(clip=>/idle/i.test(clip.name||""))||state.characterAnimations[0];
    if(idle)mixer.clipAction(idle).reset().play();
-   avatar={root:model,mixer,activeClipName:idle?.name||"",rig:null};
+   avatar={root:model,mixer,activeClipName:idle?.name||"",rig:null,clothingPartCount};
    state.mixers.push(mixer);
   }else{
    avatar=createDmaDancer(d);g.add(avatar.root);
