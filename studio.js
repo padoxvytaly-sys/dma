@@ -281,11 +281,12 @@ function resetMakeup(){
 }
 function populateDanceAnimations(){const select=$("studioDanceAnimation");if(!select)return;select.innerHTML="";state.characterAnimations.forEach((clip,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=clip.name||("Animation "+(index+1));select.appendChild(option);});select.disabled=!state.characterAnimations.length;if(state.characterAnimations.length)select.value=String(state.selectedDanceIndex);if(!state.characterAnimations.length){const option=document.createElement("option");option.value="";option.textContent="Aucune animation intégrée";select.appendChild(option);}$("studioDanceStatus").textContent=state.characterAnimations.length?state.characterAnimations.length+" mouvement(s) détecté(s). Choisis celui que le personnage doit danser.":"Aucun mouvement détecté dans ce fichier.";}
 function selectDanceAnimation(index){const n=Number(index);if(!Number.isInteger(n)||!state.characterAnimations[n])return;state.selectedDanceIndex=n;render3D();$("studioDanceStatus").textContent="Mouvement sélectionné : "+(state.characterAnimations[n].name||("Animation "+(n+1)))+". Lance la musique pour le voir danser en rythme.";}
+const DMA_MODEL_PROXY="https://dma-model-proxy.padoxvytaly.workers.dev";
 const BUILTIN_CHARACTERS={
- "man-average":"https://characters.vinish.dev/h1-base-bodies/man-average.glb",
- "woman-average":"https://characters.vinish.dev/h1-base-bodies/woman-average.glb"
+ "man-average":DMA_MODEL_PROXY+"/man-average.glb",
+ "woman-average":DMA_MODEL_PROXY+"/woman-average.glb"
 };
-const BUILTIN_DANCE_CLIPS="https://characters.vinish.dev/vd-humanoid/a10-dance-emotions.glb";
+const BUILTIN_DANCE_CLIPS=DMA_MODEL_PROXY+"/dance.glb";
 async function loadBuiltInCharacter(kind){
  const label=$("studioCharacterStatus");
  if(!GLTFLoaderClass){if(label)label.textContent="Ouvre la vue 3D pour charger le personnage.";return;}
