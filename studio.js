@@ -100,11 +100,42 @@ function addSegment(parent,material,length,radiusTop,radiusBottom,offset=0){
 }
 function addTorsoShape(parent,material){const profile=[[.115,0],[.15,.045],[.18,.13],[.195,.24],[.235,.34],[.205,.405],[.12,.435],[0,.435]].map(p=>new THREE.Vector2(p[0],p[1]));const mesh=new THREE.Mesh(new THREE.LatheGeometry(profile,32),material);mesh.position.set(0,.015,0);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
 function addJoint(parent,material,r){return addEllipsoid(parent,material,[0,0,0],[r*1.08,r*.94,r*1.04],24);}
+function createSkinnedTube(root,skeleton,boneA,boneB,material,radiusStart,radiusEnd){
+ root.updateMatrixWorld(true);
+ const start=boneA.getWorldPosition(new THREE.Vector3()),end=boneB.getWorldPosition(new THREE.Vector3());
+ root.worldToLocal(start);root.worldToLocal(end);
+ const axis=end.clone().sub(start),length=axis.length();if(length<.001)return null;axis.normalize();
+ const helper=Math.abs(axis.y)>.92?new THREE.Vector3(1,0,0):new THREE.Vector3(0,1,0);
+ const u=new THREE.Vector3().crossVectors(axis,helper).normalize(),v=new THREE.Vector3().crossVectors(axis,u).normalize();
+ const radial=20,rings=16,positions=[],normals=[],uvs=[],skinIndices=[],skinWeights=[],indices=[];
+ const ia=skeleton.bones.indexOf(boneA),ib=skeleton.bones.indexOf(boneB);
+ for(let j=0;j<=rings;j++){
+  const t=j/rings, eased=t*t*(3-2*t),radius=radiusStart+(radiusEnd-radiusStart)*t;
+  const center=start.clone().addScaledVector(axis,length*t);
+  const blend=Math.max(0,Math.min(1,(t-.48)/.48));const weightB=blend*blend*(3-2*blend);
+  for(let k=0;k<=radial;k++){
+   const a=k/radial*Math.PI*2,offset=u.clone().multiplyScalar(Math.cos(a)*radius).addScaledVector(v,Math.sin(a)*radius*.88);
+   const p=center.clone().add(offset);positions.push(p.x,p.y,p.z);uvs.push(k/radial,t);
+   skinIndices.push(ia,ib,0,0);skinWeights.push(1-weightB,weightB,0,0);
+  }
+ }
+ for(let j=0;j<rings;j++)for(let k=0;k<radial;k++){
+  const a=j*(radial+1)+k,b=a+radial+1;indices.push(a,b,a+1,b,b+1,a+1);
+ }
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+ geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));
+ geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(skinIndices,4));
+ geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(skinWeights,4));
+ geometry.setIndex(indices);geometry.computeVertexNormals();
+ const mesh=new THREE.SkinnedMesh(geometry,material);mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;
+ root.add(mesh);root.updateMatrixWorld(true);mesh.bind(skeleton);return mesh;
+}
 function createDmaDancer(d){
  const root=new THREE.Group(),index=Math.max(0,state.dancers.indexOf(d));
  const skinPalette=[0xf1c8a8,0xd9a17c,0x9b6248,0x704532,0xe7b99b,0xf0d2b7];
  const skin=makeMat(skinPalette[index%skinPalette.length]),shirt=makeMat(d.color||"#7654b8"),shirtShade=makeMat(0x28243a),trousers=makeMat(index%2?0x252b3b:0x34313c),shoe=makeMat(0x11131b,.5),sole=makeMat(0xe9e9ee),hair=makeMat([0x211711,0x39251c,0x6a4328,0x171820,0x9a6a36][index%5]),hairLight=makeMat([0x35251d,0x563925,0x805638,0x292735,0xb18450][index%5]),white=makeMat(0xfaf8f2),iris=makeMat(0x49352c),pupil=makeMat(0x101018),lip=makeMat(0x98545d);
- const bones=[];
+ const bones=[],skinnedLimbs=[];
  const pelvis=addBone(root,"Hips",0,1.02,0,bones);
  addEllipsoid(pelvis,trousers,[0,-.015,0],[.235,.17,.145],28);
  const spine=addBone(pelvis,"Spine",0,.06,0,bones);
@@ -148,11 +179,10 @@ function createDmaDancer(d){
  const leftLeg=addBone(pelvis,"LeftUpperLeg",-.115,-.09,0,bones),rightLeg=addBone(pelvis,"RightUpperLeg",.115,-.09,0,bones);
  const legs=[leftLeg,rightLeg];
  legs.forEach((leg,i)=>{
-  addSegment(leg,trousers,.39,.105,.075,0);
-  addJoint(leg,trousers,.105);
   const knee=addBone(leg,i?"RightLowerLeg":"LeftLowerLeg",0,-.39,0,bones);leg.userData.knee=knee;
-  addJoint(knee,trousers,.071);addSegment(knee,trousers,.39,.068,.052,0);
+  skinnedLimbs.push({a:leg,b:knee,material:trousers,r0:.105,r1:.068});
   const ankle=addBone(knee,i?"RightFoot":"LeftFoot",0,-.38,.015,bones);leg.userData.ankle=ankle;
+  skinnedLimbs.push({a:knee,b:ankle,material:trousers,r0:.068,r1:.052});
   addEllipsoid(ankle,shoe,[0,-.015,.075],[.088,.058,.15],24);
   addEllipsoid(ankle,sole,[0,-.055,.078],[.085,.016,.145],18);
  });
@@ -160,10 +190,10 @@ function createDmaDancer(d){
  for(const side of [-1,1]){
   const arm=addBone(chest,side<0?"LeftUpperArm":"RightUpperArm",side*.27,.065,0,bones);arms.push(arm);
   addEllipsoid(arm,shirt,[0,-.025,0],[.09,.095,.092],24);
-  addSegment(arm,shirt,.255,.075,.054,0);
   const elbow=addBone(arm,side<0?"LeftForeArm":"RightForeArm",0,-.255,0,bones);arm.userData.elbow=elbow;
-  addJoint(elbow,skin,.064);addSegment(elbow,skin,.255,.054,.039,0);
+  skinnedLimbs.push({a:arm,b:elbow,material:shirt,r0:.075,r1:.054});
   const hand=addBone(elbow,side<0?"LeftHand":"RightHand",0,-.25,.005,bones);arm.userData.hand=hand;
+  skinnedLimbs.push({a:elbow,b:hand,material:skin,r0:.054,r1:.039});
   addEllipsoid(hand,skin,[0,-.025,.005],[.052,.065,.034],18);
   for(let f=0;f<4;f++)addEllipsoid(hand,skin,[(f-1.5)*.022,-.085,.012],[.012,.045,.013],12);
   addEllipsoid(hand,skin,[side*.055,-.025,.015],[.018,.045,.018],12);
@@ -174,6 +204,8 @@ function createDmaDancer(d){
  addEllipsoid(pony,hair,[0,-.12,-.025],[.065,.16,.065],18);
  addEllipsoid(pony,hairLight,[0,-.25,-.025],[.045,.09,.045],16);
  const skeleton=new THREE.Skeleton(bones);
+ root.updateMatrixWorld(true);skeleton.update();
+ skinnedLimbs.forEach(limb=>createSkinnedTube(root,skeleton,limb.a,limb.b,limb.material,limb.r0,limb.r1));
  return {root,rig:{root,pelvis,spine,chest,neck,head,legs,arms,skeleton,bones}};
 }
 function studioPlaybackTime(){const audio=$("studioAudio");if(audio?.src&&!audio.paused)return Number(audio.currentTime)||0;if(state.previewing)return state.previewStartTime+(performance.now()-state.previewStartedAt)/1000;return Number(audio?.currentTime)||0;}
