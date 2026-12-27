@@ -168,7 +168,7 @@ function createDmaDancer(d){
  return {root,rig:{root,pelvis,spine,chest,neck,head,legs,arms,skeleton,bones}};
 }
 function studioPlaybackTime(){const audio=$("studioAudio");if(audio?.src&&!audio.paused)return Number(audio.currentTime)||0;if(state.previewing)return state.previewStartTime+(performance.now()-state.previewStartedAt)/1000;return Number(audio?.currentTime)||0;}
-function toggleStudioPreview(){const button=$("studioPreviewRender"),audio=$("studioAudio");if(state.previewing){state.previewing=false;audio?.pause();if(button)button.textContent="▶ Lancer le rendu";status("Aperçu arrêté.");return;}if(!state.steps.length){status("Ajoute au moins un pas dans la bibliothèque avant de lancer le rendu.",true);return;}state.previewing=true;state.previewStartTime=0;state.previewStartedAt=performance.now();if(button)button.textContent="■ Arrêter le rendu";setView("3d");init3D();if(audio?.src){audio.currentTime=0;audio.play().catch(()=>status("Aperçu 3D lancé sans musique : clique sur Lecture dans le lecteur audio pour synchroniser la musique."));}status("Rendu 3D en cours : les pas de la bibliothèque sont joués dans l’ordre.");}
+function toggleStudioPreview(){const button=$("studioPreviewRender"),audio=$("studioAudio");if(state.previewing){state.previewing=false;audio?.pause();if(button)button.textContent="▶ Lancer le rendu";status("Aperçu arrêté.");return;}if(!state.steps.length){status("Ajoute au moins un pas dans la bibliothèque avant de lancer le rendu.",true);return;}const firstTime=Math.min(...state.steps.map(step=>Number(step.startTime)||0));state.previewing=true;state.previewStartTime=firstTime;state.previewStartedAt=performance.now();if(button)button.textContent="■ Arrêter le rendu";setView("3d");init3D();if(audio?.src){audio.currentTime=firstTime;audio.play().catch(()=>status("Aperçu 3D lancé sans musique : clique sur Lecture dans le lecteur audio pour synchroniser la musique."));}status("Rendu 3D en cours : les pas de la bibliothèque sont joués dans l’ordre.");}
 function render3D(){
  if(!state.scene)return;
  state.avatarGroups.forEach(g=>state.scene.remove(g));
@@ -429,7 +429,7 @@ function addBaseStep(step,durationValue=step.duration){
  const audio=$("studioAudio");
  const current=Number(audio?.currentTime)||0;
  const previousEnd=state.steps.reduce((end,item)=>Math.max(end,Number(item.startTime||0)+Number(item.duration||0)),0);
- const start=(!audio?.src&&state.steps.length)?Math.max(current,previousEnd):current;
+ const start=(audio?.paused&&state.steps.length)?Math.max(current,previousEnd):current;
  const duration=Math.max(1,Math.min(30,Number(durationValue)||4));
  const startPositions=state.dancers.map(d=>({id:d.id,x:d.x,y:d.y}));
  const endPositions=state.dancers.map(d=>({id:d.id,x:Math.max(.05,Math.min(.95,d.x+(step.move?.[0]||0))),y:Math.max(.08,Math.min(.92,d.y+(step.move?.[1]||0)))}));
