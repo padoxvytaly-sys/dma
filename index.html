@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="assets/dma-icon.svg?v=20261225">
   <meta name="description" content="DMA - Danse Moderne Academy">
   <title>DMA - Danse Moderne Academy</title>
-  <link rel="stylesheet" href="style.css?v=251226c">
+  <link rel="stylesheet" href="style.css?v=20261227-public-shows">
   <style>
     .header { align-items: center; }
     .logo { display:flex; align-items:center; gap:12px; }
@@ -96,6 +96,7 @@
     <button data-page="photos">Nos photos</button>
     <button data-page="equipe">Notre équipe</button>
     <button data-page="horaires">Horaires</button>
+    <button data-page="spectaclesPublic">Spectacles</button>
   </nav>
 
   <main class="container">
@@ -150,6 +151,26 @@
         <p>Les souvenirs des cours, répétitions, spectacles et événements de la DMA.</p>
       </div>
       <div id="photoGallery" class="photo-gallery content-card"><p class="status-message">Chargement des photos…</p></div>
+    </section>
+
+    <!-- SPECTACLES PUBLICS -->
+    <section id="spectaclesPublic" class="page">
+      <div class="page-heading">
+        <span class="eyebrow">DANSE MODERNE ACADEMY</span>
+        <h1>Nos spectacles</h1>
+        <p>Retrouvez les programmes des spectacles et suivez leur déroulement en direct.</p>
+      </div>
+      <div class="content-card">
+        <h2>Programmes des spectacles</h2>
+        <div id="publicShowList"><p class="status-message">Chargement des programmes…</p></div>
+      </div>
+      <div class="content-card">
+        <h2>Spectacle en direct</h2>
+        <p>Suivez le déroulement du spectacle DMA en direct.</p>
+        <div class="spectacle-live-container">
+          <iframe src="https://script.google.com/macros/s/AKfycbyhnS9XummzQ6rVCT4jFLEtNM8xbEFuPivCGvWFnvtl6Jh6UTk_jyxEYfcO8gdvDXVUOw/exec" title="Spectacle en direct DMA" loading="lazy" allowfullscreen></iframe>
+        </div>
+      </div>
     </section>
 
     <!-- NOTRE ÉQUIPE -->
