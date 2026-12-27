@@ -361,21 +361,11 @@
                 </select>
                 <div id="studioStepLibrary" class="studio-step-library"></div>
                 <h3>Personnages 3D DMA</h3>
-                <p class="status-message">Choisis un personnage humain 3D déjà intégré à DMA. Il est articulé et peut exécuter les animations de danse intégrées. Aucun fichier à importer.</p>
-                <p class="status-message">Modèles et animations : vinish.dev, licence Creative Commons CC BY 4.0. <a href="https://vinish.dev/free-3d-models/base-bodies" target="_blank" rel="noopener">Crédit des personnages</a> · <a href="https://vinish.dev/free-3d-models/animation-library" target="_blank" rel="noopener">Crédit des animations</a>.</p>
-                <label for="studioBuiltInCharacter">Personnage</label>
-                <select id="studioBuiltInCharacter">
-                  <option value="woman-average">Danseuse</option>
-                  <option value="man-average">Danseur</option>
-                </select>
-                <label for="studioCharacterModel">Importer un autre modèle 3D (.glb ou .gltf) (facultatif)</label>
-                <input id="studioCharacterModel" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json">
-                <p id="studioCharacterStatus" class="status-message">Le personnage intégré sera chargé automatiquement à l’ouverture de la vue 3D.</p>
-                <label for="studioDanceAnimation">Animation à faire danser</label>
-                <select id="studioDanceAnimation" disabled><option value="">Charge d’abord un personnage animé</option></select>
-                <p id="studioDanceStatus" class="status-message">Les animations intégrées au modèle importé apparaîtront ici. Les avatars DMA intégrés dans la scène dansent automatiquement.</p>
+                <p class="status-message">Les personnages sont construits directement dans DMA : visage, cheveux, articulations et mouvements. Aucun modèle 3D à télécharger ou à importer.</p>
+                <p id="studioCharacterStatus" class="status-message">Le personnage articulé sera généré automatiquement dans la vue 3D dès que tu ajoutes un danseur.</p>
+                <p id="studioDanceStatus" class="status-message">Les personnages effectuent une animation de danse intégrée. La bibliothèque de pas sera reliée progressivement aux mouvements détaillés du squelette.</p>
                 <h3>Bibliothèque de maquillage</h3>
-                <p class="status-message">Choisis un style et applique-le au personnage 3D importé. Le résultat dépend des matériaux du visage présents dans le modèle.</p>
+                <p class="status-message">La bibliothèque de maquillage sera reliée aux différentes zones du visage du personnage DMA.</p>
                 <div id="studioMakeupLibrary" class="studio-makeup-library">
                   <button type="button" class="studio-makeup-card" data-makeup="naturel"><span class="studio-makeup-swatch natural"></span><strong>Naturel</strong><small>Teintes douces</small></button>
                   <button type="button" class="studio-makeup-card" data-makeup="glamour"><span class="studio-makeup-swatch glamour"></span><strong>Glamour</strong><small>Regard marqué</small></button>
