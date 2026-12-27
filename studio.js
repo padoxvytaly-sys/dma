@@ -546,15 +546,15 @@ function update3DPose(t){
   const arms=rig.arms;
   const poseNodes=[rig.root,rig.pelvis,rig.spine,rig.chest,rig.head,...arms,...arms.flatMap(a=>[a.userData.elbow,a.userData.hand]),...rig.legs,...rig.legs.flatMap(l=>[l.userData.knee,l.userData.ankle])];
   const previousPose=poseNodes.map(node=>({position:node.position.clone(),rotation:node.rotation.clone()}));
-  rig.base.forEach((base,node)=>{node.quaternion.copy(base.q);node.position.copy(base.p);node.rotation.setFromQuaternion(base.q);});
-  rig.root.position.copy(rig.base.get(rig.root)?.p||rig.root.position);
-  rig.root.rotation.setFromQuaternion(rig.base.get(rig.root)?.q||rig.root.quaternion);
-  rig.pelvis.rotation.setFromQuaternion(rig.base.get(rig.pelvis)?.q||rig.pelvis.quaternion);
-  rig.spine.rotation.setFromQuaternion(rig.base.get(rig.spine)?.q||rig.spine.quaternion);
-  rig.chest.rotation.setFromQuaternion(rig.base.get(rig.chest)?.q||rig.chest.quaternion);
-  rig.head.rotation.setFromQuaternion(rig.base.get(rig.head)?.q||rig.head.quaternion);
-  arms.forEach((arm,i)=>{const side=i===0?-1:1;arm.rotation.setFromQuaternion(rig.base.get(arm)?.q||arm.quaternion);arm.rotation.z+=side*.12;arm.userData.elbow.rotation.setFromQuaternion(rig.base.get(arm.userData.elbow)?.q||arm.userData.elbow.quaternion);arm.userData.hand.rotation.setFromQuaternion(rig.base.get(arm.userData.hand)?.q||arm.userData.hand.quaternion);});
-  [left,right].forEach(leg=>{leg.rotation.setFromQuaternion(rig.base.get(leg)?.q||leg.quaternion);leg.userData.knee.rotation.setFromQuaternion(rig.base.get(leg.userData.knee)?.q||leg.userData.knee.quaternion);leg.userData.ankle.rotation.setFromQuaternion(rig.base.get(leg.userData.ankle)?.q||leg.userData.ankle.quaternion);});
+  rig.base?.forEach((base,node)=>{node.quaternion.copy(base.q);node.position.copy(base.p);node.rotation.setFromQuaternion(base.q);});
+  rig.root.position.copy(rig.base?.get(rig.root)?.p||rig.root.position);
+  rig.root.rotation.setFromQuaternion(rig.base?.get(rig.root)?.q||rig.root.quaternion);
+  rig.pelvis.rotation.setFromQuaternion(rig.base?.get(rig.pelvis)?.q||rig.pelvis.quaternion);
+  rig.spine.rotation.setFromQuaternion(rig.base?.get(rig.spine)?.q||rig.spine.quaternion);
+  rig.chest.rotation.setFromQuaternion(rig.base?.get(rig.chest)?.q||rig.chest.quaternion);
+  rig.head.rotation.setFromQuaternion(rig.base?.get(rig.head)?.q||rig.head.quaternion);
+  arms.forEach((arm,i)=>{const side=i===0?-1:1;arm.rotation.setFromQuaternion(rig.base?.get(arm)?.q||arm.quaternion);arm.rotation.z+=side*.12;arm.userData.elbow.rotation.setFromQuaternion(rig.base?.get(arm.userData.elbow)?.q||arm.userData.elbow.quaternion);arm.userData.hand.rotation.setFromQuaternion(rig.base?.get(arm.userData.hand)?.q||arm.userData.hand.quaternion);});
+  [left,right].forEach(leg=>{leg.rotation.setFromQuaternion(rig.base?.get(leg)?.q||leg.quaternion);leg.userData.knee.rotation.setFromQuaternion(rig.base?.get(leg.userData.knee)?.q||leg.userData.knee.quaternion);leg.userData.ankle.rotation.setFromQuaternion(rig.base?.get(leg.userData.ankle)?.q||leg.userData.ankle.quaternion);});
   // Petite respiration et équilibre communs à tous les pas.
   rig.spine.rotation.z=wave*.018;
   rig.head.rotation.y=soft*.045;
