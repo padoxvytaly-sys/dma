@@ -223,7 +223,7 @@ function render3D(){
   if(wantedTemplate&&SkeletonUtils?.clone){
    const model=SkeletonUtils.clone(wantedTemplate);
    model.updateMatrixWorld(true);
-   applyClothingToModel(model,d.outfit||"street");
+   model.userData.dmaClothingReport=applyClothingToModel(model,d.outfit||"street");
    model.updateMatrixWorld(true);
    const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
    const scale=1.65/Math.max(.001,size.y);
@@ -249,69 +249,74 @@ function render3D(){
  black:{name:"Total noir",top:"#171717",bottom:"#090909",extra:"#454545"},
  white:{name:"Blanc",top:"#e8e8e8",bottom:"#c8c8c8",extra:"#ffffff"}
 };
-function findClothingBone(bones,patterns){
- return bones.find(b=>patterns.some(pattern=>pattern.test(String(b.name||""))))||null;
-}
+function normalizeBoneName(value){return String(value||"").toLowerCase().replace(/[^a-z0-9]/g,"");}
+function findClothingBone(bones,patterns){return bones.find(b=>patterns.some(pattern=>pattern.test(normalizeBoneName(b.name))))||null;}
 function addWearableSegment(boneA,boneB,color,radius,materialName){
  if(!boneA||!boneB||!THREE)return false;
  boneA.updateWorldMatrix(true,false);boneB.updateWorldMatrix(true,false);
  const inverse=boneA.matrixWorld.clone().invert();
  const a=new THREE.Vector3().setFromMatrixPosition(boneA.matrixWorld).applyMatrix4(inverse);
  const b=new THREE.Vector3().setFromMatrixPosition(boneB.matrixWorld).applyMatrix4(inverse);
- const delta=b.clone().sub(a),length=delta.length();
- if(length<.025)return false;
- const geometry=new THREE.CylinderGeometry(radius*.82,radius,length,16,2,false);
- const material=new THREE.MeshStandardMaterial({color,roughness:.82,metalness:0});
- material.name="DMA wearable "+materialName;
- const mesh=new THREE.Mesh(geometry,material);
- mesh.name="DMA wearable "+materialName;
+ const delta=b.clone().sub(a),length=delta.length();if(length<.025)return false;
+ const r=Math.max(.025,Math.min(radius,length*.42));
+ const geometry=new THREE.CylinderGeometry(r*.92,r,length,20,2,false);
+ const material=new THREE.MeshStandardMaterial({color,roughness:.78,metalness:0,side:THREE.DoubleSide});
+ material.name="DMA vêtement "+materialName;
+ const mesh=new THREE.Mesh(geometry,material);mesh.name="DMA vêtement "+materialName;
  mesh.position.copy(a).add(b).multiplyScalar(.5);
  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
  mesh.castShadow=true;mesh.receiveShadow=true;boneA.add(mesh);
+ const capGeometry=new THREE.SphereGeometry(r,16,12);
+ const capA=new THREE.Mesh(capGeometry,material),capB=new THREE.Mesh(capGeometry,material);
+ capA.position.copy(a);capB.position.copy(b);capA.scale.y=.45;capB.scale.y=.45;
+ capA.castShadow=capB.castShadow=true;boneA.add(capA);boneA.add(capB);
  return true;
 }
 function applyClothingToModel(model,preset){
  const outfit=typeof preset==="object"&&preset?{...CLOTHING_PRESETS.street,...preset}:CLOTHING_PRESETS[preset]||CLOTHING_PRESETS.street;
+ model.updateMatrixWorld(true);
  const bones=[];model.traverse(node=>{if(node.isBone)bones.push(node);});
  const patterns={
-  hips:[/hips$/i,/pelvis/i,/root/i],
-  spine:[/spine1$/i,/spine_01/i,/spine.?lower/i,/spine$/i],
-  chest:[/spine2$/i,/spine_02/i,/chest/i,/upper.?chest/i],
-  lShoulder:[/leftshoulder/i,/shoulder_l/i,/l_shoulder/i],
-  lArm:[/leftarm$/i,/upperarm_l/i,/l_upperarm/i],
-  lForearm:[/leftforearm/i,/lowerarm_l/i,/l_forearm/i],
-  rShoulder:[/rightshoulder/i,/shoulder_r/i,/r_shoulder/i],
-  rArm:[/rightarm$/i,/upperarm_r/i,/r_upperarm/i],
-  rForearm:[/rightforearm/i,/lowerarm_r/i,/r_forearm/i],
-  lThigh:[/leftupleg/i,/thigh_l/i,/l_thigh/i,/leftupperleg/i],
-  lShin:[/leftleg$/i,/calf_l/i,/l_calf/i,/leftlowerleg/i],
-  rThigh:[/rightupleg/i,/thigh_r/i,/r_thigh/i,/rightupperleg/i],
-  rShin:[/rightleg$/i,/calf_r/i,/r_calf/i,/rightlowerleg/i],
-  lFoot:[/leftfoot/i,/foot_l/i,/l_foot/i],
-  rFoot:[/rightfoot/i,/foot_r/i,/r_foot/i]
+  hips:[/hips|pelvis|root/i],spine:[/spine1|spine01|spinelower|spine$/i],chest:[/spine2|spine02|chest|upperchest/i],
+  lShoulder:[/leftshoulder|shoulderl|lshoulder/i],lArm:[/leftarm|armleft|upperarml|lupperarm/i],lForearm:[/leftforearm|forearmleft|lowerarml|lforearm/i],
+  rShoulder:[/rightshoulder|shoulderr|rshoulder/i],rArm:[/rightarm|armright|upperarmr|rupperarm/i],rForearm:[/rightforearm|forearmright|lowerarmr|rforearm/i],
+  lThigh:[/leftupleg|leftupperleg|thighl|lthigh|uplegl/i],lShin:[/leftleg|leftlowerleg|calfl|lcalf|lowerlegl/i],
+  rThigh:[/rightupleg|rightupperleg|thighr|rthigh|uplegr/i],rShin:[/rightleg|rightlowerleg|calfr|rcalf|lowerlegr/i],
+  lFoot:[/leftfoot|footl|lfoot/i],rFoot:[/rightfoot|footr|rfoot/i]
  };
  const b={};Object.keys(patterns).forEach(k=>b[k]=findClothingBone(bones,patterns[k]));
- const applied={top:0,bottom:0,shoes:0};
- if(b.spine&&b.chest)applied.top+=addWearableSegment(b.spine,b.chest,outfit.top,.17,"haut")?1:0;
- if(b.lShoulder&&b.lArm)applied.top+=addWearableSegment(b.lShoulder,b.lArm,outfit.top,.075,"manche gauche")?1:0;
- if(b.lArm&&b.lForearm)applied.top+=addWearableSegment(b.lArm,b.lForearm,outfit.top,.065,"manche gauche")?1:0;
- if(b.rShoulder&&b.rArm)applied.top+=addWearableSegment(b.rShoulder,b.rArm,outfit.top,.075,"manche droite")?1:0;
- if(b.rArm&&b.rForearm)applied.top+=addWearableSegment(b.rArm,b.rForearm,outfit.top,.065,"manche droite")?1:0;
- if(b.lThigh&&b.lShin)applied.bottom+=addWearableSegment(b.lThigh,b.lShin,outfit.bottom,.105,"pantalon gauche")?1:0;
- if(b.rThigh&&b.rShin)applied.bottom+=addWearableSegment(b.rThigh,b.rShin,outfit.bottom,.105,"pantalon droit")?1:0;
- if(b.lFoot)applied.shoes+=addWearableSegment(b.lFoot,b.lFoot.parent||b.lFoot,outfit.extra,.07,"chaussure gauche")?1:0;
- if(b.rFoot)applied.shoes+=addWearableSegment(b.rFoot,b.rFoot.parent||b.rFoot,outfit.extra,.07,"chaussure droite")?1:0;
- return applied;
+ const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),height=Math.max(.1,size.y);
+ const entries=bones.map(bone=>{bone.updateWorldMatrix(true,false);const p=new THREE.Vector3().setFromMatrixPosition(bone.matrixWorld);model.worldToLocal(p);return {bone,p};});
+ const pick=(fn,score)=>entries.filter(fn).sort((a,b)=>score(a)-score(b))[0]?.bone||null;
+ const centerX=(box.min.x+box.max.x)/2, side=sign=>e=>(e.p.x-centerX)*sign>height*.025;
+ if(!b.hips)b.hips=pick(e=>e.p.y>box.min.y+height*.36&&e.p.y<box.min.y+height*.62,e=>Math.abs((e.p.y-box.min.y)/height-.48));
+ if(!b.spine)b.spine=pick(e=>e.p.y>box.min.y+height*.43&&e.p.y<box.min.y+height*.72&&Math.abs(e.p.x-centerX)<height*.12,e=>Math.abs((e.p.y-box.min.y)/height-.55));
+ if(!b.chest)b.chest=pick(e=>e.p.y>box.min.y+height*.58&&e.p.y<box.min.y+height*.82&&Math.abs(e.p.x-centerX)<height*.14,e=>Math.abs((e.p.y-box.min.y)/height-.69));
+ for(const [key,sign] of [["l",1],["r",-1]]){
+  if(!b[key+"Shoulder"])b[key+"Shoulder"]=pick(e=>side(sign)(e)&&e.p.y>box.min.y+height*.57&&e.p.y<box.min.y+height*.82,e=>Math.abs((e.p.y-box.min.y)/height-.72)+Math.abs(Math.abs(e.p.x-centerX)/height-.16));
+  if(!b[key+"Arm"])b[key+"Arm"]=pick(e=>side(sign)(e)&&e.p.y>box.min.y+height*.48&&e.p.y<box.min.y+height*.76,e=>Math.abs((e.p.y-box.min.y)/height-.66)+Math.abs(Math.abs(e.p.x-centerX)/height-.22));
+  if(!b[key+"Forearm"])b[key+"Forearm"]=pick(e=>side(sign)(e)&&e.p.y>box.min.y+height*.35&&e.p.y<box.min.y+height*.68,e=>Math.abs((e.p.y-box.min.y)/height-.54)+Math.abs(Math.abs(e.p.x-centerX)/height-.25));
+  if(!b[key+"Thigh"])b[key+"Thigh"]=pick(e=>side(sign)(e)&&e.p.y>box.min.y+height*.28&&e.p.y<box.min.y+height*.55,e=>Math.abs((e.p.y-box.min.y)/height-.43)+Math.abs(Math.abs(e.p.x-centerX)/height-.08));
+  if(!b[key+"Shin"])b[key+"Shin"]=pick(e=>side(sign)(e)&&e.p.y>box.min.y+height*.08&&e.p.y<box.min.y+height*.38,e=>Math.abs((e.p.y-box.min.y)/height-.22)+Math.abs(Math.abs(e.p.x-centerX)/height-.08));
+  if(!b[key+"Foot"])b[key+"Foot"]=pick(e=>side(sign)(e)&&e.p.y<box.min.y+height*.16,e=>e.p.y);
+ }
+ const applied={top:0,bottom:0,shoes:0},torsoA=b.spine||b.hips,torsoB=b.chest||b.spine;
+ if(torsoA&&torsoB)applied.top+=addWearableSegment(torsoA,torsoB,outfit.top,height*.105,"tee-shirt")?1:0;
+ for(const [key,label] of [["l","gauche"],["r","droite"]]){
+  if(b[key+"Shoulder"]&&b[key+"Arm"])applied.top+=addWearableSegment(b[key+"Shoulder"],b[key+"Arm"],outfit.top,height*.047,"manche "+label)?1:0;
+  if(b[key+"Arm"]&&b[key+"Forearm"])applied.top+=addWearableSegment(b[key+"Arm"],b[key+"Forearm"],outfit.top,height*.043,"manche "+label)?1:0;
+  if(b[key+"Thigh"]&&b[key+"Shin"])applied.bottom+=addWearableSegment(b[key+"Thigh"],b[key+"Shin"],outfit.bottom,height*.065,"pantalon "+label)?1:0;
+  if(b[key+"Foot"])applied.shoes+=addWearableSegment(b[key+"Foot"],b[key+"Foot"].parent,outfit.extra,height*.045,"chaussure "+label)?1:0;
+ }
+ return {...applied,total:applied.top+applied.bottom+applied.shoes,bones:bones.length};
 }
 function applyClothing(preset){
  const selected=CLOTHING_PRESETS[preset];if(!selected)return;
- const targetId=$("studioClothingTarget")?.value||state.dancers[0]?.id;
- const dancer=state.dancers.find(d=>d.id===targetId);
+ const targetId=$("studioClothingTarget")?.value||state.dancers[0]?.id,dancer=state.dancers.find(d=>d.id===targetId);
  if(!dancer){$("studioClothingStatus").textContent="Ajoute une personne avant de choisir ses vêtements.";return;}
- dancer.outfit=preset;
- render3D();
- const statusEl=$("studioClothingStatus");
- if(statusEl)statusEl.textContent="Tenue « "+selected.name+" » appliquée à "+dancer.name+". Les éléments 3D suivent les os reconnus du personnage ; vérifie le résultat dans la vue 3D.";
+ dancer.outfit=preset;render3D();
+ const avatarIndex=state.dancers.findIndex(d=>d.id===dancer.id),report=state.avatarParts[avatarIndex]?.root?.userData?.dmaClothingReport,statusEl=$("studioClothingStatus");
+ if(statusEl)statusEl.textContent=report?.total?"Tenue « "+selected.name+" » ajoutée à "+dancer.name+" : "+report.top+" élément(s) haut, "+report.bottom+" pantalon(s), "+report.shoes+" chaussure(s).":"Aucun vêtement n’a pu être construit : aucun point d’attache utilisable n’a été trouvé.";
  document.querySelectorAll(".studio-clothing-card").forEach(button=>button.classList.toggle("active",button.dataset.clothing===preset));
 }
 const MAKEUP_PRESETS={
