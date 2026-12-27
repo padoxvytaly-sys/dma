@@ -5,7 +5,7 @@ import { collection, addDoc, getDocs, doc, getDoc, updateDoc, deleteDoc, serverT
 let THREE=null,GLTFLoaderClass=null,SkeletonUtils=null;
 
 const $=id=>document.getElementById(id);
-const state={user:null,profile:null,editable:false,view:"2d",projectId:null,title:"",published:false,dancers:[],frames:[],steps:[],previewing:false,previewStartedAt:0,previewStartTime:0,recording:false,recordStart:0,recordTimer:null,scene:null,camera:null,renderer:null,avatarGroups:[],avatarParts:[],animation:null,videoUrl:null,musicUrl:null,videoCloudPath:null,characterTemplate:null,characterAnimations:[],characterModelUrl:null,mixers:[],avatarAnimationControllers:[],init3DPromise:null,outfitUrl:null,selectedDanceIndex:0,makeupPreset:"",makeupColor:"#c85a78",makeupOriginalMaterials:new WeakMap()};
+const state={user:null,profile:null,editable:false,view:"2d",projectId:null,title:"",published:false,dancers:[],frames:[],steps:[],previewing:false,previewStartedAt:0,previewStartTime:0,recording:false,recordStart:0,recordTimer:null,scene:null,camera:null,renderer:null,avatarGroups:[],avatarParts:[],animation:null,videoUrl:null,musicUrl:null,videoCloudPath:null,characterTemplate:null,characterAnimations:[],characterModelUrl:null,mixers:[],avatarAnimationControllers:[],init3DPromise:null,selectedDanceIndex:0,makeupPreset:"",makeupColor:"#c85a78",makeupOriginalMaterials:new WeakMap()};
 const escapeHTML=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const timeLabel=s=>{s=Math.max(0,Number(s)||0);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(Math.floor(s%60)).padStart(2,"0");};
 const status=(msg,bad=false)=>{const el=$("studioStatus");if(el){el.textContent=msg;el.style.color=bad?"#fca5a5":"";}};
@@ -383,11 +383,10 @@ function render3D(){
    model.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;if(node.material){const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(mat=>{if(mat){mat.needsUpdate=true;}});}}});
    g.add(model);
    g.updateMatrixWorld(true);model.updateMatrixWorld(true);
-   const clothingResult=applyClothingToModel(model,d);
    const mixer=new THREE.AnimationMixer(model);
    const idle=state.characterAnimations.find(clip=>/idle/i.test(clip.name||""))||state.characterAnimations[0];
    if(idle)mixer.clipAction(idle).reset().play();
-   avatar={root:model,mixer,activeClipName:idle?.name||"",rig:null,clothingPartCount:clothingResult.count,clothingMeshes:clothingResult.meshes};
+   avatar={root:model,mixer,activeClipName:idle?.name||"",rig:null};
    state.mixers.push(mixer);
   }else{
    avatar=createDmaDancer(d);g.add(avatar.root);
@@ -484,7 +483,6 @@ const STEP_DANCE_CLIPS={
  "afro-rebond":"Dance Bounce","afro-lateral":"Dance Side Step","epaule":"Dance Sway","kpop-sync":"Dance Groove","kpop-arms":"Dance Point"
 };
 function update3DPose(t){
- state.avatarParts.forEach(avatar=>{(avatar?.clothingMeshes||[]).forEach(mesh=>{const shader=mesh.material?.userData?.dmaShader;if(shader?.uniforms?.uDmaClothTime)shader.uniforms.uDmaClothTime.value=t;});});
  const activeStep=state.steps
   .filter(s=>t>=Number(s.startTime||0)&&t<Number(s.startTime||0)+Number(s.duration||0))
   .sort((a,b)=>Number(b.startTime||0)-Number(a.startTime||0))[0]||null;
@@ -738,8 +736,6 @@ $("studioKeepVideo")?.addEventListener("click",keepVideo);
 $("studioBuiltInCharacter")?.addEventListener("change",e=>loadBuiltInCharacter(e.target.value));
  $("studioCharacterModel")?.addEventListener("change",e=>loadCharacterModel(e.target.files?.[0]));
 $("studioDanceAnimation")?.addEventListener("change",e=>selectDanceAnimation(e.target.value));
-document.querySelectorAll(".studio-clothing-card").forEach(button=>button.addEventListener("click",()=>applyClothingItem(button.dataset.clothing)));
-document.querySelectorAll(".studio-dance-outfit").forEach(button=>button.addEventListener("click",()=>applyDanceOutfit(button.dataset.outfit)));
 $("studioClothingTarget")?.addEventListener("change",()=>{const d=state.dancers.find(x=>x.id===$("studioClothingTarget").value);document.querySelectorAll(".studio-clothing-card").forEach(b=>b.classList.toggle("active",!!d?.outfit&&Object.values(d.outfit).includes(b.dataset.clothing)));});
 $("studioClothingColor")?.addEventListener("change",e=>{const d=state.dancers.find(x=>x.id===$("studioClothingTarget")?.value);if(d?.outfit){d.outfit.color=e.target.value;render3D();}});
 $("studioClothingReset")?.addEventListener("click",resetClothing);
