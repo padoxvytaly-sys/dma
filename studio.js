@@ -88,9 +88,18 @@ async function init3D(){
 function makeMat(color,roughness=.72,metalness=0){return new THREE.MeshStandardMaterial({color,roughness,metalness});}
 function addEllipsoid(parent,material,pos,scale,segments=24){const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,segments,Math.max(14,Math.floor(segments*.72))),material);mesh.position.set(...pos);mesh.scale.set(...scale);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
 function addBone(parent,name,x=0,y=0,z=0,bones=[]){const b=new THREE.Bone();b.name=name;b.position.set(x,y,z);parent.add(b);bones.push(b);return b;}
-function addSegment(parent,material,length,radiusTop,radiusBottom,offset=0){const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radiusTop,radiusBottom,length,24,2),material);mesh.position.y=-length/2+offset;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
+function addSegment(parent,material,length,radiusTop,radiusBottom,offset=0){
+ const group=new THREE.Group();group.position.y=offset;parent.add(group);
+ const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radiusTop,radiusBottom,length,32,3),material);
+ mesh.position.y=-length/2;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
+ const topCap=new THREE.Mesh(new THREE.SphereGeometry(radiusTop,20,14),material);
+ topCap.position.set(0,-.008,0);topCap.scale.y=.82;topCap.castShadow=true;topCap.receiveShadow=true;group.add(topCap);
+ const bottomCap=new THREE.Mesh(new THREE.SphereGeometry(radiusBottom,20,14),material);
+ bottomCap.position.set(0,-length+.008,0);bottomCap.scale.y=.82;bottomCap.castShadow=true;bottomCap.receiveShadow=true;group.add(bottomCap);
+ return group;
+}
 function addTorsoShape(parent,material){const profile=[[.115,0],[.15,.045],[.18,.13],[.195,.24],[.235,.34],[.205,.405],[.12,.435],[0,.435]].map(p=>new THREE.Vector2(p[0],p[1]));const mesh=new THREE.Mesh(new THREE.LatheGeometry(profile,32),material);mesh.position.set(0,.015,0);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
-function addJoint(parent,material,r){return addEllipsoid(parent,material,[0,0,0],[r,r,r],18);}
+function addJoint(parent,material,r){return addEllipsoid(parent,material,[0,0,0],[r*1.08,r*.94,r*1.04],[24][0]);}
 function createDmaDancer(d){
  const root=new THREE.Group(),index=Math.max(0,state.dancers.indexOf(d));
  const skinPalette=[0xf1c8a8,0xd9a17c,0x9b6248,0x704532,0xe7b99b,0xf0d2b7];
@@ -108,7 +117,7 @@ function createDmaDancer(d){
  const neck=addBone(chest,"Neck",0,.13,0,bones);
  addSegment(neck,skin,.17,.067,.078);
  const head=addBone(neck,"Head",0,.16,0,bones);
- addEllipsoid(head,skin,[0,.055,0],[.155,.205,.145],30);
+ addEllipsoid(head,skin,[0,.055,0],[.157,.208,.148],36);
  // oreilles, yeux, pupilles, sourcils, nez et bouche
  for(const side of [-1,1]){
   addEllipsoid(head,skin,[side*.151,.045,-.005],[.032,.055,.035],16);
@@ -126,7 +135,7 @@ function createDmaDancer(d){
  addEllipsoid(head,skin,[-.012,.045,.174],[.009,.008,.008],12);
  addEllipsoid(head,skin,[.012,.045,.174],[.009,.008,.008],12);
  // crâne, mèches frontales et mèches latérales modelées
- addEllipsoid(head,hair,[0,.205,-.005],[.16,.095,.15],28);
+ addEllipsoid(head,hair,[0,.205,-.005],[.162,.098,.152],32);
  addEllipsoid(head,hair,[-.105,.145,.035],[.055,.115,.115],20);
  addEllipsoid(head,hair,[.105,.145,.035],[.055,.115,.115],20);
  addEllipsoid(head,hairLight,[-.065,.205,.105],[.045,.055,.035],16);
@@ -142,18 +151,18 @@ function createDmaDancer(d){
   addSegment(leg,trousers,.39,.105,.075,0);
   addJoint(leg,trousers,.105);
   const knee=addBone(leg,i?"RightLowerLeg":"LeftLowerLeg",0,-.39,0,bones);leg.userData.knee=knee;
-  addJoint(knee,trousers,.068);addSegment(knee,trousers,.39,.066,.052,0);
+  addJoint(knee,trousers,.071);addSegment(knee,trousers,.39,.068,.052,0);
   const ankle=addBone(knee,i?"RightFoot":"LeftFoot",0,-.38,.015,bones);leg.userData.ankle=ankle;
-  addEllipsoid(ankle,shoe,[0,-.015,.075],[.083,.055,.145],20);
+  addEllipsoid(ankle,shoe,[0,-.015,.075],[.088,.058,.15],24);
   addEllipsoid(ankle,sole,[0,-.055,.078],[.085,.016,.145],18);
  });
  const arms=[];
  for(const side of [-1,1]){
   const arm=addBone(chest,side<0?"LeftUpperArm":"RightUpperArm",side*.27,.065,0,bones);arms.push(arm);
-  addEllipsoid(arm,shirt,[0,-.025,0],[.082,.085,.085],20);
-  addSegment(arm,shirt,.255,.073,.052,0);
+  addEllipsoid(arm,shirt,[0,-.025,0],[.09,.095,.092],24);
+  addSegment(arm,shirt,.255,.075,.054,0);
   const elbow=addBone(arm,side<0?"LeftForeArm":"RightForeArm",0,-.255,0,bones);arm.userData.elbow=elbow;
-  addJoint(elbow,skin,.058);addSegment(elbow,skin,.255,.052,.038,0);
+  addJoint(elbow,skin,.064);addSegment(elbow,skin,.255,.054,.039,0);
   const hand=addBone(elbow,side<0?"LeftHand":"RightHand",0,-.25,.005,bones);arm.userData.hand=hand;
   addEllipsoid(hand,skin,[0,-.025,.005],[.052,.065,.034],18);
   for(let f=0;f<4;f++)addEllipsoid(hand,skin,[(f-1.5)*.022,-.085,.012],[.012,.045,.013],12);
@@ -277,6 +286,8 @@ function update3DPose(t){
   const id=activeStep?.baseId||"idle";
   const left=rig.legs[0],right=rig.legs[1];
   const arms=rig.arms;
+  const poseNodes=[rig.root,rig.pelvis,rig.spine,rig.chest,rig.head,...arms,...arms.flatMap(a=>[a.userData.elbow,a.userData.hand]),...rig.legs,...rig.legs.flatMap(l=>[l.userData.knee,l.userData.ankle])];
+  const previousPose=poseNodes.map(node=>({position:node.position.clone(),rotation:node.rotation.clone()}));
   rig.root.position.set(0,0,0);
   rig.root.rotation.set(0,0,0);
   rig.pelvis.rotation.set(0,0,0);
@@ -376,7 +387,10 @@ function update3DPose(t){
     left.rotation.x=wave*.12;right.rotation.x=alt*.12;
     arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.2+(i===0?wave:alt)*.22);});
   }
-  arms.forEach((a,i)=>{const side=i===0?-1:1,phase=i===0?wave:alt;a.rotation.x+=Math.sin(beat+index*.2+i*Math.PI)*.28;a.rotation.y+=Math.cos(beat*.5+i*Math.PI)*.12;a.rotation.z+=side*(.12+phase*.2);a.userData.elbow.rotation.x=.12+Math.max(0,phase)*.48;a.userData.elbow.rotation.z=side*(.08+Math.abs(phase)*.12);a.userData.hand.rotation.x=Math.sin(beat+i*Math.PI)*.12;});
+  arms.forEach((a,i)=>{const side=i===0?-1:1,phase=i===0?wave:alt;a.rotation.x+=Math.sin(beat+index*.2+i*Math.PI)*.22;a.rotation.y+=Math.cos(beat*.5+i*Math.PI)*.09;a.rotation.z+=side*(.08+phase*.16);a.userData.elbow.rotation.x=.18+Math.max(0,phase)*.62;a.userData.elbow.rotation.z=side*(.045+Math.abs(phase)*.09);a.userData.hand.rotation.x=Math.sin(beat+i*Math.PI)*.16;a.userData.hand.rotation.z=side*Math.sin(beat*.5+i)*.08;});
+  // Interpolation douce des articulations : évite les changements brusques entre deux pas.
+  const blend=.24;
+  poseNodes.forEach((node,i)=>{const old=previousPose[i];node.position.lerp(old.position,1-blend);node.rotation.set(old.rotation.x+(node.rotation.x-old.rotation.x)*blend,old.rotation.y+(node.rotation.y-old.rotation.y)*blend,old.rotation.z+(node.rotation.z-old.rotation.z)*blend);});
  });
 }
 function setView(v){state.view=v;$("studioStage2D").classList.toggle("hidden",v!=="2d");$("studioStage3D").classList.toggle("hidden",v!=="3d");$("studio2D").className=v==="2d"?"primary-button":"secondary-button";$("studio3D").className=v==="3d"?"primary-button":"secondary-button";$("studioViewHelp").textContent=v==="2d"?"Déplace les personnages sur la scène.":"Aperçu 3D des personnages et formations.";if(v==="3d")init3D();}
