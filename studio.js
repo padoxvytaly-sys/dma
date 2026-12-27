@@ -5,7 +5,7 @@ import { collection, addDoc, getDocs, doc, getDoc, updateDoc, deleteDoc, serverT
 let THREE=null,GLTFLoaderClass=null,SkeletonUtils=null;
 
 const $=id=>document.getElementById(id);
-const state={user:null,profile:null,editable:false,view:"2d",projectId:null,title:"",published:false,dancers:[],frames:[],steps:[],recording:false,recordStart:0,recordTimer:null,scene:null,camera:null,renderer:null,avatarGroups:[],avatarParts:[],animation:null,videoUrl:null,musicUrl:null,videoCloudPath:null,characterTemplate:null,characterAnimations:[],characterModelUrl:null,mixers:[],avatarAnimationControllers:[],init3DPromise:null,outfitUrl:null,selectedDanceIndex:0,makeupPreset:"",makeupColor:"#c85a78",makeupOriginalMaterials:new WeakMap()};
+const state={user:null,profile:null,editable:false,view:"2d",projectId:null,title:"",published:false,dancers:[],frames:[],steps:[],previewing:false,previewStartedAt:0,previewStartTime:0,recording:false,recordStart:0,recordTimer:null,scene:null,camera:null,renderer:null,avatarGroups:[],avatarParts:[],animation:null,videoUrl:null,musicUrl:null,videoCloudPath:null,characterTemplate:null,characterAnimations:[],characterModelUrl:null,mixers:[],avatarAnimationControllers:[],init3DPromise:null,outfitUrl:null,selectedDanceIndex:0,makeupPreset:"",makeupColor:"#c85a78",makeupOriginalMaterials:new WeakMap()};
 const escapeHTML=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const timeLabel=s=>{s=Math.max(0,Number(s)||0);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(Math.floor(s%60)).padStart(2,"0");};
 const status=(msg,bad=false)=>{const el=$("studioStatus");if(el){el.textContent=msg;el.style.color=bad?"#fca5a5":"";}};
@@ -63,7 +63,7 @@ async function init3D(){
     state.camera.aspect=w/h;
     state.camera.updateProjectionMatrix();
     state.renderer.setSize(w,h,false);
-    update3DPose(Number($("studioAudio")?.currentTime)||0);
+    const playbackTime=studioPlaybackTime();update3DPose(playbackTime);if(state.previewing){const lastEnd=Math.max(0,...state.steps.map(step=>Number(step.startTime||0)+Number(step.duration||0)));if(playbackTime>=lastEnd){state.previewing=false;if($("studioPreviewRender"))$("studioPreviewRender").textContent="▶ Lancer le rendu";if($("studioAudio")?.src)$("studioAudio").pause();status("Rendu terminé.");}}
     state.renderer.render(state.scene,state.camera);
    };
    loop();
@@ -88,7 +88,8 @@ async function init3D(){
 function makeMat(color,roughness=.72,metalness=0){return new THREE.MeshStandardMaterial({color,roughness,metalness});}
 function addEllipsoid(parent,material,pos,scale,segments=24){const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,segments,Math.max(14,Math.floor(segments*.72))),material);mesh.position.set(...pos);mesh.scale.set(...scale);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
 function addBone(parent,name,x=0,y=0,z=0,bones=[]){const b=new THREE.Bone();b.name=name;b.position.set(x,y,z);parent.add(b);bones.push(b);return b;}
-function addSegment(parent,material,length,radiusTop,radiusBottom,offset=0){const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radiusTop,radiusBottom,length,20,3),material);mesh.position.y=-length/2+offset;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
+function addSegment(parent,material,length,radiusTop,radiusBottom,offset=0){const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radiusTop,radiusBottom,length,24,2),material);mesh.position.y=-length/2+offset;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
+function addTorsoShape(parent,material){const profile=[[.115,0],[.15,.045],[.18,.13],[.195,.24],[.235,.34],[.205,.405],[.12,.435],[0,.435]].map(p=>new THREE.Vector2(p[0],p[1]));const mesh=new THREE.Mesh(new THREE.LatheGeometry(profile,32),material);mesh.position.set(0,.015,0);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
 function addJoint(parent,material,r){return addEllipsoid(parent,material,[0,0,0],[r,r,r],18);}
 function createDmaDancer(d){
  const root=new THREE.Group(),index=Math.max(0,state.dancers.indexOf(d));
@@ -98,10 +99,12 @@ function createDmaDancer(d){
  const pelvis=addBone(root,"Hips",0,1.02,0,bones);
  addEllipsoid(pelvis,trousers,[0,-.015,0],[.235,.17,.145],28);
  const spine=addBone(pelvis,"Spine",0,.06,0,bones);
- addEllipsoid(spine,shirt,[0,.19,0],[.255,.34,.15],30);
- addEllipsoid(spine,shirtShade,[0,-.08,-.005],[.245,.09,.15],24);
+ addTorsoShape(spine,shirt);
+ addEllipsoid(spine,shirtShade,[0,-.045,-.005],[.205,.09,.145],24);
  const chest=addBone(spine,"Chest",0,.34,0,bones);
- addEllipsoid(chest,shirt,[0,.025,0],[.255,.13,.15],26);
+ addEllipsoid(chest,shirt,[0,.025,0],[.205,.115,.14],26);
+ addEllipsoid(chest,shirt,[-.205,-.015,0],[.075,.095,.09],20);
+ addEllipsoid(chest,shirt,[.205,-.015,0],[.075,.095,.09],20);
  const neck=addBone(chest,"Neck",0,.13,0,bones);
  addSegment(neck,skin,.17,.067,.078);
  const head=addBone(neck,"Head",0,.16,0,bones);
@@ -136,9 +139,10 @@ function createDmaDancer(d){
  const leftLeg=addBone(pelvis,"LeftUpperLeg",-.115,-.09,0,bones),rightLeg=addBone(pelvis,"RightUpperLeg",.115,-.09,0,bones);
  const legs=[leftLeg,rightLeg];
  legs.forEach((leg,i)=>{
-  addEllipsoid(leg,trousers,[0,-.19,0],[.105,.225,.115],24);
+  addSegment(leg,trousers,.39,.105,.075,0);
+  addJoint(leg,trousers,.105);
   const knee=addBone(leg,i?"RightLowerLeg":"LeftLowerLeg",0,-.39,0,bones);leg.userData.knee=knee;
-  addJoint(knee,trousers,.075);addSegment(knee,trousers,.39,.066,.085,-.19);
+  addJoint(knee,trousers,.068);addSegment(knee,trousers,.39,.066,.052,0);
   const ankle=addBone(knee,i?"RightFoot":"LeftFoot",0,-.38,.015,bones);leg.userData.ankle=ankle;
   addEllipsoid(ankle,shoe,[0,-.015,.075],[.083,.055,.145],20);
   addEllipsoid(ankle,sole,[0,-.055,.078],[.085,.016,.145],18);
@@ -146,11 +150,12 @@ function createDmaDancer(d){
  const arms=[];
  for(const side of [-1,1]){
   const arm=addBone(chest,side<0?"LeftUpperArm":"RightUpperArm",side*.27,.065,0,bones);arms.push(arm);
-  addEllipsoid(arm,shirt,[side*-.025,-.115,0],[.082,.16,.085],22);
+  addEllipsoid(arm,shirt,[0,-.025,0],[.082,.085,.085],20);
+  addSegment(arm,shirt,.255,.073,.052,0);
   const elbow=addBone(arm,side<0?"LeftForeArm":"RightForeArm",0,-.255,0,bones);arm.userData.elbow=elbow;
-  addJoint(elbow,skin,.057);addSegment(elbow,skin,.255,.048,.061,-.125);
+  addJoint(elbow,skin,.058);addSegment(elbow,skin,.255,.052,.038,0);
   const hand=addBone(elbow,side<0?"LeftHand":"RightHand",0,-.25,.005,bones);arm.userData.hand=hand;
-  addEllipsoid(hand,skin,[0,-.035,.005],[.055,.075,.035],18);
+  addEllipsoid(hand,skin,[0,-.025,.005],[.052,.065,.034],18);
   for(let f=0;f<4;f++)addEllipsoid(hand,skin,[(f-1.5)*.022,-.085,.012],[.012,.045,.013],12);
   addEllipsoid(hand,skin,[side*.055,-.025,.015],[.018,.045,.018],12);
  }
@@ -162,6 +167,8 @@ function createDmaDancer(d){
  const skeleton=new THREE.Skeleton(bones);
  return {root,rig:{root,pelvis,spine,chest,neck,head,legs,arms,skeleton,bones}};
 }
+function studioPlaybackTime(){const audio=$("studioAudio");if(audio?.src&&!audio.paused)return Number(audio.currentTime)||0;if(state.previewing)return state.previewStartTime+(performance.now()-state.previewStartedAt)/1000;return Number(audio?.currentTime)||0;}
+function toggleStudioPreview(){const button=$("studioPreviewRender"),audio=$("studioAudio");if(state.previewing){state.previewing=false;audio?.pause();if(button)button.textContent="▶ Lancer le rendu";status("Aperçu arrêté.");return;}if(!state.steps.length){status("Ajoute au moins un pas dans la bibliothèque avant de lancer le rendu.",true);return;}state.previewing=true;state.previewStartTime=0;state.previewStartedAt=performance.now();if(button)button.textContent="■ Arrêter le rendu";setView("3d");init3D();if(audio?.src){audio.currentTime=0;audio.play().catch(()=>status("Aperçu 3D lancé sans musique : clique sur Lecture dans le lecteur audio pour synchroniser la musique."));}status("Rendu 3D en cours : les pas de la bibliothèque sont joués dans l’ordre.");}
 function render3D(){
  if(!state.scene)return;
  state.avatarGroups.forEach(g=>state.scene.remove(g));
@@ -369,6 +376,7 @@ function update3DPose(t){
     left.rotation.x=wave*.12;right.rotation.x=alt*.12;
     arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.2+(i===0?wave:alt)*.22);});
   }
+  arms.forEach((a,i)=>{const side=i===0?-1:1,phase=i===0?wave:alt;a.rotation.x+=Math.sin(beat+index*.2+i*Math.PI)*.28;a.rotation.y+=Math.cos(beat*.5+i*Math.PI)*.12;a.rotation.z+=side*(.12+phase*.2);a.userData.elbow.rotation.x=.12+Math.max(0,phase)*.48;a.userData.elbow.rotation.z=side*(.08+Math.abs(phase)*.12);a.userData.hand.rotation.x=Math.sin(beat+i*Math.PI)*.12;});
  });
 }
 function setView(v){state.view=v;$("studioStage2D").classList.toggle("hidden",v!=="2d");$("studioStage3D").classList.toggle("hidden",v!=="3d");$("studio2D").className=v==="2d"?"primary-button":"secondary-button";$("studio3D").className=v==="3d"?"primary-button":"secondary-button";$("studioViewHelp").textContent=v==="2d"?"Déplace les personnages sur la scène.":"Aperçu 3D des personnages et formations.";if(v==="3d")init3D();}
@@ -418,7 +426,10 @@ function renderStepLibrary(){
 }
 function addBaseStep(step,durationValue=step.duration){
  if(!state.editable){status("Le mode création n'est pas actif.",true);return;}
- const start=Number($("studioAudio")?.currentTime)||0;
+ const audio=$("studioAudio");
+ const current=Number(audio?.currentTime)||0;
+ const previousEnd=state.steps.reduce((end,item)=>Math.max(end,Number(item.startTime||0)+Number(item.duration||0)),0);
+ const start=(!audio?.src&&state.steps.length)?Math.max(current,previousEnd):current;
  const duration=Math.max(1,Math.min(30,Number(durationValue)||4));
  const startPositions=state.dancers.map(d=>({id:d.id,x:d.x,y:d.y}));
  const endPositions=state.dancers.map(d=>({id:d.id,x:Math.max(.05,Math.min(.95,d.x+(step.move?.[0]||0))),y:Math.max(.08,Math.min(.92,d.y+(step.move?.[1]||0)))}));
@@ -477,6 +488,7 @@ $("studioAddDancer")?.addEventListener("click",()=>{if(!state.editable)return;co
 $("studioStepCategory")?.addEventListener("change",renderStepLibrary);renderStepLibrary();renderAddedSteps();$("studioAddKeyframe")?.addEventListener("click",saveFrame);$("studioGenerate")?.addEventListener("click",parseDescription);$("studioSave")?.addEventListener("click",()=>saveProject(false));$("studioPublish")?.addEventListener("click",()=>saveProject(true));$("studioNew")?.addEventListener("click",newProject);$("studio2D")?.addEventListener("click",()=>setView("2d"));$("studio3D")?.addEventListener("click",()=>setView("3d"));$("studioRecord")?.addEventListener("click",beginRecording);$("studioStopRecord")?.addEventListener("click",stopRecording);
 $("studioMusic")?.addEventListener("change",e=>{const f=e.target.files?.[0];if(!f)return;if(state.musicUrl)URL.revokeObjectURL(state.musicUrl);state.musicUrl=URL.createObjectURL(f);$("studioAudio").src=state.musicUrl;$("studioAudio").onloadedmetadata=()=>{$("studioDuration").textContent=timeLabel($("studioAudio").duration);$("studioSeek").max=Math.round($("studioAudio").duration*10);};status("Musique chargée. Elle sera conservée sur cet appareil pendant la session ; ajoute-la au Cloud DMA pour la partager.");});
 $("studioAudio")?.addEventListener("timeupdate",()=>{const a=$("studioAudio");$("studioCurrentTime").textContent=timeLabel(a.currentTime);$("studioSeek").value=Math.round(a.currentTime*10);updateAt(a.currentTime);});
+$("studioPreviewRender")?.addEventListener("click",toggleStudioPreview);
 $("studioSeek")?.addEventListener("input",e=>{$("studioAudio").currentTime=Number(e.target.value)/10;});
 $("studioVideo")?.addEventListener("change",e=>{const f=e.target.files?.[0];if(!f)return;if(state.videoUrl)URL.revokeObjectURL(state.videoUrl);state.videoUrl=URL.createObjectURL(f);$("studioVideoPreview").src=state.videoUrl;$("studioVideoPreview").load();$("studioVideoStatus").textContent="Aperçu prêt : regarde la vidéo tout en travaillant sur la scène. Clique sur Conserver la vidéo pour la retrouver plus tard.";});
 $("studioKeepVideo")?.addEventListener("click",keepVideo);
