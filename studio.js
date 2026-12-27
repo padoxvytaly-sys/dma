@@ -789,6 +789,23 @@ BASE_STEPS.push(...EXTRA_STYLE_STEPS);
 const PARTNER_FIGURES=[...[{"id":"figure-0","name":"Figure miroir","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Deux personnages présentent des poses symétriques.","move":[0,0],"symbol":"✦","motionKey":"epaule"},{"id":"figure-1","name":"Ligne diagonale","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Les danseurs composent une diagonale sur scène.","move":[0.04,-0.03],"symbol":"✦","motionKey":"top-rock"},{"id":"figure-2","name":"Cercle ouvert","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Créer une disposition en arc de cercle.","move":[0.03,0],"symbol":"✦","motionKey":"pas-cote"},{"id":"figure-3","name":"Canon de bras","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Une vague de gestes se propage entre les danseurs.","move":[0,0],"symbol":"✦","motionKey":"kpop-arms"},{"id":"figure-4","name":"Statue collective","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Arrêt sur une pose commune, sans contact acrobatique.","move":[0,0],"symbol":"✦","motionKey":"bounce"},{"id":"figure-5","name":"Duo face à face","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Deux personnages exécutent une phrase en miroir.","move":[0,0],"symbol":"✦","motionKey":"step-touch"},{"id":"figure-6","name":"Croix scénique","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Les danseurs forment une croix dans l'espace.","move":[0,0],"symbol":"✦","motionKey":"v-step"},{"id":"figure-7","name":"Vague en cascade","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Les personnages déclenchent une ondulation à tour de rôle.","move":[0,0],"symbol":"✦","motionKey":"body-wave"},{"id":"figure-8","name":"Rotation en cercle","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Les danseurs orientent leur mouvement autour du centre.","move":[0,0],"symbol":"✦","motionKey":"pivot"},{"id":"figure-9","name":"Final en éventail","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Les personnages s'ouvrent en éventail pour la pose finale.","move":[0.04,0],"symbol":"✦","motionKey":"epaule"},{"id":"figure-10","name":"Niveaux alternés","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Composer une image de scène avec des niveaux variés, sans portage.","move":[0,0],"symbol":"✦","motionKey":"bounce"},{"id":"figure-11","name":"Duo décalé","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Deux personnages exécutent le même motif avec un décalage temporel.","move":[0,0],"symbol":"✦","motionKey":"top-rock"},{"id":"figure-12","name":"Entrée en diagonale","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Déplacement scénique en diagonale.","move":[0.04,-0.04],"symbol":"✦","motionKey":"marche-rythmee"},{"id":"figure-13","name":"Sortie en miroir","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Deux personnages quittent la pose en symétrie.","move":[0.04,0],"symbol":"✦","motionKey":"pas-chasse"},{"id":"figure-14","name":"Pose étoile","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Pose collective ouverte pour un accent musical.","move":[0,0],"symbol":"✦","motionKey":"kpop-arms"},{"id":"figure-15","name":"Spirale scénique","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Disposition en spirale autour du centre.","move":[0,0],"symbol":"✦","motionKey":"tour"},{"id":"figure-16","name":"Ligne qui se brise","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Une ligne se transforme en petits groupes décalés.","move":[0.04,0],"symbol":"✦","motionKey":"pas-cote"},{"id":"figure-17","name":"Duo dos à dos virtuel","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Image chorégraphique dos à dos simulée, sans contact réel.","move":[0,0],"symbol":"✦","motionKey":"pivot"},{"id":"figure-18","name":"Freeze en diagonale","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Arrêt net dans une diagonale de scène.","move":[0,0],"symbol":"✦","motionKey":"bounce"},{"id":"figure-19","name":"Final en tableau","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Composer une image collective stable pour la fin.","move":[0,0],"symbol":"✦","motionKey":"epaule"}],...[{"id":"porte-0","name":"Porté visuel simulé — arche","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Effet de scène virtuel représentant une arche entre deux personnages. Simulation 3D uniquement ; ne décrit pas une technique de portage.","move":[0,0],"symbol":"◇","motionKey":"tour"},{"id":"porte-1","name":"Porté visuel simulé — élévation","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Suggestion visuelle d'une élévation créée par animation des avatars. Simulation 3D uniquement.","move":[0,0],"symbol":"◇","motionKey":"bounce"},{"id":"porte-2","name":"Porté visuel simulé — suspension","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Illusion scénique de suspension, sans consigne de réalisation physique.","move":[0,0],"symbol":"◇","motionKey":"body-wave"},{"id":"porte-3","name":"Porté visuel simulé — tableau","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Tableau animé évoquant un porté de spectacle. Simulation 3D uniquement.","move":[0,0],"symbol":"◇","motionKey":"epaule"},{"id":"porte-4","name":"Porté visuel simulé — rotation","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Effet de rotation chorégraphique entre avatars virtuels. Simulation 3D uniquement.","move":[0,0],"symbol":"◇","motionKey":"pivot"},{"id":"porte-5","name":"Porté visuel simulé — contrepoids","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Illustration virtuelle d'une composition en contrepoids ; aucun geste réel à reproduire.","move":[0,0],"symbol":"◇","motionKey":"pas-cote"},{"id":"porte-6","name":"Porté visuel simulé — envol","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Effet visuel de danse donnant une impression d'envol. Simulation 3D uniquement.","move":[0,0],"symbol":"◇","motionKey":"tour"},{"id":"porte-7","name":"Porté visuel simulé — transition","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Transition animée entre deux tableaux de scène. Simulation 3D uniquement.","move":[0,0],"symbol":"◇","motionKey":"ondulation"},{"id":"porte-8","name":"Porté visuel simulé — duo","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Composition virtuelle de duo évoquant un porté de scène. Pas d'instructions physiques.","move":[0,0],"symbol":"◇","motionKey":"kpop-sync"},{"id":"porte-9","name":"Porté visuel simulé — final","category":"Portés & figures","level":"Chorégraphie scénique","duration":4,"description":"Image finale virtuelle inspirée des portés de spectacle. Simulation 3D uniquement.","move":[0,0],"symbol":"◇","motionKey":"epaule"}]];
 BASE_STEPS.push(...PARTNER_FIGURES);
 
+const DOMINO_SEQUENCE_STEP={id:"modern-domino-wave",name:"Tomber en domino par lignes",category:"Moderne / Lyrical",level:"Formation scénique",duration:8,description:"Séquence virtuelle : la première ligne s'incline en cascade dans un sens ; la ligne suivante répond dans le sens opposé, puis les lignes alternent. Les avatars simulent une inclinaison contrôlée, sans chute réelle.",move:[0,0],symbol:"⇢",motionKey:"domino-wave"};
+BASE_STEPS.push(DOMINO_SEQUENCE_STEP);
+const HIPHOP_FREEZE_STEPS=[
+ ["Baby freeze — pose virtuelle","Pose de freeze stylisée pour avatar 3D uniquement ; aucune consigne physique.","freeze"],
+ ["Headspin — animation virtuelle","Rotation sur la tête représentée uniquement par une animation d'avatar ; ne pas reproduire physiquement.","headspin"],
+ ["Shoulder freeze — pose virtuelle","Tableau de freeze stylisé sur l'épaule, simulation uniquement.","freeze"],
+ ["Side freeze — pose virtuelle","Pose latérale figée pour la mise en scène 3D uniquement.","freeze"],
+ ["Backspin — rotation virtuelle","Rotation au sol simulée par l'avatar, sans tutoriel de réalisation.","headspin"],
+ ["Footwork groove","Jeu de jambes stylisé en animation 3D.","top-rock"],
+ ["Six-step — motif virtuel","Motif de déplacement au sol représenté par une animation simplifiée.","running-man"],
+ ["CCs — motif virtuel","Accent de jambes au sol simulé pour le personnage 3D.","heel-toe"],
+ ["Freeze en sortie","L'avatar termine sa phrase sur une pose immobile stylisée.","freeze"],
+ ["Power move — effet virtuel","Effet de rotation dynamique réservé à la prévisualisation 3D.","headspin"]
+].map((x,i)=>({id:"hiphop-freeze-"+i,name:x[0],category:"Hip-hop / Street",level:"Animation virtuelle",duration:4,description:x[1],move:[0,0],symbol:"✦",motionKey:x[2]}));
+BASE_STEPS.push(...HIPHOP_FREEZE_STEPS);
+
+
 function renderStepLibrary(){
  const root=$("studioStepLibrary");if(!root)return;
  const filter=$("studioStepCategory")?.value||"Tous";
@@ -806,12 +823,17 @@ function renderStepLibrary(){
   const actions=document.createElement("div");actions.className="studio-step-actions";
   const demo=document.createElement("button");demo.type="button";demo.className="secondary-button";demo.textContent="Aperçu";demo.addEventListener("click",()=>{preview.classList.remove("is-previewing");void preview.offsetWidth;preview.classList.add("is-previewing");});
   const duration=document.createElement("input");duration.type="number";duration.min="1";duration.max="30";duration.step="1";duration.value=step.duration;duration.className="studio-step-duration";duration.setAttribute("aria-label","Durée en secondes pour "+step.name);
-  const add=document.createElement("button");add.type="button";add.className="primary-button";add.textContent="Ajouter";add.disabled=!state.editable;add.addEventListener("click",()=>addBaseStep(step,duration.value));
-  actions.append(demo,duration,add);card.append(preview,info,actions);root.appendChild(card);
+  let participantCount=null;
+  if(step.category==="Portés & figures"){
+   participantCount=document.createElement("input");participantCount.type="number";participantCount.min="2";participantCount.max=String(Math.max(2,state.dancers.length||2));participantCount.value=String(Math.min(Math.max(2,state.dancers.length||2),4));participantCount.className="studio-step-duration";participantCount.setAttribute("aria-label","Nombre de danseurs concernés par "+step.name);participantCount.title="Nombre d'avatars concernés (simulation 3D)";
+   participantCount.disabled=!state.dancers.length;
+  }
+  const add=document.createElement("button");add.type="button";add.className="primary-button";add.textContent="Ajouter";add.disabled=!state.editable;add.addEventListener("click",()=>addBaseStep(step,duration.value,participantCount?.value));
+  actions.append(demo,duration);if(participantCount)actions.append(participantCount);actions.append(add);card.append(preview,info,actions);root.appendChild(card);
  });
  if(!root.children.length)root.textContent="Aucun pas dans cette catégorie.";
 }
-function addBaseStep(step,durationValue=step.duration){
+function addBaseStep(step,durationValue=step.duration,participantCountValue=null){
  if(!state.editable){status("Le mode création n'est pas actif.",true);return;}
  const audio=$("studioAudio");
  const current=Number(audio?.currentTime)||0;
@@ -820,10 +842,28 @@ function addBaseStep(step,durationValue=step.duration){
  const duration=Math.max(1,Math.min(30,Number(durationValue)||4));
  const startPositions=state.dancers.map(d=>({id:d.id,x:d.x,y:d.y}));
  const endPositions=state.dancers.map(d=>({id:d.id,x:Math.max(.05,Math.min(.95,d.x+(step.move?.[0]||0))),y:Math.max(.08,Math.min(.92,d.y+(step.move?.[1]||0)))}));
- const stepItem={id:crypto.randomUUID(),baseId:step.id,motionKey:step.motionKey||step.id,name:step.name,category:step.category,level:step.level,description:step.description,startTime:start,duration};
+ const participantCount=step.category==="Portés & figures"?Math.max(2,Math.min(state.dancers.length||2,Number(participantCountValue)||2)):null;
+ const stepItem={id:crypto.randomUUID(),baseId:step.id,motionKey:step.motionKey||step.id,name:step.name,category:step.category,level:step.level,description:step.description,startTime:start,duration,...(participantCount?{participantCount}: {})};
  state.steps.push(stepItem);
  if(state.dancers.length){
-  state.frames.push({time:start,stepId:stepItem.id,positions:startPositions},{time:start+duration,stepId:stepItem.id,positions:endPositions});
+  if(step.motionKey==="domino-wave"){
+   const sorted=[...state.dancers].sort((a,b)=>a.y-b.y);
+   const rows=[];sorted.forEach(d=>{let row=rows.find(r=>Math.abs(r[0].y-d.y)<.13);if(!row){row=[];rows.push(row);}row.push(d);});
+   const snapshots=[...startPositions.map(p=>({...p}))];
+   rows.forEach((row,rowIndex)=>{
+    const ordered=row.slice().sort((a,b)=>rowIndex%2===0?a.x-b.x:b.x-a.x);
+    ordered.forEach((d,orderIndex)=>{
+     const p=snapshots.find(x=>x.id===d.id);if(!p)return;
+     const direction=rowIndex%2===0?1:-1;
+     p.x=Math.max(.05,Math.min(.95,p.x+direction*.012));
+     const eventTime=start+((rowIndex*ordered.length+orderIndex+1)/(Math.max(1,state.dancers.length)))*duration*.8;
+     state.frames.push({time:eventTime,stepId:stepItem.id,positions:snapshots.map(x=>({...x}))});
+    });
+   });
+   state.frames.push({time:start+duration,stepId:stepItem.id,positions:snapshots.map(x=>({...x}))});
+  }else{
+   state.frames.push({time:start,stepId:stepItem.id,positions:startPositions},{time:start+duration,stepId:stepItem.id,positions:endPositions});
+  }
   state.frames.sort((a,b)=>a.time-b.time);
   endPositions.forEach(p=>{const d=state.dancers.find(x=>x.id===p.id);if(d){d.x=p.x;d.y=p.y;}});
   drawDancers();renderFrames();
