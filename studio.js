@@ -222,6 +222,7 @@ function render3D(){
   const wantedTemplate=state.characterTemplates[d.gender==="garçon"?"man-average":"woman-average"]||state.characterTemplate;
   if(wantedTemplate&&SkeletonUtils?.clone){
    const model=SkeletonUtils.clone(wantedTemplate);
+   model.updateMatrixWorld(true);
    applyClothingToModel(model,d.outfit||"street");
    model.updateMatrixWorld(true);
    const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
