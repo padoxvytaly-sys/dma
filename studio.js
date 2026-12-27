@@ -217,14 +217,14 @@ const CLOTHING_ITEMS={
  pants:{label:"Pantalon droit",slot:"bottom",kind:"pants"},joggers:{label:"Jogging",slot:"bottom",kind:"joggers"},leggings:{label:"Legging",slot:"bottom",kind:"leggings"},shorts:{label:"Short",slot:"bottom",kind:"shorts"},skirt:{label:"Jupe fluide",slot:"bottom",kind:"skirt"},sneakers:{label:"Baskets",slot:"shoes",kind:"sneakers"}
 };
 const DANCE_OUTFITS={
- hiphop:{label:"Hip-hop",top:"hoodie",bottom:"joggers",shoes:"sneakers",color:"#242b3d",accentColor:"#f0a52b"},
- street:{label:"Street dance",top:"jacket",bottom:"shorts",shoes:"sneakers",color:"#27243c",accentColor:"#9b65ed"},
- kpop:{label:"K-pop",top:"crop",bottom:"joggers",shoes:"sneakers",color:"#b63d85",accentColor:"#e9d8f3"},
- contemporary:{label:"Contemporain",top:"tank",bottom:"leggings",shoes:"",color:"#526c83",accentColor:"#d9e3eb"},
- lyrical:{label:"Lyrical",top:"tank",bottom:"skirt",shoes:"",color:"#8c668d",accentColor:"#e8c9dd"},
- jazz:{label:"Jazz",top:"crop",bottom:"shorts",shoes:"sneakers",color:"#9a315d",accentColor:"#e9c35a"},
- ballet:{label:"Classique",top:"tank",bottom:"skirt",shoes:"",color:"#d68cae",accentColor:"#f4dce8"},
- afro:{label:"Afro",top:"tee",bottom:"pants",shoes:"sneakers",color:"#bd642d",accentColor:"#f0c64d"}
+ hiphop:{label:"Hip-hop",top:"hoodie",bottom:"joggers",shoes:"sneakers",color:"#242b3d",topColor:"#252b3b",bottomColor:"#171d2b",accentColor:"#f0a52b"},
+ street:{label:"Street dance",top:"jacket",bottom:"shorts",shoes:"sneakers",color:"#27243c",topColor:"#29243d",bottomColor:"#161b29",accentColor:"#9b65ed"},
+ kpop:{label:"K-pop",top:"crop",bottom:"joggers",shoes:"sneakers",color:"#b63d85",topColor:"#c34d91",bottomColor:"#272c42",accentColor:"#e9d8f3"},
+ contemporary:{label:"Contemporain",top:"tank",bottom:"leggings",shoes:"",color:"#526c83",topColor:"#d9e3eb",bottomColor:"#34485d",accentColor:"#d9e3eb"},
+ lyrical:{label:"Lyrical",top:"tank",bottom:"skirt",shoes:"",color:"#8c668d",topColor:"#eadce8",bottomColor:"#9b789d",accentColor:"#e8c9dd"},
+ jazz:{label:"Jazz",top:"crop",bottom:"shorts",shoes:"sneakers",color:"#9a315d",topColor:"#9a315d",bottomColor:"#26283c",accentColor:"#e9c35a"},
+ ballet:{label:"Classique",top:"tank",bottom:"skirt",shoes:"",color:"#d68cae",topColor:"#e9c5d6",bottomColor:"#d68cae",accentColor:"#f4dce8"},
+ afro:{label:"Afro",top:"tee",bottom:"pants",shoes:"sneakers",color:"#bd642d",topColor:"#e0a14b",bottomColor:"#3c2a25",accentColor:"#f0c64d"}
 };
 function renderClothingTarget(){
  const select=$("studioClothingTarget");if(!select)return;
@@ -264,19 +264,22 @@ function makeSkinnedClothing(model,outfit){
  model.updateMatrixWorld(true);
  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
  const height=Math.max(.001,size.y),width=Math.max(.001,size.x);
- const addShell=(source,region,color,extra=.012)=>{
+ const topColor=outfit.topColor||outfit.color||"#30384f";
+ const bottomColor=outfit.bottomColor||outfit.color||"#30384f";
+ const accent=outfit.accentColor||"#d8dce8";
+ const addShell=(source,region,color,extra=.016)=>{
   const src=source.geometry,pos=src.getAttribute("position"),idx=src.index;
   if(!pos||!idx||!source.isSkinnedMesh||!source.skeleton)return false;
   const selected=[],point=new THREE.Vector3(),world=new THREE.Vector3();
   const rules={
-   torso:p=>p.y>=.555&&p.y<=.855&&Math.abs(p.x)<=width*.235,
-   crop:p=>p.y>=.615&&p.y<=.825&&Math.abs(p.x)<=width*.235,
-   sleeves:p=>p.y>=.625&&p.y<=.855&&Math.abs(p.x)>width*.205&&Math.abs(p.x)<=width*.46,
-   pants:p=>p.y>=.035&&p.y<=.555&&Math.abs(p.x)<=width*.47,
-   joggers:p=>p.y>=.035&&p.y<=.555&&Math.abs(p.x)<=width*.47,
-   leggings:p=>p.y>=.035&&p.y<=.555&&Math.abs(p.x)<=width*.47,
-   shorts:p=>p.y>=.405&&p.y<=.585&&Math.abs(p.x)<=width*.47,
-   skirt:p=>p.y>=.385&&p.y<=.595&&Math.abs(p.x)<=width*.48
+   torso:p=>p.y>=.615&&p.y<=.865&&Math.abs(p.x)<=width*.225,
+   crop:p=>p.y>=.675&&p.y<=.815&&Math.abs(p.x)<=width*.225,
+   sleeves:p=>p.y>=.635&&p.y<=.855&&Math.abs(p.x)>width*.205&&Math.abs(p.x)<=width*.46,
+   pants:p=>p.y>=.035&&p.y<=.555&&Math.abs(p.x)<=width*.455,
+   joggers:p=>p.y>=.035&&p.y<=.555&&Math.abs(p.x)<=width*.455,
+   leggings:p=>p.y>=.035&&p.y<=.555&&Math.abs(p.x)<=width*.455,
+   shorts:p=>p.y>=.365&&p.y<=.545&&Math.abs(p.x)<=width*.445,
+   skirt:p=>p.y>=.365&&p.y<=.605&&Math.abs(p.x)<=width*.49
   };
   const rule=rules[region];if(!rule)return false;
   for(let i=0;i<idx.count;i+=3){
@@ -291,14 +294,14 @@ function makeSkinnedClothing(model,outfit){
   if(n)for(let i=0;i<p.count;i++){const normal=new THREE.Vector3().fromBufferAttribute(n,i).normalize(),v=new THREE.Vector3().fromBufferAttribute(p,i).addScaledVector(normal,extra);p.setXYZ(i,v.x,v.y,v.z);}
   p.needsUpdate=true;geometry.computeVertexNormals();
   const flowing=region==="skirt";
-  const material=new THREE.MeshStandardMaterial({color,roughness:flowing?.7:.86,metalness:0,side:THREE.DoubleSide});
+  const material=new THREE.MeshStandardMaterial({color,roughness:flowing?.78:.9,metalness:0,side:THREE.DoubleSide});
   material.onBeforeCompile=shader=>{
    shader.uniforms.uDmaClothTime={value:0};shader.vertexShader="uniform float uDmaClothTime;\n"+shader.vertexShader;
-   const sway=flowing?".014":region==="sleeves"?".0025":".0008";
-   shader.vertexShader=shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\n#ifdef USE_SKINNING\ntransformed.x += sin(position.y*7.0+uDmaClothTime*2.0)*"+sway+";\ntransformed.z += cos(position.x*6.0+uDmaClothTime*1.7)*"+(flowing?".012":".0008")+";\n#endif");
+   const sway=flowing?".018":region==="sleeves"?".004":".001";
+   shader.vertexShader=shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\n#ifdef USE_SKINNING\ntransformed.x += sin(position.y*7.0+uDmaClothTime*2.0)*"+sway+";\ntransformed.z += cos(position.x*6.0+uDmaClothTime*1.7)*"+(flowing?".016":".001")+";\n#endif");
    material.userData.dmaShader=shader;
   };
-  material.customProgramCacheKey=()=>"dma-cloth-v4-"+region;
+  material.customProgramCacheKey=()=>"dma-cloth-v5-"+region;
   const garment=new THREE.SkinnedMesh(geometry,material);
   garment.name="DMA_Clothing_"+region;garment.frustumCulled=false;garment.castShadow=true;garment.receiveShadow=true;
   garment.bind(source.skeleton,source.bindMatrix);garment.bindMode=source.bindMode;garment.bindMatrixInverse.copy(source.bindMatrixInverse);
@@ -308,12 +311,12 @@ function makeSkinnedClothing(model,outfit){
  model.traverse(source=>{
   if(!source.isSkinnedMesh||source.userData.dmaCloth)return;
   if(["tee","hoodie","tank","crop","jacket"].includes(outfit.top)){
-   addShell(source,outfit.top==="crop"?"crop":"torso",outfit.color||"#30384f",.014);
-   if(!["tank","crop"].includes(outfit.top))addShell(source,"sleeves",(outfit.top==="hoodie"||outfit.top==="jacket")?(outfit.accentColor||outfit.color):outfit.color,.012);
+   addShell(source,outfit.top==="crop"?"crop":"torso",topColor,outfit.top==="hoodie"||outfit.top==="jacket"?.022:.017);
+   if(!["tank","crop"].includes(outfit.top))addShell(source,"sleeves",outfit.top==="hoodie"||outfit.top==="jacket"?accent:topColor,.019);
   }
-  if(["pants","joggers","leggings"].includes(outfit.bottom))addShell(source,outfit.bottom,outfit.color||"#30384f",.012);
-  if(outfit.bottom==="shorts")addShell(source,"shorts",outfit.color||"#30384f",.012);
-  if(outfit.bottom==="skirt")addShell(source,"skirt",outfit.color||"#30384f",.02);
+  if(["pants","joggers","leggings"].includes(outfit.bottom))addShell(source,outfit.bottom,bottomColor,outfit.bottom==="joggers"?.022:.016);
+  if(outfit.bottom==="shorts")addShell(source,"shorts",bottomColor,.018);
+  if(outfit.bottom==="skirt")addShell(source,"skirt",bottomColor,.026);
  });
  return garments;
 }
@@ -332,8 +335,13 @@ function applyClothingItem(item){
  const definition=CLOTHING_ITEMS[item],dancer=state.dancers.find(d=>d.id===$("studioClothingTarget")?.value);
  if(!definition||!dancer){const s=$("studioClothingStatus");if(s)s.textContent="Ajoute et sélectionne un personnage avant de choisir un vêtement.";return;}
  dancer.outfit=dancer.outfit||{};dancer.outfit[definition.slot]=definition.kind;
- dancer.outfit.color=$("studioClothingColor")?.value||dancer.outfit.color||"#30384f";
- dancer.outfit.accentColor=dancer.outfit.accentColor||"#171b2b";dancer.outfit.detailColor="#151b2a";
+ const chosenColor=$("studioClothingColor")?.value||"#30384f";
+ dancer.outfit.color=chosenColor;
+ if(definition.slot==="top")dancer.outfit.topColor=chosenColor;
+ if(definition.slot==="bottom")dancer.outfit.bottomColor=chosenColor;
+ dancer.outfit.topColor=dancer.outfit.topColor||"#30384f";
+ dancer.outfit.bottomColor=dancer.outfit.bottomColor||"#242b3d";
+ dancer.outfit.accentColor=dancer.outfit.accentColor||"#d8dce8";dancer.outfit.detailColor="#151b2a";
  render3D();
  const label=$("studioClothingStatus"),avatar=state.avatarParts[state.dancers.indexOf(dancer)];
  if(label)label.textContent=avatar?.clothingPartCount?definition.label+" appliqué à "+dancer.name+" · "+avatar.clothingPartCount+" éléments textiles déformables.":"Vêtement sélectionné, mais aucun élément textile compatible n'a été généré sur ce modèle.";
