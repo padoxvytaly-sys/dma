@@ -350,6 +350,14 @@ async function loadBuiltInCharacter(kind){
   state.characterModelUrl=url;
   populateDanceAnimations();
   render3D();
+  const otherKind=selectedKind==="man-average"?"woman-average":"man-average";
+  const otherGender=otherKind==="man-average"?"garçon":"fille";
+  if(state.dancers.some(d=>d.gender===otherGender)&&!state.characterTemplates[otherKind]){
+   const otherBody=await loader.loadAsync(BUILTIN_CHARACTERS[otherKind]);
+   let otherBones=0;otherBody.scene.traverse(node=>{if(node.isSkinnedMesh&&node.skeleton)otherBones=Math.max(otherBones,node.skeleton.bones.length);});
+   if(otherBones===65)state.characterTemplates[otherKind]=otherBody.scene;
+   render3D();
+  }
   if(label)label.textContent="Personnage humain 3D chargé · squelette vérifié : 65 os · "+skinnedMeshes+" maillage(s) articulé(s).";
   $("studioDanceStatus").textContent=clips.some(clip=>/^Dance/i.test(clip.name||""))?"Personnage prêt : clips de danse chargés et synchronisés avec la chronologie.":"Personnage prêt ; animations de danse externes indisponibles, mouvements intégrés utilisés en secours.";
  }catch(e){
