@@ -1,4 +1,4 @@
-const CACHE_NAME = "dma-shell-v64";
+const CACHE_NAME = "dma-shell-v65";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -7,7 +7,7 @@ const APP_SHELL = [
   "./app.js?v=20261227a",
   "./cloud-ui.js?v=20261227a",
   "./cloud-config.js",
-  "./studio.js?v=20261227m",
+  "./studio.js?v=20261227n",
   "./firebase-config.js",
   "./manifest.json?v=251225u",
   "./assets/dma-logo.webp",
