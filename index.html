@@ -361,8 +361,14 @@
                 </select>
                 <div id="studioStepLibrary" class="studio-step-library"></div>
                 <h3>Personnages 3D DMA</h3>
-                <p class="status-message">Les personnages sont construits directement dans DMA : visage, cheveux, articulations et mouvements. Aucun modèle 3D à télécharger ou à importer.</p>
-                <p id="studioCharacterStatus" class="status-message">Le personnage articulé sera généré automatiquement dans la vue 3D dès que tu ajoutes un danseur.</p>
+                <p class="status-message">Choisis un personnage humain riggé, intégré directement au studio.</p>
+                <label for="studioBuiltInCharacter">Personnage 3D</label>
+                <select id="studioBuiltInCharacter">
+                  <option value="woman-average">Femme – modèle moyen</option>
+                  <option value="man-average">Homme – modèle moyen</option>
+                </select>
+                <p id="studioCharacterStatus" class="status-message">Le modèle humain avec squelette de 65 os sera chargé automatiquement dans la vue 3D.</p>
+                <p class="status-message">Modèles « Base Bodies » par vinish.dev, licence CC BY 4.0. Animations compatibles : bibliothèque vinish.dev. Attribution requise.</p>
                 <p id="studioDanceStatus" class="status-message">Les personnages effectuent une animation de danse intégrée. La bibliothèque de pas sera reliée progressivement aux mouvements détaillés du squelette.</p>
                 <h3>Bibliothèque de maquillage</h3>
                 <p class="status-message">La bibliothèque de maquillage sera reliée aux différentes zones du visage du personnage DMA.</p>
@@ -519,7 +525,7 @@
     }
   </script>
   <script type="module" src="app.js?v=20261226e"></script>
-  <script type="module" src="studio.js?v=20261227g"></script>
+  <script type="module" src="studio.js?v=20261227h"></script>
   <script type="module" src="cloud-ui.js?v=20261226a"></script>
 </body>
 </html>
