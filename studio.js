@@ -203,8 +203,9 @@ function createDmaDancer(d){
  const pony=addBone(head,"Ponytail",0,.02,-.14,bones);
  addEllipsoid(pony,hair,[0,-.12,-.025],[.065,.16,.065],18);
  addEllipsoid(pony,hairLight,[0,-.25,-.025],[.045,.09,.045],16);
- const skeleton=new THREE.Skeleton(bones);
- root.updateMatrixWorld(true);skeleton.update();
+ root.updateMatrixWorld(true);
+ const boneInverses=bones.map(bone=>bone.matrixWorld.clone().invert());
+ const skeleton=new THREE.Skeleton(bones,boneInverses);skeleton.update();
  skinnedLimbs.forEach(limb=>createSkinnedTube(root,skeleton,limb.a,limb.b,limb.material,limb.r0,limb.r1));
  return {root,rig:{root,pelvis,spine,chest,neck,head,legs,arms,skeleton,bones}};
 }
