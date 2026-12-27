@@ -374,13 +374,29 @@
                 <p class="status-message">Choisis le personnage, puis un vêtement. Les pièces sont fixées aux os du squelette et suivent les articulations pendant la danse.</p>
                 <label for="studioClothingTarget">Habiller cette personne</label>
                 <select id="studioClothingTarget"></select>
+                <h4>Tenues par style de danse</h4>
+                <div class="studio-dance-outfits">
+                  <button type="button" class="studio-dance-outfit" data-outfit="hiphop"><strong>Hip-hop</strong><small>Hoodie · jogging</small></button>
+                  <button type="button" class="studio-dance-outfit" data-outfit="street"><strong>Street dance</strong><small>Veste · short</small></button>
+                  <button type="button" class="studio-dance-outfit" data-outfit="kpop"><strong>K-pop</strong><small>Crop top · jogging</small></button>
+                  <button type="button" class="studio-dance-outfit" data-outfit="contemporary"><strong>Contemporain</strong><small>Débardeur · legging</small></button>
+                  <button type="button" class="studio-dance-outfit" data-outfit="lyrical"><strong>Lyrical</strong><small>Débardeur · jupe fluide</small></button>
+                  <button type="button" class="studio-dance-outfit" data-outfit="jazz"><strong>Jazz</strong><small>Crop top · short</small></button>
+                  <button type="button" class="studio-dance-outfit" data-outfit="ballet"><strong>Classique</strong><small>Justaucorps · jupe</small></button>
+                  <button type="button" class="studio-dance-outfit" data-outfit="afro"><strong>Afro</strong><small>T-shirt · pantalon</small></button>
+                </div>
+                <h4>Vêtements à composer</h4>
                 <div id="studioClothingLibrary" class="studio-clothing-library">
                   <button type="button" class="studio-clothing-card" data-clothing="tee"><span class="studio-clothing-swatch casual"></span><strong>T-shirt</strong><small>Haut · manches courtes</small></button>
                   <button type="button" class="studio-clothing-card" data-clothing="hoodie"><span class="studio-clothing-swatch black"></span><strong>Sweat à capuche</strong><small>Haut · manches longues</small></button>
                   <button type="button" class="studio-clothing-card" data-clothing="tank"><span class="studio-clothing-swatch white"></span><strong>Débardeur</strong><small>Haut · sans manches</small></button>
-                  <button type="button" class="studio-clothing-card" data-clothing="pants"><span class="studio-clothing-swatch sport"></span><strong>Pantalon</strong><small>Bas · jambes longues</small></button>
-                  <button type="button" class="studio-clothing-card" data-clothing="shorts"><span class="studio-clothing-swatch scene"></span><strong>Short</strong><small>Bas · jambes courtes</small></button>
-                  <button type="button" class="studio-clothing-card" data-clothing="skirt"><span class="studio-clothing-swatch scene"></span><strong>Jupe</strong><small>Bas · coupe évasée</small></button>
+                  <button type="button" class="studio-clothing-card" data-clothing="crop"><span class="studio-clothing-swatch scene"></span><strong>Crop top</strong><small>Haut · coupe courte</small></button>
+                  <button type="button" class="studio-clothing-card" data-clothing="jacket"><span class="studio-clothing-swatch black"></span><strong>Veste de scène</strong><small>Haut · manches contrastées</small></button>
+                  <button type="button" class="studio-clothing-card" data-clothing="pants"><span class="studio-clothing-swatch sport"></span><strong>Pantalon</strong><small>Bas · droit</small></button>
+                  <button type="button" class="studio-clothing-card" data-clothing="joggers"><span class="studio-clothing-swatch sport"></span><strong>Jogging</strong><small>Bas · street</small></button>
+                  <button type="button" class="studio-clothing-card" data-clothing="leggings"><span class="studio-clothing-swatch white"></span><strong>Legging</strong><small>Bas · ajusté</small></button>
+                  <button type="button" class="studio-clothing-card" data-clothing="shorts"><span class="studio-clothing-swatch scene"></span><strong>Short</strong><small>Bas · danse</small></button>
+                  <button type="button" class="studio-clothing-card" data-clothing="skirt"><span class="studio-clothing-swatch scene"></span><strong>Jupe fluide</strong><small>Bas · mouvement</small></button>
                   <button type="button" class="studio-clothing-card" data-clothing="sneakers"><span class="studio-clothing-swatch sport"></span><strong>Baskets</strong><small>Chaussures · paire</small></button>
                 </div>
                 <div class="studio-makeup-custom">
@@ -544,7 +560,7 @@
     }
   </script>
   <script type="module" src="app.js?v=20261226e"></script>
-  <script type="module" src="studio.js?v=20261227m"></script>
+  <script type="module" src="studio.js?v=20261227n"></script>
   <script type="module" src="cloud-ui.js?v=20261226a"></script>
 </body>
 </html>
