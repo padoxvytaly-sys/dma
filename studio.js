@@ -488,7 +488,7 @@ function update3DPose(t){
   .sort((a,b)=>Number(b.startTime||0)-Number(a.startTime||0))[0]||null;
  state.avatarParts.forEach((avatar,index)=>{
   if(avatar?.mixer){
-   const wanted=activeStep?(STEP_DANCE_CLIPS[activeStep.baseId]||"Dance Groove"):"Idle";
+   const wanted=activeStep?(STEP_DANCE_CLIPS[activeStep.motionKey||activeStep.baseId]||"Dance Groove"):"Idle";
    const clip=state.characterAnimations.find(c=>(c.name||"").toLowerCase()===wanted.toLowerCase())
     ||(activeStep?state.characterAnimations.find(c=>/^dance/i.test(c.name||"")):null)
     ||state.characterAnimations.find(c=>/idle/i.test(c.name||""))
