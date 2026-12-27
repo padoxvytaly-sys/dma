@@ -343,7 +343,7 @@
               <h3>Chorégraphies</h3><div id="studioProjects" class="studio-projects">Chargement…</div>
               <div id="studioCoachTools" class="hidden">
                 <h3>Personnages</h3>
-                <div class="studio-add-dancer"><input id="studioDancerName" maxlength="32" placeholder="Nom du danseur"><input id="studioDancerColor" type="color" value="#8b5cf6" aria-label="Couleur du personnage"><button id="studioAddDancer" type="button" class="secondary-button">Ajouter</button></div>
+                <div class="studio-add-dancer"><input id="studioDancerName" maxlength="32" placeholder="Nom du personnage"><select id="studioDancerGender" aria-label="Choisir fille ou garçon"><option value="fille">Fille</option><option value="garçon">Garçon</option></select><input id="studioDancerColor" type="color" value="#8b5cf6" aria-label="Couleur du personnage"><button id="studioAddDancer" type="button" class="secondary-button">Ajouter la personne</button></div>
                 <div id="studioDancers" class="studio-dancers"></div>
                 <h3>Décrire un mouvement</h3>
                 <textarea id="studioPrompt" rows="4" placeholder="Ex. Les danseurs avancent en claquant des doigts puis tournent à droite."></textarea>
@@ -370,6 +370,17 @@
                 <p id="studioCharacterStatus" class="status-message">Le modèle humain avec squelette de 65 os sera chargé automatiquement dans la vue 3D.</p>
                 <p class="status-message">Modèles « Base Bodies » par vinish.dev, licence CC BY 4.0. Animations compatibles : bibliothèque vinish.dev. Attribution requise.</p>
                 <p id="studioDanceStatus" class="status-message">Les personnages effectuent une animation de danse intégrée. La bibliothèque de pas sera reliée progressivement aux mouvements détaillés du squelette.</p>
+                <h3>Bibliothèque de vêtements</h3>
+                <p class="status-message">Choisis un style de tenue pour les personnages. Les couleurs s’appliquent aux matériaux de vêtements reconnus dans le modèle 3D.</p>
+                <div id="studioClothingLibrary" class="studio-clothing-library">
+                  <button type="button" class="studio-clothing-card active" data-clothing="street"><span class="studio-clothing-swatch street"></span><strong>Streetwear</strong><small>Urbain</small></button>
+                  <button type="button" class="studio-clothing-card" data-clothing="scene"><span class="studio-clothing-swatch scene"></span><strong>Scène</strong><small>Violet et doré</small></button>
+                  <button type="button" class="studio-clothing-card" data-clothing="sport"><span class="studio-clothing-swatch sport"></span><strong>Sport</strong><small>Bleu dynamique</small></button>
+                  <button type="button" class="studio-clothing-card" data-clothing="casual"><span class="studio-clothing-swatch casual"></span><strong>Décontracté</strong><small>Vert naturel</small></button>
+                  <button type="button" class="studio-clothing-card" data-clothing="black"><span class="studio-clothing-swatch black"></span><strong>Total noir</strong><small>Tenue sombre</small></button>
+                  <button type="button" class="studio-clothing-card" data-clothing="white"><span class="studio-clothing-swatch white"></span><strong>Blanc</strong><small>Tenue claire</small></button>
+                </div>
+                <p id="studioClothingStatus" class="status-message">Ajoute un personnage, puis choisis une tenue.</p>
                 <h3>Bibliothèque de maquillage</h3>
                 <p class="status-message">La bibliothèque de maquillage sera reliée aux différentes zones du visage du personnage DMA.</p>
                 <div id="studioMakeupLibrary" class="studio-makeup-library">
@@ -525,7 +536,7 @@
     }
   </script>
   <script type="module" src="app.js?v=20261226e"></script>
-  <script type="module" src="studio.js?v=20261227i"></script>
+  <script type="module" src="studio.js?v=20261227j"></script>
   <script type="module" src="cloud-ui.js?v=20261226a"></script>
 </body>
 </html>
