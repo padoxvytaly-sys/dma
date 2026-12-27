@@ -370,6 +370,25 @@
                 <p id="studioCharacterStatus" class="status-message">Le modèle humain avec squelette de 65 os sera chargé automatiquement dans la vue 3D.</p>
                 <p class="status-message">Modèles « Base Bodies » par vinish.dev, licence CC BY 4.0. Animations compatibles : bibliothèque vinish.dev. Attribution requise.</p>
                 <p id="studioDanceStatus" class="status-message">Les personnages effectuent une animation de danse intégrée. La bibliothèque de pas sera reliée progressivement aux mouvements détaillés du squelette.</p>
+                <h3>Bibliothèque de vêtements 3D</h3>
+                <p class="status-message">Choisis le personnage, puis un vêtement. Les pièces sont fixées aux os du squelette et suivent les articulations pendant la danse.</p>
+                <label for="studioClothingTarget">Habiller cette personne</label>
+                <select id="studioClothingTarget"></select>
+                <div id="studioClothingLibrary" class="studio-clothing-library">
+                  <button type="button" class="studio-clothing-card" data-clothing="tee"><span class="studio-clothing-swatch casual"></span><strong>T-shirt</strong><small>Haut · manches courtes</small></button>
+                  <button type="button" class="studio-clothing-card" data-clothing="hoodie"><span class="studio-clothing-swatch black"></span><strong>Sweat à capuche</strong><small>Haut · manches longues</small></button>
+                  <button type="button" class="studio-clothing-card" data-clothing="tank"><span class="studio-clothing-swatch white"></span><strong>Débardeur</strong><small>Haut · sans manches</small></button>
+                  <button type="button" class="studio-clothing-card" data-clothing="pants"><span class="studio-clothing-swatch sport"></span><strong>Pantalon</strong><small>Bas · jambes longues</small></button>
+                  <button type="button" class="studio-clothing-card" data-clothing="shorts"><span class="studio-clothing-swatch scene"></span><strong>Short</strong><small>Bas · jambes courtes</small></button>
+                  <button type="button" class="studio-clothing-card" data-clothing="skirt"><span class="studio-clothing-swatch scene"></span><strong>Jupe</strong><small>Bas · coupe évasée</small></button>
+                  <button type="button" class="studio-clothing-card" data-clothing="sneakers"><span class="studio-clothing-swatch sport"></span><strong>Baskets</strong><small>Chaussures · paire</small></button>
+                </div>
+                <div class="studio-makeup-custom">
+                  <label for="studioClothingColor">Couleur du vêtement</label>
+                  <input id="studioClothingColor" type="color" value="#30384f">
+                  <button id="studioClothingReset" type="button" class="secondary-button">Retirer la tenue</button>
+                </div>
+                <p id="studioClothingStatus" class="status-message">Sélectionne un personnage et un vêtement pour commencer.</p>
                 <h3>Bibliothèque de maquillage</h3>
                 <p class="status-message">La bibliothèque de maquillage sera reliée aux différentes zones du visage du personnage DMA.</p>
                 <div id="studioMakeupLibrary" class="studio-makeup-library">
@@ -525,7 +544,7 @@
     }
   </script>
   <script type="module" src="app.js?v=20261226e"></script>
-  <script type="module" src="studio.js?v=20261227i"></script>
+  <script type="module" src="studio.js?v=20261227j"></script>
   <script type="module" src="cloud-ui.js?v=20261226a"></script>
 </body>
 </html>
