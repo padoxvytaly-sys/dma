@@ -270,7 +270,8 @@ function update3DPose(t){
   const id=activeStep?.baseId||"idle";
   const left=rig.legs[0],right=rig.legs[1];
   const arms=rig.arms;
-  rig.root.position.y=0;
+  rig.root.position.set(0,0,0);
+  rig.root.rotation.set(0,0,0);
   rig.pelvis.rotation.set(0,0,0);
   rig.spine.rotation.set(0,0,0);
   rig.chest.rotation.set(0,0,0);
