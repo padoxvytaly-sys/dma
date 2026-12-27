@@ -213,13 +213,18 @@ function studioPlaybackTime(){const audio=$("studioAudio");if(audio?.src&&!audio
 function toggleStudioPreview(){const button=$("studioPreviewRender"),audio=$("studioAudio");if(state.previewing){state.previewing=false;audio?.pause();if(button)button.textContent="▶ Lancer le rendu";status("Aperçu arrêté.");return;}if(!state.steps.length){status("Ajoute au moins un pas dans la bibliothèque avant de lancer le rendu.",true);return;}const firstTime=Math.min(...state.steps.map(step=>Number(step.startTime)||0));state.previewing=true;state.previewStartTime=firstTime;state.previewStartedAt=performance.now();if(button)button.textContent="■ Arrêter le rendu";setView("3d");init3D();if(audio?.src){audio.currentTime=firstTime;audio.play().catch(()=>status("Aperçu 3D lancé sans musique : clique sur Lecture dans le lecteur audio pour synchroniser la musique."));}status("Rendu 3D en cours : les pas de la bibliothèque sont joués dans l’ordre.");}
 
 const CLOTHING_ITEMS={
- tee:{label:"T-shirt",slot:"top",kind:"tee"},
- hoodie:{label:"Sweat à capuche",slot:"top",kind:"hoodie"},
- tank:{label:"Débardeur",slot:"top",kind:"tank"},
- pants:{label:"Pantalon",slot:"bottom",kind:"pants"},
- shorts:{label:"Short",slot:"bottom",kind:"shorts"},
- skirt:{label:"Jupe",slot:"bottom",kind:"skirt"},
- sneakers:{label:"Baskets",slot:"shoes",kind:"sneakers"}
+ tee:{label:"T-shirt",slot:"top",kind:"tee"},hoodie:{label:"Sweat à capuche",slot:"top",kind:"hoodie"},tank:{label:"Débardeur",slot:"top",kind:"tank"},crop:{label:"Crop top",slot:"top",kind:"crop"},jacket:{label:"Veste de scène",slot:"top",kind:"jacket"},
+ pants:{label:"Pantalon droit",slot:"bottom",kind:"pants"},joggers:{label:"Jogging",slot:"bottom",kind:"joggers"},leggings:{label:"Legging",slot:"bottom",kind:"leggings"},shorts:{label:"Short",slot:"bottom",kind:"shorts"},skirt:{label:"Jupe fluide",slot:"bottom",kind:"skirt"},sneakers:{label:"Baskets",slot:"shoes",kind:"sneakers"}
+};
+const DANCE_OUTFITS={
+ hiphop:{label:"Hip-hop",top:"hoodie",bottom:"joggers",shoes:"sneakers",color:"#242b3d",accentColor:"#f0a52b"},
+ street:{label:"Street dance",top:"jacket",bottom:"shorts",shoes:"sneakers",color:"#27243c",accentColor:"#9b65ed"},
+ kpop:{label:"K-pop",top:"crop",bottom:"joggers",shoes:"sneakers",color:"#b63d85",accentColor:"#e9d8f3"},
+ contemporary:{label:"Contemporain",top:"tank",bottom:"leggings",shoes:"",color:"#526c83",accentColor:"#d9e3eb"},
+ lyrical:{label:"Lyrical",top:"tank",bottom:"skirt",shoes:"",color:"#8c668d",accentColor:"#e8c9dd"},
+ jazz:{label:"Jazz",top:"crop",bottom:"shorts",shoes:"sneakers",color:"#9a315d",accentColor:"#e9c35a"},
+ ballet:{label:"Classique",top:"tank",bottom:"skirt",shoes:"",color:"#d68cae",accentColor:"#f4dce8"},
+ afro:{label:"Afro",top:"tee",bottom:"pants",shoes:"sneakers",color:"#bd642d",accentColor:"#f0c64d"}
 };
 function renderClothingTarget(){
  const select=$("studioClothingTarget");if(!select)return;
@@ -255,93 +260,60 @@ function findClothingBones(model){
  };
 }
 function makeSkinnedClothing(model,outfit){
- const garments=[];
- if(!model||!outfit)return garments;
+ const garments=[];if(!model||!outfit)return garments;
  model.updateMatrixWorld(true);
- const modelBounds=new THREE.Box3().setFromObject(model);
- const modelHeight=Math.max(.001,modelBounds.max.y-modelBounds.min.y);
- const topOn=["tee","hoodie","tank"].includes(outfit.top);
- const bottomOn=["pants","shorts","skirt"].includes(outfit.bottom);
- const color=new THREE.Color(outfit.color||"#30384f");
- const addShell=(source,region,materialColor,loose=false)=>{
-  const sourceGeometry=source.geometry;
-  const position=sourceGeometry.getAttribute("position");
-  const normal=sourceGeometry.getAttribute("normal");
-  const sourceIndex=sourceGeometry.index;
-  if(!position||!sourceIndex||!source.isSkinnedMesh||!source.skeleton)return false;
-  sourceGeometry.computeBoundingBox();
-  const indices=[];
-  const point=new THREE.Vector3();
-  const world=new THREE.Vector3();
-  const tri=new THREE.Vector3();
-  const low=region==="top"?.49:region==="shorts"?.48:.045;
-  const high=region==="top"?.91:region==="shorts"?.62:.55;
-  for(let i=0;i<sourceIndex.count;i+=3){
-   let sum=0;
-   for(let j=0;j<3;j++){
-    point.fromBufferAttribute(position,sourceIndex.getX(i+j));
-    world.copy(point).applyMatrix4(source.matrixWorld);
-    model.worldToLocal(world);
-    sum+=(world.y-modelBounds.min.y)/modelHeight;
-   }
-   const y=sum/3;
-   if(y>=low&&y<=high){
-    indices.push(sourceIndex.getX(i),sourceIndex.getX(i+1),sourceIndex.getX(i+2));
-   }
+ const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
+ const height=Math.max(.001,size.y),width=Math.max(.001,size.x);
+ const addShell=(source,region,color,extra=.012)=>{
+  const src=source.geometry,pos=src.getAttribute("position"),idx=src.index;
+  if(!pos||!idx||!source.isSkinnedMesh||!source.skeleton)return false;
+  const selected=[],point=new THREE.Vector3(),world=new THREE.Vector3();
+  const rules={
+   torso:p=>p.y>=.555&&p.y<=.855&&Math.abs(p.x)<=width*.235,
+   crop:p=>p.y>=.615&&p.y<=.825&&Math.abs(p.x)<=width*.235,
+   sleeves:p=>p.y>=.625&&p.y<=.855&&Math.abs(p.x)>width*.205&&Math.abs(p.x)<=width*.46,
+   pants:p=>p.y>=.035&&p.y<=.555&&Math.abs(p.x)<=width*.47,
+   joggers:p=>p.y>=.035&&p.y<=.555&&Math.abs(p.x)<=width*.47,
+   leggings:p=>p.y>=.035&&p.y<=.555&&Math.abs(p.x)<=width*.47,
+   shorts:p=>p.y>=.405&&p.y<=.585&&Math.abs(p.x)<=width*.47,
+   skirt:p=>p.y>=.385&&p.y<=.595&&Math.abs(p.x)<=width*.48
+  };
+  const rule=rules[region];if(!rule)return false;
+  for(let i=0;i<idx.count;i+=3){
+   const center=new THREE.Vector3();
+   for(let j=0;j<3;j++){point.fromBufferAttribute(pos,idx.getX(i+j));world.copy(point).applyMatrix4(source.matrixWorld);model.worldToLocal(world);center.add(world);}
+   center.multiplyScalar(1/3);center.y=(center.y-bounds.min.y)/height;
+   if(rule(center))selected.push(idx.getX(i),idx.getX(i+1),idx.getX(i+2));
   }
-  if(indices.length<9)return false;
-  const geometry=sourceGeometry.clone();
-  geometry.setIndex(indices);
-  const pos=geometry.getAttribute("position");
-  const norm=geometry.getAttribute("normal");
-  if(norm){
-   for(let i=0;i<pos.count;i++){
-    const n=new THREE.Vector3().fromBufferAttribute(norm,i).normalize();
-    const p=new THREE.Vector3().fromBufferAttribute(pos,i);
-    p.addScaledVector(n,loose?.018:.009);
-    pos.setXYZ(i,p.x,p.y,p.z);
-   }
-   pos.needsUpdate=true;
-  }
-  geometry.computeVertexNormals();
-  const material=new THREE.MeshStandardMaterial({
-   color:materialColor,roughness:region==="skirt"?.66:.84,
-   metalness:0,side:THREE.DoubleSide
-  });
+  if(selected.length<18)return false;
+  const geometry=src.clone();geometry.setIndex(selected);
+  const p=geometry.getAttribute("position"),n=geometry.getAttribute("normal");
+  if(n)for(let i=0;i<p.count;i++){const normal=new THREE.Vector3().fromBufferAttribute(n,i).normalize(),v=new THREE.Vector3().fromBufferAttribute(p,i).addScaledVector(normal,extra);p.setXYZ(i,v.x,v.y,v.z);}
+  p.needsUpdate=true;geometry.computeVertexNormals();
+  const flowing=region==="skirt";
+  const material=new THREE.MeshStandardMaterial({color,roughness:flowing?.7:.86,metalness:0,side:THREE.DoubleSide});
   material.onBeforeCompile=shader=>{
-   shader.uniforms.uDmaClothTime={value:0};
-   shader.vertexShader="uniform float uDmaClothTime;\n"+shader.vertexShader;
-   shader.vertexShader=shader.vertexShader.replace(
-    "#include <begin_vertex>",
-    "#include <begin_vertex>\n#ifdef USE_SKINNING\ntransformed.x += sin(position.y * 8.0 + uDmaClothTime * 2.0) * "+(region==="skirt"?"0.012":"0.002")+";\ntransformed.z += cos(position.x * 7.0 + uDmaClothTime * 1.6) * "+(region==="skirt"?"0.009":"0.001")+";\n#endif"
-   );
+   shader.uniforms.uDmaClothTime={value:0};shader.vertexShader="uniform float uDmaClothTime;\n"+shader.vertexShader;
+   const sway=flowing?".014":region==="sleeves"?".0025":".0008";
+   shader.vertexShader=shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\n#ifdef USE_SKINNING\ntransformed.x += sin(position.y*7.0+uDmaClothTime*2.0)*"+sway+";\ntransformed.z += cos(position.x*6.0+uDmaClothTime*1.7)*"+(flowing?".012":".0008")+";\n#endif");
    material.userData.dmaShader=shader;
   };
-  material.customProgramCacheKey=()=> "dma-cloth-v2-"+region;
+  material.customProgramCacheKey=()=>"dma-cloth-v4-"+region;
   const garment=new THREE.SkinnedMesh(geometry,material);
-  garment.name="DMA_Clothing_"+region;
-  garment.frustumCulled=false;
-  garment.castShadow=true;garment.receiveShadow=true;
-  garment.bind(source.skeleton,source.bindMatrix);
-  garment.bindMode=source.bindMode;
-  garment.bindMatrixInverse.copy(source.bindMatrixInverse);
-  garment.position.copy(source.position);
-  garment.quaternion.copy(source.quaternion);
-  garment.scale.copy(source.scale);
-  garment.updateMatrix();
-  source.parent.add(garment);
-  garment.userData.dmaCloth=true;
-  garment.userData.dmaClothRegion=region;
-  garments.push(garment);
-  return true;
+  garment.name="DMA_Clothing_"+region;garment.frustumCulled=false;garment.castShadow=true;garment.receiveShadow=true;
+  garment.bind(source.skeleton,source.bindMatrix);garment.bindMode=source.bindMode;garment.bindMatrixInverse.copy(source.bindMatrixInverse);
+  garment.position.copy(source.position);garment.quaternion.copy(source.quaternion);garment.scale.copy(source.scale);garment.updateMatrix();
+  source.parent.add(garment);garment.userData.dmaCloth=true;garment.userData.dmaClothRegion=region;garments.push(garment);return true;
  };
  model.traverse(source=>{
   if(!source.isSkinnedMesh||source.userData.dmaCloth)return;
-  if(topOn)addShell(source,"top",color,true);
-  if(bottomOn){
-   const region=outfit.bottom==="shorts"?"shorts":outfit.bottom==="skirt"?"skirt":"pants";
-   addShell(source,region,color,region==="skirt");
+  if(["tee","hoodie","tank","crop","jacket"].includes(outfit.top)){
+   addShell(source,outfit.top==="crop"?"crop":"torso",outfit.color||"#30384f",.014);
+   if(!["tank","crop"].includes(outfit.top))addShell(source,"sleeves",(outfit.top==="hoodie"||outfit.top==="jacket")?(outfit.accentColor||outfit.color):outfit.color,.012);
   }
+  if(["pants","joggers","leggings"].includes(outfit.bottom))addShell(source,outfit.bottom,outfit.color||"#30384f",.012);
+  if(outfit.bottom==="shorts")addShell(source,"shorts",outfit.color||"#30384f",.012);
+  if(outfit.bottom==="skirt")addShell(source,"skirt",outfit.color||"#30384f",.02);
  });
  return garments;
 }
@@ -357,17 +329,24 @@ function applyClothingToModel(model,dancer){
 }
 function applyClothingItem(item){
  if(!state.editable)return;
- const definition=CLOTHING_ITEMS[item],target=$("studioClothingTarget")?.value;
- const dancer=state.dancers.find(d=>d.id===target);
+ const definition=CLOTHING_ITEMS[item],dancer=state.dancers.find(d=>d.id===$("studioClothingTarget")?.value);
  if(!definition||!dancer){const s=$("studioClothingStatus");if(s)s.textContent="Ajoute et sélectionne un personnage avant de choisir un vêtement.";return;}
- dancer.outfit=dancer.outfit||{};
- dancer.outfit[definition.slot]=definition.kind;
+ dancer.outfit=dancer.outfit||{};dancer.outfit[definition.slot]=definition.kind;
  dancer.outfit.color=$("studioClothingColor")?.value||dancer.outfit.color||"#30384f";
- dancer.outfit.detailColor="#151b2a";
+ dancer.outfit.accentColor=dancer.outfit.accentColor||"#171b2b";dancer.outfit.detailColor="#151b2a";
  render3D();
- const label=$("studioClothingStatus");const avatar=state.avatarParts[state.dancers.indexOf(dancer)];
- if(label)label.textContent=avatar?.clothingPartCount?definition.label+" ajouté à "+dancer.name+" · "+avatar.clothingPartCount+" pièces 3D attachées au squelette.":"Le vêtement a été sélectionné, mais les os nécessaires n’ont pas été reconnus sur ce modèle. Le vêtement ne peut pas encore être affiché.";
- document.querySelectorAll(".studio-clothing-card").forEach(b=>b.classList.toggle("active",b.dataset.clothing===item));
+ const label=$("studioClothingStatus"),avatar=state.avatarParts[state.dancers.indexOf(dancer)];
+ if(label)label.textContent=avatar?.clothingPartCount?definition.label+" appliqué à "+dancer.name+" · "+avatar.clothingPartCount+" éléments textiles déformables.":"Vêtement sélectionné, mais aucun élément textile compatible n'a été généré sur ce modèle.";
+ document.querySelectorAll(".studio-clothing-card").forEach(card=>card.classList.toggle("active",card.dataset.clothing===item));
+}
+function applyDanceOutfit(key){
+ if(!state.editable)return;
+ const dancer=state.dancers.find(d=>d.id===$("studioClothingTarget")?.value),preset=DANCE_OUTFITS[key];
+ if(!dancer||!preset)return;
+ dancer.outfit={...preset,detailColor:"#151b2b"};render3D();
+ const avatar=state.avatarParts[state.dancers.indexOf(dancer)],label=$("studioClothingStatus");
+ if(label)label.textContent=preset.label+" : tenue appliquée à "+dancer.name+" · "+(avatar?.clothingPartCount||0)+" éléments textiles.";
+ document.querySelectorAll(".studio-dance-outfit").forEach(card=>card.classList.toggle("active",card.dataset.outfit===key));
 }
 function resetClothing(){
  if(!state.editable)return;
@@ -752,6 +731,7 @@ $("studioBuiltInCharacter")?.addEventListener("change",e=>loadBuiltInCharacter(e
  $("studioCharacterModel")?.addEventListener("change",e=>loadCharacterModel(e.target.files?.[0]));
 $("studioDanceAnimation")?.addEventListener("change",e=>selectDanceAnimation(e.target.value));
 document.querySelectorAll(".studio-clothing-card").forEach(button=>button.addEventListener("click",()=>applyClothingItem(button.dataset.clothing)));
+document.querySelectorAll(".studio-dance-outfit").forEach(button=>button.addEventListener("click",()=>applyDanceOutfit(button.dataset.outfit)));
 $("studioClothingTarget")?.addEventListener("change",()=>{const d=state.dancers.find(x=>x.id===$("studioClothingTarget").value);document.querySelectorAll(".studio-clothing-card").forEach(b=>b.classList.toggle("active",!!d?.outfit&&Object.values(d.outfit).includes(b.dataset.clothing)));});
 $("studioClothingColor")?.addEventListener("change",e=>{const d=state.dancers.find(x=>x.id===$("studioClothingTarget")?.value);if(d?.outfit){d.outfit.color=e.target.value;render3D();}});
 $("studioClothingReset")?.addEventListener("click",resetClothing);
