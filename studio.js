@@ -254,114 +254,106 @@ function findClothingBones(model){
   rightFoot:find(["rightfoot","footr","rfoot"])
  };
 }
-function makeGarmentMesh(parent,worldVertices,indices,color,roughness=.82){
- if(!parent||!worldVertices.length||!indices.length)return false;
- parent.updateMatrixWorld(true);
- const positions=[];
- for(const point of worldVertices){
-  const local=parent.worldToLocal(point.clone());
-  positions.push(local.x,local.y,local.z);
- }
- const geometry=new THREE.BufferGeometry();
- geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
- geometry.setIndex(indices);geometry.computeVertexNormals();
- const material=new THREE.MeshStandardMaterial({color,roughness,metalness:.01,side:THREE.DoubleSide});
- const mesh=new THREE.Mesh(geometry,material);
- mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);
- return true;
-}
-function makeFittedGarment(parent,boneA,boneB,color,profile,fraction=1,segments=32){
- if(!parent||!boneA||!boneB)return false;
- parent.updateMatrixWorld(true);
- const start=new THREE.Vector3(),finish=new THREE.Vector3();
- boneA.getWorldPosition(start);boneB.getWorldPosition(finish);
- finish.lerp(start,1-Math.max(.15,Math.min(1,fraction)));
- const axis=finish.clone().sub(start),length=axis.length();
- if(length<.025||!Number.isFinite(length))return false;
- axis.normalize();
- let side=new THREE.Vector3(1,0,0);side.addScaledVector(axis,-side.dot(axis));
- if(side.lengthSq()<.001){side.set(0,0,1);side.addScaledVector(axis,-side.dot(axis));}
- side.normalize();
- const depth=new THREE.Vector3().crossVectors(axis,side).normalize();
- const vertices=[],indices=[];
- profile.forEach((ring,ri)=>{
-  const center=start.clone().addScaledVector(axis,length*ring[0]);
-  for(let i=0;i<segments;i++){
-   const angle=i/segments*Math.PI*2;
-   vertices.push(center.clone().addScaledVector(side,Math.cos(angle)*ring[1]).addScaledVector(depth,Math.sin(angle)*ring[2]));
-   if(ri>0){
-    const a=(ri-1)*segments+i,b=(ri-1)*segments+(i+1)%segments,c=ri*segments+i,d=ri*segments+(i+1)%segments;
-    indices.push(a,c,b,b,c,d);
+function makeSkinnedClothing(model,outfit){
+ const garments=[];
+ if(!model||!outfit)return garments;
+ model.updateMatrixWorld(true);
+ const modelBounds=new THREE.Box3().setFromObject(model);
+ const modelHeight=Math.max(.001,modelBounds.max.y-modelBounds.min.y);
+ const topOn=["tee","hoodie","tank"].includes(outfit.top);
+ const bottomOn=["pants","shorts","skirt"].includes(outfit.bottom);
+ const color=new THREE.Color(outfit.color||"#30384f");
+ const addShell=(source,region,materialColor,loose=false)=>{
+  const sourceGeometry=source.geometry;
+  const position=sourceGeometry.getAttribute("position");
+  const normal=sourceGeometry.getAttribute("normal");
+  const sourceIndex=sourceGeometry.index;
+  if(!position||!sourceIndex||!source.isSkinnedMesh||!source.skeleton)return false;
+  sourceGeometry.computeBoundingBox();
+  const indices=[];
+  const point=new THREE.Vector3();
+  const world=new THREE.Vector3();
+  const tri=new THREE.Vector3();
+  const low=region==="top"?.49:region==="shorts"?.48:.045;
+  const high=region==="top"?.91:region==="shorts"?.62:.55;
+  for(let i=0;i<sourceIndex.count;i+=3){
+   let sum=0;
+   for(let j=0;j<3;j++){
+    point.fromBufferAttribute(position,sourceIndex.getX(i+j));
+    world.copy(point).applyMatrix4(source.matrixWorld);
+    model.worldToLocal(world);
+    sum+=(world.y-modelBounds.min.y)/modelHeight;
+   }
+   const y=sum/3;
+   if(y>=low&&y<=high){
+    indices.push(sourceIndex.getX(i),sourceIndex.getX(i+1),sourceIndex.getX(i+2));
    }
   }
- });
- return makeGarmentMesh(boneA,vertices,indices,color);
-}
-function makeTailoredTop(model,bones,color,style){
- const lower=bones.hips||bones.spine,upper=bones.chest||bones.spine;
- if(!lower||!upper)return 0;
- const profile=style==="hoodie"
- ?[[0,.115,.075],[.12,.13,.085],[.35,.145,.09],[.65,.16,.095],[.86,.15,.09],[1,.135,.085]]
- :[[0,.105,.07],[.12,.12,.078],[.36,.145,.09],[.68,.155,.09],[.88,.145,.085],[1,.13,.08]];
- let made=makeFittedGarment(model,lower,upper,color,profile)?1:0;
- if(style!=="tank"){
-  const sleeve=[[0,.073,.068],[.12,.075,.069],[.72,.064,.06],[1,.058,.055]];
-  if(makeFittedGarment(model,bones.leftUpperArm,bones.leftForearm,color,sleeve,.62))made++;
-  if(makeFittedGarment(model,bones.rightUpperArm,bones.rightForearm,color,sleeve,.62))made++;
- }
- return made;
-}
-function makeSkirt(parent,hips,color){
- if(!parent||!hips)return false;
- parent.updateMatrixWorld(true);
- const center=new THREE.Vector3();hips.getWorldPosition(center);
- const vertices=[],indices=[],segments=40;
- const rings=[[0,.115,.078],[-.06,.125,.082],[-.17,.16,.105],[-.30,.205,.135],[-.34,.215,.14]];
- rings.forEach((ring,ri)=>{
-  for(let i=0;i<segments;i++){
-   const a=i/segments*Math.PI*2;
-   vertices.push(center.clone().add(new THREE.Vector3(Math.cos(a)*ring[1],ring[0],Math.sin(a)*ring[2])));
-   if(ri>0){
-    const x=(ri-1)*segments+i,y=(ri-1)*segments+(i+1)%segments,z=ri*segments+i,w=ri*segments+(i+1)%segments;
-    indices.push(x,z,y,y,z,w);
+  if(indices.length<9)return false;
+  const geometry=sourceGeometry.clone();
+  geometry.setIndex(indices);
+  const pos=geometry.getAttribute("position");
+  const norm=geometry.getAttribute("normal");
+  if(norm){
+   for(let i=0;i<pos.count;i++){
+    const n=new THREE.Vector3().fromBufferAttribute(norm,i).normalize();
+    const p=new THREE.Vector3().fromBufferAttribute(pos,i);
+    p.addScaledVector(n,loose?.018:.009);
+    pos.setXYZ(i,p.x,p.y,p.z);
    }
+   pos.needsUpdate=true;
+  }
+  geometry.computeVertexNormals();
+  const material=new THREE.MeshStandardMaterial({
+   color:materialColor,roughness:region==="skirt"?.66:.84,
+   metalness:0,side:THREE.DoubleSide
+  });
+  material.onBeforeCompile=shader=>{
+   shader.uniforms.uDmaClothTime={value:0};
+   shader.vertexShader="uniform float uDmaClothTime;\n"+shader.vertexShader;
+   shader.vertexShader=shader.vertexShader.replace(
+    "#include <begin_vertex>",
+    "#include <begin_vertex>\n#ifdef USE_SKINNING\ntransformed.x += sin(position.y * 8.0 + uDmaClothTime * 2.0) * "+(region==="skirt"?"0.012":"0.002")+";\ntransformed.z += cos(position.x * 7.0 + uDmaClothTime * 1.6) * "+(region==="skirt"?"0.009":"0.001")+";\n#endif"
+   );
+   material.userData.dmaShader=shader;
+  };
+  material.customProgramCacheKey=()=> "dma-cloth-v2-"+region;
+  const garment=new THREE.SkinnedMesh(geometry,material);
+  garment.name="DMA_Clothing_"+region;
+  garment.frustumCulled=false;
+  garment.castShadow=true;garment.receiveShadow=true;
+  garment.bind(source.skeleton,source.bindMatrix);
+  garment.bindMode=source.bindMode;
+  garment.bindMatrixInverse.copy(source.bindMatrixInverse);
+  garment.position.copy(source.position);
+  garment.quaternion.copy(source.quaternion);
+  garment.scale.copy(source.scale);
+  garment.updateMatrix();
+  source.parent.add(garment);
+  garment.userData.dmaCloth=true;
+  garment.userData.dmaClothRegion=region;
+  garments.push(garment);
+  return true;
+ };
+ model.traverse(source=>{
+  if(!source.isSkinnedMesh||source.userData.dmaCloth)return;
+  if(topOn)addShell(source,"top",color,true);
+  if(bottomOn){
+   const region=outfit.bottom==="shorts"?"shorts":outfit.bottom==="skirt"?"skirt":"pants";
+   addShell(source,region,color,region==="skirt");
   }
  });
- return makeGarmentMesh(hips,vertices,indices,color);
-}
-function makeSneaker(foot,color){
- if(!foot)return false;
- foot.updateMatrixWorld(true);
- const center=new THREE.Vector3();foot.getWorldPosition(center);
- const shoe=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshStandardMaterial({color,roughness:.58,metalness:.025}));
- shoe.scale.set(.075,.045,.14);
- shoe.position.copy(foot.worldToLocal(center.clone().add(new THREE.Vector3(0,-.025,.075))));
- shoe.castShadow=true;shoe.receiveShadow=true;foot.add(shoe);
- const sole=new THREE.Mesh(new THREE.SphereGeometry(1,24,12),new THREE.MeshStandardMaterial({color:"#e8e8e8",roughness:.75}));
- sole.scale.set(.077,.018,.142);sole.position.copy(shoe.position).add(new THREE.Vector3(0,-.027,0));
- sole.castShadow=true;foot.add(sole);
- return true;
+ return garments;
 }
 function applyClothingToModel(model,dancer){
- const outfit=dancer?.outfit;if(!outfit)return 0;
- const bones=findClothingBones(model),color=outfit.color||"#30384f",dark=outfit.detailColor||"#151b2a";
- let made=0;
- if(["tee","hoodie","tank"].includes(outfit.top))made+=makeTailoredTop(model,bones,color,outfit.top);
- if(outfit.bottom==="pants"||outfit.bottom==="shorts"){
-  const short=outfit.bottom==="shorts";
-  const leg=(thigh,shin,foot)=>{
-   if(makeFittedGarment(model,thigh,shin,color,[[0,.078,.068],[.15,.078,.068],[.5,.07,.06],[1,.058,.052]],short?.58:1))made++;
-   if(!short&&makeFittedGarment(model,shin,foot,color,[[0,.058,.052],[.25,.056,.05],[.75,.05,.045],[1,.045,.042]]))made++;
-  };
-  leg(bones.leftThigh,bones.leftShin,bones.leftFoot);
-  leg(bones.rightThigh,bones.rightShin,bones.rightFoot);
- }
- if(outfit.bottom==="skirt"&&makeSkirt(model,bones.hips||bones.spine,color))made++;
+ const outfit=dancer?.outfit;if(!outfit)return {count:0,meshes:[]};
+ const meshes=makeSkinnedClothing(model,outfit);
+ const bones=findClothingBones(model),dark=outfit.detailColor||"#151b2a";
  if(outfit.shoes==="sneakers"){
-  if(makeSneaker(bones.leftFoot,dark))made++;
-  if(makeSneaker(bones.rightFoot,dark))made++;
+  if(makeSneaker(bones.leftFoot,dark)){}
+  if(makeSneaker(bones.rightFoot,dark)){}
  }
- return made;
+ return {count:meshes.length,meshes};
 }
 function applyClothingItem(item){
  if(!state.editable)return;
@@ -404,11 +396,11 @@ function render3D(){
    model.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;if(node.material){const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(mat=>{if(mat){mat.needsUpdate=true;}});}}});
    g.add(model);
    g.updateMatrixWorld(true);model.updateMatrixWorld(true);
-   const clothingPartCount=applyClothingToModel(model,d);
+   const clothingResult=applyClothingToModel(model,d);
    const mixer=new THREE.AnimationMixer(model);
    const idle=state.characterAnimations.find(clip=>/idle/i.test(clip.name||""))||state.characterAnimations[0];
    if(idle)mixer.clipAction(idle).reset().play();
-   avatar={root:model,mixer,activeClipName:idle?.name||"",rig:null,clothingPartCount};
+   avatar={root:model,mixer,activeClipName:idle?.name||"",rig:null,clothingPartCount:clothingResult.count,clothingMeshes:clothingResult.meshes};
    state.mixers.push(mixer);
   }else{
    avatar=createDmaDancer(d);g.add(avatar.root);
@@ -505,6 +497,7 @@ const STEP_DANCE_CLIPS={
  "afro-rebond":"Dance Bounce","afro-lateral":"Dance Side Step","epaule":"Dance Sway","kpop-sync":"Dance Groove","kpop-arms":"Dance Point"
 };
 function update3DPose(t){
+ state.avatarParts.forEach(avatar=>{(avatar?.clothingMeshes||[]).forEach(mesh=>{const shader=mesh.material?.userData?.dmaShader;if(shader?.uniforms?.uDmaClothTime)shader.uniforms.uDmaClothTime.value=t;});});
  const activeStep=state.steps
   .filter(s=>t>=Number(s.startTime||0)&&t<Number(s.startTime||0)+Number(s.duration||0))
   .sort((a,b)=>Number(b.startTime||0)-Number(a.startTime||0))[0]||null;
