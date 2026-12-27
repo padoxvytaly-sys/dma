@@ -686,3 +686,16 @@ button:disabled {
 .studio-makeup-custom label{font-size:12px;color:var(--muted)}
 .studio-makeup-custom input[type=color]{width:42px;height:38px;padding:3px;border:1px solid var(--border);border-radius:8px;background:#090d18}
 .studio-makeup-custom button{font-size:11px;padding:8px}
+
+/* Sélection fille/garçon et bibliothèque de vêtements du studio */
+#studioDancerGender{min-width:100px;padding:9px;border:1px solid var(--border);border-radius:9px;background:#090d18;color:var(--text)}
+.studio-clothing-library{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:9px 0}
+.studio-clothing-card{display:grid;grid-template-columns:38px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;gap:2px 9px;padding:9px;text-align:left;color:var(--text);background:#1c2740;border:1px solid var(--border);border-radius:10px;cursor:pointer}
+.studio-clothing-card:hover,.studio-clothing-card.active{border-color:var(--primary);background:#30244e}
+.studio-clothing-swatch{grid-row:span 2;width:36px;height:36px;border-radius:9px;border:1px solid #ffffff55;background:linear-gradient(145deg,#343b58 0 52%,#171b2b 53%)}
+.studio-clothing-swatch.scene{background:linear-gradient(145deg,#8d285b 0 52%,#d6b65b 53%)}
+.studio-clothing-swatch.sport{background:linear-gradient(145deg,#256c85 0 52%,#172f46 53%)}
+.studio-clothing-swatch.casual{background:linear-gradient(145deg,#6b8f71 0 52%,#394b3b 53%)}
+.studio-clothing-swatch.black{background:linear-gradient(145deg,#292929 0 52%,#090909 53%)}
+.studio-clothing-swatch.white{background:linear-gradient(145deg,#e8e8e8 0 52%,#c8c8c8 53%)}
+.studio-clothing-card strong{font-size:12px}.studio-clothing-card small{font-size:10px;color:var(--muted)}
