@@ -510,7 +510,7 @@ function update3DPose(t){
   const beat=progress*Math.PI*4;
   const wave=Math.sin(beat+index*.18),alt=Math.sin(beat+Math.PI+index*.18);
   const soft=Math.sin(beat*.5+index*.25);
-  const id=activeStep?.baseId||"idle";
+  const id=activeStep?.motionKey||activeStep?.baseId||"idle";
   const left=rig.legs[0],right=rig.legs[1];
   const arms=rig.arms;
   const poseNodes=[rig.root,rig.pelvis,rig.spine,rig.chest,rig.head,...arms,...arms.flatMap(a=>[a.userData.elbow,a.userData.hand]),...rig.legs,...rig.legs.flatMap(l=>[l.userData.knee,l.userData.ankle])];
@@ -645,10 +645,153 @@ const BASE_STEPS=[
 {id:"kpop-sync",name:"Pas synchronisé",category:"K-pop",level:"Débutant",duration:4,description:"Répéter une combinaison simple et précise à l’unisson.",move:[0,-.08],symbol:"✦"},
 {id:"kpop-arms",name:"Gestes des bras",category:"K-pop",level:"Débutant",duration:4,description:"Enchaîner des positions de bras nettes sur les temps.",move:[0,0],symbol:"✧"}
 ];
+
+const EXTRA_STYLE_STEPS=(()=>{
+ const variants=[
+  {label:"à gauche",desc:"Déplacement orienté vers la gauche.",sign:-1},
+  {label:"à droite",desc:"Déplacement orienté vers la droite.",sign:1},
+  {label:"avec bras ouverts",desc:"Accentue le mouvement avec les bras ouverts.",sign:0},
+  {label:"avec changement de niveau",desc:"Ajoute une flexion puis une remontée contrôlée.",sign:0},
+  {label:"en déplacement",desc:"Réalise le pas en avançant légèrement.",sign:0}
+ ];
+ const packs={
+ "Débutants":[
+  ["step-touch","Step-touch","Rassembler le pied après un pas latéral.",[.08,0],"Débutant"],
+  ["marche-rythmee","Marche rythmée","Marcher en alternant les appuis.",[0,0],"Débutant"],
+  ["pas-chasse","Pas chassé","Enchaîner deux appuis glissés sur le côté.",[.12,0],"Débutant"],
+  ["pas-cote","Pas de côté","Transférer le poids d'un pied vers l'autre.",[.1,0],"Débutant"],
+  ["bounce","Rebond doux","Fléchir puis étendre les genoux sur le tempo.",[0,0],"Débutant"],
+  ["v-step","V-step","Ouvrir puis refermer les pieds en dessinant un V.",[.08,0],"Débutant"],
+  ["heel-toe","Talon-pointe","Alterner talon et pointe pour orienter le pied.",[.04,0],"Débutant"],
+  ["pivot","Demi-tour contrôlé","Pivoter sur un appui puis retrouver l'équilibre.",[0,0],"Intermédiaire"],
+  ["pas-glisse","Glissé latéral","Faire glisser le pied sans perdre l'axe.",[.1,0],"Débutant"],
+  ["ondulation","Ondulation douce","Faire voyager le mouvement dans le buste.",[0,0],"Débutant"],
+  ["epaule","Épaules alternées","Marquer le rythme avec les épaules.",[0,0],"Débutant"],
+  ["top-rock","Pas croisé","Croiser puis décroiser les appuis.",[.06,0],"Intermédiaire"],
+  ["kpop-arms","Bras en diagonale","Placer les bras dans des lignes nettes.",[0,0],"Débutant"],
+  ["afro-rebond","Rebond alterné","Marquer le rythme avec un rebond souple.",[0,.02],"Débutant"],
+  ["tour","Tour simple","Préparer, tourner puis stabiliser.",[0,0],"Intermédiaire"],
+  ["body-wave","Vague du buste","Enchaîner une ondulation du torse.",[0,0],"Intermédiaire"],
+  ["marche-rythmee","Marche en diagonale","Marcher en changeant légèrement de direction.",[.05,-.03],"Débutant"],
+  ["pas-chasse","Chassé-retour","Faire un chassé puis revenir au point de départ.",[.1,0],"Débutant"],
+  ["bounce","Rebond latéral","Combiner rebond et transfert de poids.",[.04,0],"Débutant"],
+  ["step-touch","Step-touch croisé","Ajouter un léger croisé au rassemblement.",[.07,0],"Débutant"]
+ ],
+ "Hip-hop / Street":[
+  ["top-rock","Top rock","Pas debout avec changements d'appuis.",[.08,0],"Débutant"],
+  ["running-man","Running man","Alterner les jambes comme une course sur place.",[0,-.03],"Intermédiaire"],
+  ["cabbage-patch","Cabbage patch","Dessiner des cercles avec les bras.",[0,0],"Débutant"],
+  ["bart-simpson","Bart Simpson","Associer un déplacement et un geste des bras.",[.04,0],"Débutant"],
+  ["heel-toe","Heel-toe","Pivoter les appuis avec talon et pointe.",[.04,0],"Intermédiaire"],
+  ["body-wave","Body wave","Faire circuler une vague dans le corps.",[0,0],"Intermédiaire"],
+  ["bounce","Bounce","Marquer le beat avec une flexion rythmique.",[0,0],"Débutant"],
+  ["v-step","V-step","Ouvrir et fermer les pieds en V.",[.08,0],"Débutant"],
+  ["pas-cote","Brooklyn step","Déplacer le poids avec une attitude relâchée.",[.08,0],"Intermédiaire"],
+  ["patty-duck","Party groove","Combiner rebond et accent des épaules.",[0,0],"Débutant"],
+  ["running-man","Shuffle step","Alterner glissé et levée de genou.",[.02,0],"Intermédiaire"],
+  ["top-rock","Cross step","Croiser et ouvrir les appuis.",[.06,0],"Débutant"],
+  ["epaule","Shoulder pop","Marquer des accents rapides d'épaules.",[0,0],"Débutant"],
+  ["kpop-arms","Arm wave","Enchaîner une vague des bras.",[0,0],"Intermédiaire"],
+  ["pivot","Brooklyn pivot","Ajouter un pivot à un pas debout.",[.02,0],"Intermédiaire"],
+  ["pas-chasse","Side groove","Chasser latéralement sur le rythme.",[.1,0],"Débutant"],
+  ["bounce","Criss-cross","Croiser et décroiser les pieds avec rebond.",[.04,0],"Intermédiaire"],
+  ["body-wave","Chest pop","Marquer une contraction puis relâcher le buste.",[0,0],"Intermédiaire"],
+  ["cabbage-patch","Reel arms","Faire tourner les bras avec un rebond.",[0,0],"Débutant"],
+  ["heel-toe","Toe pivot","Pivoter sur les pointes puis reposer les talons.",[.03,0],"Intermédiaire"]
+ ],
+ "Moderne / Lyrical":[
+  ["pas-glisse","Glissé","Déplacer le pied en douceur.",[.12,-.02],"Débutant"],
+  ["ondulation","Contraction-release","Contracter puis relâcher le buste.",[0,0],"Intermédiaire"],
+  ["pivot","Pivot en dedans","Tourner en contrôlant l'axe.",[0,0],"Intermédiaire"],
+  ["tour","Tour déboulé","Enchaîner une rotation préparée.",[0,0],"Intermédiaire"],
+  ["body-wave","Body wave","Laisser passer une vague du bassin au torse.",[0,0],"Intermédiaire"],
+  ["pas-chasse","Chassé fluide","Glisser d'un appui vers l'autre.",[.12,0],"Débutant"],
+  ["step-touch","Pas lié","Lier deux appuis sans rupture.",[.08,0],"Débutant"],
+  ["marche-rythmee","Marche expressive","Marcher avec une intention et un regard.",[.04,0],"Débutant"],
+  ["epaule","Inclinaison du buste","Incliner le haut du corps avec contrôle.",[0,0],"Débutant"],
+  ["pivot","Demi-pivot","Effectuer une demi-rotation stable.",[0,0],"Débutant"],
+  ["tour","Tour en attitude","Tourner en gardant une jambe en attitude.",[0,0],"Avancé"],
+  ["pas-cote","Déplacement courbe","Suivre une trajectoire arrondie.",[.08,.03],"Débutant"],
+  ["ondulation","Onde des bras","Faire voyager une ondulation dans les bras.",[0,0],"Intermédiaire"],
+  ["body-wave","Vague descendante","Faire descendre une vague dans le torse.",[0,0],"Intermédiaire"],
+  ["pas-glisse","Glissé en diagonale","Glisser en diagonale avec fluidité.",[.08,-.05],"Intermédiaire"],
+  ["tour","Tour soutenu","Préparer et terminer une rotation en équilibre.",[0,0],"Intermédiaire"],
+  ["pas-chasse","Chassé en courbe","Décrire une courbe avec des pas chassés.",[.1,.03],"Intermédiaire"],
+  ["pivot","Pivot avec ouverture","Pivoter puis ouvrir les bras.",[0,0],"Intermédiaire"],
+  ["ondulation","Vague latérale","Faire voyager l'ondulation d'un côté à l'autre.",[0,0],"Débutant"],
+  ["step-touch","Pas suspendu","Marquer une suspension avant de rassembler.",[.06,0],"Débutant"]
+ ],
+ "Afro":[
+  ["afro-rebond","Rebond afro","Rebondir souplement dans les jambes.",[0,.03],"Débutant"],
+  ["afro-lateral","Déplacement latéral","Transférer le poids de côté en rythme.",[.12,0],"Débutant"],
+  ["epaule","Jeu d'épaules","Alterner les accents d'épaules.",[0,0],"Débutant"],
+  ["bounce","Bounce bas","Garder un rebond souple et ancré.",[0,0],"Débutant"],
+  ["pas-cote","Pas latéral ancré","Déplacer le bassin avec les appuis.",[.1,0],"Débutant"],
+  ["top-rock","Cross step afro","Croiser puis ouvrir les pieds.",[.06,0],"Intermédiaire"],
+  ["running-man","Skank step","Alterner les jambes avec un rebond.",[0,.02],"Intermédiaire"],
+  ["cabbage-patch","Cercles de bras","Dessiner des cercles avec les bras.",[0,0],"Débutant"],
+  ["body-wave","Vague du torse","Faire circuler une vague dans le buste.",[0,0],"Intermédiaire"],
+  ["heel-toe","Talon-pointe afro","Alterner les appuis talon-pointe.",[.04,0],"Débutant"],
+  ["pas-chasse","Chassé rebondi","Faire un chassé avec un rebond régulier.",[.1,0],"Débutant"],
+  ["v-step","Ouverture en V","Ouvrir et refermer les appuis.",[.08,0],"Débutant"],
+  ["patty-duck","Pas festif","Associer rebond et mouvement des bras.",[0,0],"Débutant"],
+  ["afro-lateral","Pas croisé latéral","Croiser puis déplacer le poids de côté.",[.1,0],"Intermédiaire"],
+  ["epaule","Épaule alternée rapide","Alterner des accents courts d'épaules.",[0,0],"Intermédiaire"],
+  ["afro-rebond","Rebond en diagonale","Rebondir en avançant légèrement.",[.02,-.04],"Débutant"],
+  ["pas-glisse","Glissé afro","Glisser le pied en gardant le rebond.",[.1,0],"Intermédiaire"],
+  ["pivot","Pivot ancré","Pivoter sans perdre les appuis.",[0,0],"Intermédiaire"],
+  ["marche-rythmee","Marche syncopée","Décaler les accents dans la marche.",[.03,0],"Débutant"],
+  ["bounce","Double rebond","Marquer deux rebonds sur la mesure.",[0,0],"Débutant"]
+ ],
+ "K-pop":[
+  ["kpop-sync","Pas synchronisé","Répéter des appuis précis sur les temps.",[0,-.06],"Débutant"],
+  ["kpop-arms","Gestes angulaires","Enchaîner des positions de bras nettes.",[0,0],"Débutant"],
+  ["step-touch","Step-touch net","Réaliser un pas latéral précis.",[.08,0],"Débutant"],
+  ["v-step","V-step synchro","Ouvrir et fermer les pieds ensemble.",[.08,0],"Débutant"],
+  ["running-man","Knee lift","Alterner les genoux sur le beat.",[0,-.03],"Intermédiaire"],
+  ["pivot","Pivot précis","Tourner puis s'arrêter sur un accent.",[0,0],"Intermédiaire"],
+  ["body-wave","Wave isolée","Faire passer une vague dans le torse.",[0,0],"Intermédiaire"],
+  ["epaule","Shoulder hit","Marquer un accent d'épaule net.",[0,0],"Débutant"],
+  ["top-rock","Cross step synchro","Croiser les appuis sur le temps.",[.06,0],"Débutant"],
+  ["pas-chasse","Chassé formation","Déplacer les appuis latéralement.",[.1,0],"Débutant"],
+  ["cabbage-patch","Arm circles","Dessiner un cercle précis avec les bras.",[0,0],"Intermédiaire"],
+  ["heel-toe","Heel-toe pop","Alterner talon-pointe avec accents.",[.03,0],"Intermédiaire"],
+  ["bounce","Bounce synchro","Marquer un rebond commun sur le beat.",[0,0],"Débutant"],
+  ["pas-cote","Side hit","Déplacer le poids avec un arrêt net.",[.08,0],"Débutant"],
+  ["tour","Turn and pose","Tourner puis finir sur une pose stable.",[0,0],"Intermédiaire"],
+  ["ondulation","Body roll","Enchaîner une ondulation contrôlée.",[0,0],"Intermédiaire"],
+  ["marche-rythmee","Marches en formation","Avancer avec des pas synchronisés.",[0,-.05],"Débutant"],
+  ["bart-simpson","Pointing arms","Placer les bras en diagonale sur les accents.",[.02,0],"Débutant"],
+  ["afro-rebond","Bounce accentué","Ajouter un rebond sur les accents musicaux.",[0,0],"Débutant"],
+  ["pas-glisse","Slide synchro","Glisser puis bloquer sur le temps.",[.1,0],"Intermédiaire"]
+ ]
+ };
+ const result=[];
+ Object.entries(packs).forEach(([category,templates],catIndex)=>{
+  const existing=BASE_STEPS.filter(s=>s.category===category).length;
+  let needed=Math.max(0,100-existing),made=0;
+  templates.forEach((tpl,ti)=>{
+   variants.forEach((variant,vi)=>{
+    if(made>=needed)return;
+    const [motionKey,label,description,move,level]=tpl;
+    const id="extra-"+catIndex+"-"+ti+"-"+vi;
+    const dir=variant.sign;
+    const adjusted=[dir?Math.abs(move[0])*dir:move[0],variant.label==="en déplacement"?(move[1]||-.025):move[1]];
+    result.push({id,name:label+" — "+variant.label,category,level,duration:4,description:description+" "+variant.desc,move:adjusted,symbol:["↔","↕","⟳","〰","✦"][vi],motionKey});
+    made++;
+   });
+  });
+ });
+ return result;
+})();
+BASE_STEPS.push(...EXTRA_STYLE_STEPS);
+
 function renderStepLibrary(){
  const root=$("studioStepLibrary");if(!root)return;
  const filter=$("studioStepCategory")?.value||"Tous";
  root.innerHTML="";
+ const counts={};BASE_STEPS.forEach(s=>counts[s.category]=(counts[s.category]||0)+1);
+ const count=document.createElement("p");count.className="status-message";count.textContent=(filter==="Tous"?Object.values(counts).reduce((a,b)=>a+b,0):counts[filter]||0)+" pas disponibles"+(filter==="Tous"?" au total":" dans "+filter);root.appendChild(count);
  BASE_STEPS.filter(s=>filter==="Tous"||s.category===filter).forEach(step=>{
   const card=document.createElement("article");card.className="studio-step-card";
   const preview=document.createElement("div");preview.className="studio-step-preview";preview.textContent=step.symbol;preview.title="Aperçu symbolique du pas";
@@ -674,7 +817,7 @@ function addBaseStep(step,durationValue=step.duration){
  const duration=Math.max(1,Math.min(30,Number(durationValue)||4));
  const startPositions=state.dancers.map(d=>({id:d.id,x:d.x,y:d.y}));
  const endPositions=state.dancers.map(d=>({id:d.id,x:Math.max(.05,Math.min(.95,d.x+(step.move?.[0]||0))),y:Math.max(.08,Math.min(.92,d.y+(step.move?.[1]||0)))}));
- const stepItem={id:crypto.randomUUID(),baseId:step.id,name:step.name,category:step.category,level:step.level,description:step.description,startTime:start,duration};
+ const stepItem={id:crypto.randomUUID(),baseId:step.id,motionKey:step.motionKey||step.id,name:step.name,category:step.category,level:step.level,description:step.description,startTime:start,duration};
  state.steps.push(stepItem);
  if(state.dancers.length){
   state.frames.push({time:start,stepId:stepItem.id,positions:startPositions},{time:start+duration,stepId:stepItem.id,positions:endPositions});
