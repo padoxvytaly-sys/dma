@@ -488,7 +488,9 @@ function update3DPose(t){
   .sort((a,b)=>Number(b.startTime||0)-Number(a.startTime||0))[0]||null;
  state.avatarParts.forEach((avatar,index)=>{
   if(avatar?.mixer){
-   const wanted=activeStep?(STEP_DANCE_CLIPS[activeStep.motionKey||activeStep.baseId]||"Dance Groove"):"Idle";
+   const isVirtualLift=activeStep?.category==="Portés & figures";
+   const participates=!isVirtualLift||index<Math.max(2,Number(activeStep.participantCount)||2);
+   const wanted=activeStep?(participates?(STEP_DANCE_CLIPS[activeStep.motionKey||activeStep.baseId]||"Dance Groove"):"Idle"):"Idle";
    const clip=state.characterAnimations.find(c=>(c.name||"").toLowerCase()===wanted.toLowerCase())
     ||(activeStep?state.characterAnimations.find(c=>/^dance/i.test(c.name||"")):null)
     ||state.characterAnimations.find(c=>/idle/i.test(c.name||""))
@@ -500,7 +502,7 @@ function update3DPose(t){
      avatar.activeClipName=clip.name;
     }
     const localTime=activeStep?Math.max(0,t-Number(activeStep.startTime||0)):Math.max(0,t);
-    avatar.mixer.setTime(localTime%Math.max(.001,clip.duration));
+    avatar.mixer.setTime((localTime+(activeStep?.motionKey==="domino-wave"?index*.28:0))%Math.max(.001,clip.duration));
    }
    return;
   }
@@ -850,13 +852,15 @@ function addBaseStep(step,durationValue=step.duration,participantCountValue=null
    const sorted=[...state.dancers].sort((a,b)=>a.y-b.y);
    const rows=[];sorted.forEach(d=>{let row=rows.find(r=>Math.abs(r[0].y-d.y)<.13);if(!row){row=[];rows.push(row);}row.push(d);});
    const snapshots=[...startPositions.map(p=>({...p}))];
+   state.frames.push({time:start,stepId:stepItem.id,positions:snapshots.map(x=>({...x}))});
+   let eventIndex=0;
    rows.forEach((row,rowIndex)=>{
     const ordered=row.slice().sort((a,b)=>rowIndex%2===0?a.x-b.x:b.x-a.x);
     ordered.forEach((d,orderIndex)=>{
      const p=snapshots.find(x=>x.id===d.id);if(!p)return;
      const direction=rowIndex%2===0?1:-1;
      p.x=Math.max(.05,Math.min(.95,p.x+direction*.012));
-     const eventTime=start+((rowIndex*ordered.length+orderIndex+1)/(Math.max(1,state.dancers.length)))*duration*.8;
+     const eventTime=start+((++eventIndex)/(Math.max(1,state.dancers.length)))*duration*.8;
      state.frames.push({time:eventTime,stepId:stepItem.id,positions:snapshots.map(x=>({...x}))});
     });
    });
