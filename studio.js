@@ -68,8 +68,8 @@ async function init3D(){
    };
    loop();
    render3D();
-   status("Moteur 3D démarré. Personnages DMA générés directement dans le studio.");
-   const characterLabel=$("studioCharacterStatus");if(characterLabel)characterLabel.textContent="Personnage 3D DMA intégré : visage, cheveux et articulations générés sans fichier externe.";
+   status("Moteur 3D démarré. Chargement du personnage humain riggé…");
+   loadBuiltInCharacter($("studioBuiltInCharacter")?.value||"woman-average");
    return true;
   }catch(e){
    console.error("Démarrage du moteur 3D impossible",e);
@@ -214,10 +214,28 @@ function toggleStudioPreview(){const button=$("studioPreviewRender"),audio=$("st
 function render3D(){
  if(!state.scene)return;
  state.avatarGroups.forEach(g=>state.scene.remove(g));
+ state.mixers.forEach(m=>m.stopAllAction());
  state.avatarGroups=[];state.avatarParts=[];state.mixers=[];state.avatarAnimationControllers=[];
  state.dancers.forEach(d=>{
   const g=new THREE.Group();g.position.set((d.x-.5)*8,0,(d.y-.5)*5);
-  const avatar=createDmaDancer(d);g.add(avatar.root);
+  let avatar;
+  if(state.characterTemplate&&SkeletonUtils?.clone){
+   const model=SkeletonUtils.clone(state.characterTemplate);
+   model.updateMatrixWorld(true);
+   const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
+   const scale=1.65/Math.max(.001,size.y);
+   model.scale.multiplyScalar(scale);
+   model.position.y-=bounds.min.y*scale;
+   model.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;if(node.material){const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(mat=>{if(mat){mat.needsUpdate=true;}});}}});
+   g.add(model);
+   const mixer=new THREE.AnimationMixer(model);
+   const idle=state.characterAnimations.find(clip=>/idle/i.test(clip.name||""))||state.characterAnimations[0];
+   if(idle)mixer.clipAction(idle).reset().play();
+   avatar={root:model,mixer,activeClipName:idle?.name||"",rig:null};
+   state.mixers.push(mixer);
+  }else{
+   avatar=createDmaDancer(d);g.add(avatar.root);
+  }
   state.avatarParts.push(avatar);state.scene.add(g);state.avatarGroups.push(g);
  });
 }const MAKEUP_PRESETS={
@@ -270,13 +288,16 @@ const BUILTIN_CHARACTERS={
 const BUILTIN_DANCE_CLIPS="https://characters.vinish.dev/vd-humanoid/a10-dance-emotions.glb";
 async function loadBuiltInCharacter(kind){
  const label=$("studioCharacterStatus");
- if(!GLTFLoaderClass){if(label)label.textContent="Démarre la vue 3D pour charger le personnage intégré.";return;}
+ if(!GLTFLoaderClass){if(label)label.textContent="Ouvre la vue 3D pour charger le personnage.";return;}
  const url=BUILTIN_CHARACTERS[kind]||BUILTIN_CHARACTERS["woman-average"];
- if(label)label.textContent="Chargement du personnage 3D intégré…";
+ if(label)label.textContent="Téléchargement du vrai personnage 3D (squelette 65 os)…";
  try{
   const loader=new GLTFLoaderClass();
   const body=await loader.loadAsync(url);
   if(!body.scene)throw new Error("Le modèle ne contient pas de personnage.");
+  let boneCount=0,skinnedMeshes=0;
+  body.scene.traverse(node=>{if(node.isSkinnedMesh&&node.skeleton){skinnedMeshes++;boneCount=Math.max(boneCount,node.skeleton.bones.length);}});
+  if(!skinnedMeshes||boneCount!==65)throw new Error("Le modèle reçu ne possède pas le squelette attendu de 65 os (détecté : "+boneCount+").");
   let clips=Array.isArray(body.animations)?body.animations.slice():[];
   try{
    const dance=await loader.loadAsync(BUILTIN_DANCE_CLIPS);
@@ -288,13 +309,13 @@ async function loadBuiltInCharacter(kind){
   state.characterModelUrl=url;
   populateDanceAnimations();
   render3D();
-  if(label)label.textContent="Personnage intégré chargé : "+(kind==="man-average"?"Homme":"Femme")+". Aucun fichier à importer.";
-  $("studioDanceStatus").textContent=clips.some(clip=>/^Dance/i.test(clip.name||""))?"Personnage prêt : les animations de danse intégrées sont disponibles.":"Personnage prêt, mais les clips de danse n'ont pas pu être chargés.";
+  if(label)label.textContent="Personnage humain 3D chargé · squelette vérifié : 65 os · "+skinnedMeshes+" maillage(s) articulé(s).";
+  $("studioDanceStatus").textContent=clips.some(clip=>/^Dance/i.test(clip.name||""))?"Personnage prêt : clips de danse chargés et synchronisés avec la chronologie.":"Personnage prêt ; animations de danse externes indisponibles, mouvements intégrés utilisés en secours.";
  }catch(e){
   console.error("Chargement du personnage DMA impossible",e);
-  if(label)label.textContent="Modèle distant indisponible : personnage de secours affiché. Vérifie la connexion pour charger le modèle détaillé.";
+  if(label)label.textContent="Chargement du modèle 65 os impossible : "+e.message;
   if(state.scene)render3D();
-  status("Le modèle détaillé n’a pas pu être téléchargé ; le personnage de secours reste affiché.",true);
+  status("Le personnage 65 os n’a pas pu être chargé. Le modèle de secours reste visible.",true);
  }
 }
 async function loadCharacterModel(file){if(!file)return;if(!/\.(glb|gltf)$/i.test(file.name)){status("Choisis un fichier .glb ou .gltf.",true);return;}if(!GLTFLoaderClass){const ready=await init3D();if(!ready||!GLTFLoaderClass){$("studioCharacterStatus").textContent="Le moteur 3D n’a pas pu démarrer. Ouvre la vue 3D pour lire le détail dans le message du studio.";return;}}const label=$("studioCharacterStatus");label.textContent="Chargement et vérification du personnage…";try{const loader=new GLTFLoaderClass();const data=await file.arrayBuffer();const gltf=await new Promise((resolve,reject)=>loader.parse(data,"",resolve,reject));if(!gltf.scene)throw new Error("Le fichier ne contient pas de scène 3D.");state.characterTemplate=gltf.scene;state.characterAnimations=gltf.animations||[];state.selectedDanceIndex=0;state.characterModelUrl=file.name;populateDanceAnimations();render3D();label.textContent="Personnage chargé : "+file.name+" · "+(state.characterAnimations.length?state.characterAnimations.length+" animation(s) intégrée(s)":"aucun clip d’animation détecté")+". Le modèle reste chargé dans cette session.";if(state.characterAnimations.length){$("studioDanceStatus").textContent="Choisis une animation : elle se répétera en boucle et suivra le temps de la musique.";}else{$("studioDanceStatus").textContent="Ce modèle ne contient aucun mouvement. Importe un modèle riggé avec des animations de danse pour qu’il puisse réellement danser.";}status("Modèle 3D importé. "+(state.characterAnimations.length?"Sélectionne un mouvement de danse.":"Aucune animation de danse intégrée : il faut ajouter un modèle animé."));}catch(e){label.textContent="Import impossible : "+e.message;status("Le modèle 3D n’a pas pu être lu.",true);}}
@@ -310,6 +331,23 @@ function update3DPose(t){
   .filter(s=>t>=Number(s.startTime||0)&&t<Number(s.startTime||0)+Number(s.duration||0))
   .sort((a,b)=>Number(b.startTime||0)-Number(a.startTime||0))[0]||null;
  state.avatarParts.forEach((avatar,index)=>{
+  if(avatar?.mixer){
+   const wanted=activeStep?(STEP_DANCE_CLIPS[activeStep.baseId]||"Dance Groove"):"Idle";
+   const clip=state.characterAnimations.find(c=>(c.name||"").toLowerCase()===wanted.toLowerCase())
+    ||(activeStep?state.characterAnimations.find(c=>/^dance/i.test(c.name||"")):null)
+    ||state.characterAnimations.find(c=>/idle/i.test(c.name||""))
+    ||state.characterAnimations[0];
+   if(clip){
+    if(avatar.activeClipName!==clip.name){
+     avatar.mixer.stopAllAction();
+     avatar.mixer.clipAction(clip).reset().play();
+     avatar.activeClipName=clip.name;
+    }
+    const localTime=activeStep?Math.max(0,t-Number(activeStep.startTime||0)):Math.max(0,t);
+    avatar.mixer.setTime(localTime%Math.max(.001,clip.duration));
+   }
+   return;
+  }
   const rig=avatar?.rig;if(!rig)return;
   const duration=Math.max(.5,Number(activeStep?.duration)||4);
   const progress=activeStep?Math.max(0,Math.min(1,(t-Number(activeStep.startTime||0))/duration)):0;
@@ -539,7 +577,7 @@ $("studioPreviewRender")?.addEventListener("click",toggleStudioPreview);
 $("studioSeek")?.addEventListener("input",e=>{$("studioAudio").currentTime=Number(e.target.value)/10;});
 $("studioVideo")?.addEventListener("change",e=>{const f=e.target.files?.[0];if(!f)return;if(state.videoUrl)URL.revokeObjectURL(state.videoUrl);state.videoUrl=URL.createObjectURL(f);$("studioVideoPreview").src=state.videoUrl;$("studioVideoPreview").load();$("studioVideoStatus").textContent="Aperçu prêt : regarde la vidéo tout en travaillant sur la scène. Clique sur Conserver la vidéo pour la retrouver plus tard.";});
 $("studioKeepVideo")?.addEventListener("click",keepVideo);
-$("studioBuiltInCharacter")?.addEventListener("change",()=>{const label=$("studioCharacterStatus");if(label)label.textContent="Les personnages DMA sont générés directement dans le studio ; aucun modèle externe à télécharger.";});
+$("studioBuiltInCharacter")?.addEventListener("change",e=>loadBuiltInCharacter(e.target.value));
  $("studioCharacterModel")?.addEventListener("change",e=>loadCharacterModel(e.target.files?.[0]));
 $("studioDanceAnimation")?.addEventListener("change",e=>selectDanceAnimation(e.target.value));
 document.querySelectorAll(".studio-makeup-card").forEach(button=>button.addEventListener("click",()=>applyMakeup(button.dataset.makeup)));
