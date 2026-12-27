@@ -647,12 +647,26 @@ function update3DPose(t){
     arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.2+(i===0?wave:alt)*.22);});
   }
   if(id==="freeze"){
-   const hold=Math.max(0,Math.min(1,(progress-.18)/.22));
-   rig.root.position.y=-.12*hold;
-   rig.chest.rotation.z=.24*hold;rig.spine.rotation.x=-.12*hold;
-   arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.95+hold*.28);a.userData.elbow.rotation.x=.72*hold;});
-   left.rotation.x=-.55*hold;right.rotation.x=.32*hold;
-   left.userData.knee.rotation.x=.35*hold;right.userData.knee.rotation.x=.6*hold;
+   // Pose de freeze stylisée pour l'avatar : corps abaissé et incliné près du sol.
+   const hold=Math.max(0,Math.min(1,(progress-.08)/.3));
+   rig.root.position.y=.62-.30*hold;
+   rig.root.rotation.z=(index%2?-1:1)*1.12*hold;
+   rig.root.rotation.x=.18*hold;
+   rig.pelvis.rotation.z=-.28*hold;
+   rig.spine.rotation.x=-.32*hold;
+   rig.chest.rotation.z=.22*hold;
+   rig.head.rotation.x=-.18*hold;
+   arms.forEach((a,i)=>{
+    const side=i===0?-1:1;
+    a.rotation.z=side*(.95+hold*.38);
+    a.rotation.x=(i===0?1:-1)*.32*hold;
+    a.userData.elbow.rotation.x=.85*hold;
+    a.userData.elbow.rotation.z=side*.22*hold;
+   });
+   left.rotation.x=-.82*hold;right.rotation.x=.48*hold;
+   left.rotation.z=-.28*hold;right.rotation.z=.24*hold;
+   left.userData.knee.rotation.x=.72*hold;right.userData.knee.rotation.x=.9*hold;
+   left.userData.ankle.rotation.x=-.22*hold;right.userData.ankle.rotation.x=.18*hold;
   }else if(id==="headspin"){
    rig.root.rotation.y=progress*Math.PI*6;
    rig.root.position.y=.12+Math.sin(progress*Math.PI*8)*.025;
