@@ -537,7 +537,8 @@ function update3DPose(t){
   const rig=avatar?.rig;if(!rig)return;
   const duration=Math.max(.5,Number(activeStep?.duration)||4);
   const progress=activeStep?Math.max(0,Math.min(1,(t-Number(activeStep.startTime||0))/duration)):0;
-  const beat=progress*Math.PI*4;
+  const dominoOffset=activeStep?.motionKey==="domino-wave"?index*.72:0;
+  const beat=progress*Math.PI*4-dominoOffset;
   const wave=Math.sin(beat+index*.18),alt=Math.sin(beat+Math.PI+index*.18);
   const soft=Math.sin(beat*.5+index*.25);
   const id=activeStep?.motionKey||activeStep?.baseId||"idle";
@@ -644,6 +645,49 @@ function update3DPose(t){
     rig.pelvis.rotation.y=soft*.06;
     left.rotation.x=wave*.12;right.rotation.x=alt*.12;
     arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.2+(i===0?wave:alt)*.22);});
+  }
+  if(id==="freeze"){
+   const hold=Math.max(0,Math.min(1,(progress-.18)/.22));
+   rig.root.position.y=-.12*hold;
+   rig.chest.rotation.z=.24*hold;rig.spine.rotation.x=-.12*hold;
+   arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.95+hold*.28);a.userData.elbow.rotation.x=.72*hold;});
+   left.rotation.x=-.55*hold;right.rotation.x=.32*hold;
+   left.userData.knee.rotation.x=.35*hold;right.userData.knee.rotation.x=.6*hold;
+  }else if(id==="headspin"){
+   rig.root.rotation.y=progress*Math.PI*6;
+   rig.root.position.y=.12+Math.sin(progress*Math.PI*8)*.025;
+   rig.chest.rotation.x=.35;rig.head.rotation.z=Math.sin(progress*Math.PI*8)*.12;
+   arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*.8;a.userData.elbow.rotation.x=.5;});
+   left.rotation.x=.5;right.rotation.x=-.5;
+  }
+  if(activeStep?.category==="Portés & figures"){
+   const label=(activeStep.name||"").toLowerCase();
+   const partnerCount=Math.max(1,Number(activeStep.participantCount)||2);
+   const role=index<partnerCount?index:-1;
+   const phase=progress*Math.PI*2+(index%2)*Math.PI;
+   if(label.includes("arche")){
+    rig.chest.rotation.z=(index%2?-1:1)*(.35+Math.sin(phase)*.08);
+    arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.9+Math.sin(phase)*.08);});
+   }else if(label.includes("élévation")||label.includes("envol")||label.includes("suspension")){
+    rig.root.position.y=.12+Math.sin(phase)*.09;
+    rig.chest.rotation.x=Math.sin(phase)*.18;
+    arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.72+Math.sin(phase)*.12);});
+   }else if(label.includes("rotation")){
+    rig.root.rotation.y=phase*(index%2?-1:1);
+    rig.arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*.7;});
+   }else if(label.includes("contrepoids")){
+    rig.root.rotation.z=(index%2?-1:1)*(.22+Math.sin(phase)*.05);
+    rig.pelvis.rotation.z=-rig.root.rotation.z*.5;
+    arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*.62;});
+   }else if(label.includes("tableau")||label.includes("final")||label.includes("statue")){
+    const accent=progress>.65?1:Math.sin(phase)*.08;
+    rig.chest.rotation.z=(index%2?-1:1)*.22*accent;
+    arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.55+accent*.35);});
+   }else if(label.includes("miroir")||label.includes("face à face")||label.includes("duo")){
+    rig.root.rotation.y=(index%2?Math.PI:0)+Math.sin(phase)*.12;
+    rig.chest.rotation.z=(index%2?-1:1)*Math.sin(phase)*.12;
+   }
+   if(role<0){rig.root.position.y=0;rig.arms.forEach(a=>a.rotation.z*=.25);}
   }
   arms.forEach((a,i)=>{const side=i===0?-1:1,phase=i===0?wave:alt;a.rotation.x+=Math.sin(beat+index*.2+i*Math.PI)*.22;a.rotation.y+=Math.cos(beat*.5+i*Math.PI)*.09;a.rotation.z+=side*(.08+phase*.16);a.userData.elbow.rotation.x=.18+Math.max(0,phase)*.62;a.userData.elbow.rotation.z=side*(.045+Math.abs(phase)*.09);a.userData.hand.rotation.x=Math.sin(beat+i*Math.PI)*.16;a.userData.hand.rotation.z=side*Math.sin(beat*.5+i)*.08;});
   // Interpolation douce des articulations : évite les changements brusques entre deux pas.
