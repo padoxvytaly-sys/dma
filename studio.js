@@ -5,7 +5,7 @@ import { collection, addDoc, getDocs, doc, getDoc, updateDoc, deleteDoc, serverT
 let THREE=null,GLTFLoaderClass=null,SkeletonUtils=null;
 
 const $=id=>document.getElementById(id);
-const state={user:null,profile:null,editable:false,view:"2d",projectId:null,title:"",published:false,dancers:[],frames:[],steps:[],previewing:false,previewStartedAt:0,previewStartTime:0,recording:false,recordStart:0,recordTimer:null,scene:null,camera:null,renderer:null,avatarGroups:[],avatarParts:[],animation:null,videoUrl:null,musicUrl:null,videoCloudPath:null,characterTemplate:null,characterAnimations:[],characterModelUrl:null,mixers:[],avatarAnimationControllers:[],init3DPromise:null,outfitUrl:null,selectedDanceIndex:0,makeupPreset:"",makeupColor:"#c85a78",makeupOriginalMaterials:new WeakMap()};
+const state={user:null,profile:null,editable:false,view:"2d",projectId:null,title:"",published:false,dancers:[],frames:[],steps:[],previewing:false,previewStartedAt:0,previewStartTime:0,recording:false,recordStart:0,recordTimer:null,scene:null,camera:null,renderer:null,avatarGroups:[],avatarParts:[],animation:null,videoUrl:null,musicUrl:null,videoCloudPath:null,characterTemplate:null,characterTemplates:{},characterAnimations:[],characterModelUrl:null,mixers:[],avatarAnimationControllers:[],init3DPromise:null,outfitUrl:null,selectedDanceIndex:0,makeupPreset:"",makeupColor:"#c85a78",makeupOriginalMaterials:new WeakMap()};
 const escapeHTML=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const timeLabel=s=>{s=Math.max(0,Number(s)||0);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(Math.floor(s%60)).padStart(2,"0");};
 const status=(msg,bad=false)=>{const el=$("studioStatus");if(el){el.textContent=msg;el.style.color=bad?"#fca5a5":"";}};
@@ -219,8 +219,10 @@ function render3D(){
  state.dancers.forEach(d=>{
   const g=new THREE.Group();g.position.set((d.x-.5)*8,0,(d.y-.5)*5);
   let avatar;
-  if(state.characterTemplate&&SkeletonUtils?.clone){
-   const model=SkeletonUtils.clone(state.characterTemplate);
+  const wantedTemplate=state.characterTemplates[d.gender==="garçon"?"man-average":"woman-average"]||state.characterTemplate;
+  if(wantedTemplate&&SkeletonUtils?.clone){
+   const model=SkeletonUtils.clone(wantedTemplate);
+   applyClothingToModel(model,d.outfit||"street");
    model.updateMatrixWorld(true);
    const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
    const scale=1.65/Math.max(.001,size.y);
@@ -238,7 +240,38 @@ function render3D(){
   }
   state.avatarParts.push(avatar);state.scene.add(g);state.avatarGroups.push(g);
  });
-}const MAKEUP_PRESETS={
+}const CLOTHING_PRESETS={
+ street:{name:"Streetwear",top:"#343b58",bottom:"#171b2b",extra:"#b85b37"},
+ scene:{name:"Tenue de scène",top:"#8d285b",bottom:"#24172f",extra:"#d6b65b"},
+ sport:{name:"Sport",top:"#256c85",bottom:"#172f46",extra:"#e5e7eb"},
+ casual:{name:"Décontractée",top:"#6b8f71",bottom:"#394b3b",extra:"#d5c6a1"},
+ black:{name:"Total noir",top:"#171717",bottom:"#090909",extra:"#454545"},
+ white:{name:"Blanc",top:"#e8e8e8",bottom:"#c8c8c8",extra:"#ffffff"}
+};
+function applyClothingToModel(model,preset){
+ const outfit=CLOTHING_PRESETS[preset]||CLOTHING_PRESETS.street;
+ model.traverse(node=>{
+  if(!node.isMesh||!node.material)return;
+  const mats=Array.isArray(node.material)?node.material:[node.material];
+  const key=(String(node.name||"")+" "+mats.map(m=>m?.name||"").join(" ")).toLowerCase();
+  let color=null;
+  if(/shirt|top|hood|jacket|sweat|tee|upper|haut|veste|torso.?cloth/.test(key))color=outfit.top;
+  else if(/pant|trouser|jean|short|legging|skirt|bottom|bas|jupe/.test(key))color=outfit.bottom;
+  else if(/shoe|sneaker|boot|footwear|chaussure/.test(key))color=outfit.extra;
+  if(!color)return;
+  const cloned=mats.map(mat=>{const copy=mat.clone();if(copy.color)copy.color.set(color);copy.needsUpdate=true;return copy;});
+  node.material=Array.isArray(node.material)?cloned:cloned[0];
+ });
+}
+function applyClothing(preset){
+ const selected=CLOTHING_PRESETS[preset];if(!selected)return;
+ state.dancers.forEach(d=>{d.outfit=preset;});
+ render3D();
+ const statusEl=$("studioClothingStatus");
+ if(statusEl)statusEl.textContent="Tenue « "+selected.name+" » sélectionnée. Les zones de vêtements reconnues du modèle sont recolorées. Enregistre la chorégraphie pour conserver le choix.";
+ document.querySelectorAll(".studio-clothing-card").forEach(b=>b.classList.toggle("active",b.dataset.clothing===preset));
+}
+const MAKEUP_PRESETS={
  naturel:{lip:"#b96f76",eye:"#b78d83",blush:"#d98c91",liner:"#59464b"},
  glamour:{lip:"#a51f45",eye:"#8d607e",blush:"#c96d83",liner:"#211b2a"},
  artistique:{lip:"#a92c65",eye:"#6243a6",blush:"#d05c8d",liner:"#21152f"},
@@ -290,8 +323,14 @@ const BUILTIN_DANCE_CLIPS=DMA_MODEL_PROXY+"/dance.glb";
 async function loadBuiltInCharacter(kind){
  const label=$("studioCharacterStatus");
  if(!GLTFLoaderClass){if(label)label.textContent="Ouvre la vue 3D pour charger le personnage.";return;}
- const url=BUILTIN_CHARACTERS[kind]||BUILTIN_CHARACTERS["woman-average"];
- if(label)label.textContent="Téléchargement du vrai personnage 3D (squelette 65 os)…";
+ const selectedKind=BUILTIN_CHARACTERS[kind]?kind:"woman-average";
+ const url=BUILTIN_CHARACTERS[selectedKind];
+ if(state.characterTemplates[selectedKind]){
+  state.characterTemplate=state.characterTemplates[selectedKind];state.characterModelUrl=url;render3D();
+  if(label)label.textContent=(selectedKind==="man-average"?"Personnage garçon":"Personnage fille")+" prêt · squelette 65 os.";
+  return;
+ }
+ if(label)label.textContent="Téléchargement du personnage 3D (squelette 65 os)…";
  try{
   const loader=new GLTFLoaderClass();
   const body=await loader.loadAsync(url);
@@ -304,6 +343,7 @@ async function loadBuiltInCharacter(kind){
    const dance=await loader.loadAsync(BUILTIN_DANCE_CLIPS);
    clips=clips.concat((dance.animations||[]).filter(clip=>/^Dance/i.test(clip.name||"")));
   }catch(animationError){console.warn("Bibliothèque de danse indisponible",animationError);}
+  state.characterTemplates[selectedKind]=body.scene;
   state.characterTemplate=body.scene;
   state.characterAnimations=clips;
   state.selectedDanceIndex=Math.max(0,clips.findIndex(clip=>/Dance Groove/i.test(clip.name||"")));
@@ -570,7 +610,7 @@ async function keepVideo(){
 async function loadSavedVideo(){try{$('studioVideoStatus').textContent='Chargement de la vidéo conservée…';const response=await cloudVideoRequest('download',state.videoCloudPath);const blob=await response.blob();state.videoUrl=URL.createObjectURL(blob);$('studioVideoPreview').src=state.videoUrl;$('studioVideoStatus').textContent='Vidéo conservée chargée depuis le Cloud DMA.';}catch(e){$('studioVideoStatus').textContent='Vidéo enregistrée mais impossible à charger : '+e.message;}}
 function beginRecording(){if(!state.editable)return;const audio=$("studioAudio");if(!audio.src){status("Ajoute une musique avant l'enregistrement.",true);return;}state.recording=true;state.recordStart=audio.currentTime;$("studioRecord").disabled=true;$("studioStopRecord").disabled=false;audio.play();state.recordTimer=setInterval(()=>{const t=audio.currentTime;const last=state.frames[state.frames.length-1];if(!last||t-last.time>=.12){state.frames.push(makeFrame());}},120);status("Enregistrement des déplacements en cours…");}
 function stopRecording(){if(!state.recording)return;state.recording=false;clearInterval(state.recordTimer);$("studioRecord").disabled=false;$("studioStopRecord").disabled=true;state.frames.sort((a,b)=>a.time-b.time);renderFrames();status("Déplacements enregistrés. Enregistre la chorégraphie pour les conserver.");}
-$("studioAddDancer")?.addEventListener("click",()=>{if(!state.editable)return;const name=$("studioDancerName").value.trim()||"Danseur "+(state.dancers.length+1);state.dancers.push({id:crypto.randomUUID(),name,color:$("studioDancerColor").value,x:.3+(state.dancers.length%4)*.12,y:.45});$("studioDancerName").value="";drawDancers();});
+$("studioAddDancer")?.addEventListener("click",async()=>{if(!state.editable)return;const name=$("studioDancerName").value.trim()||"Danseur "+(state.dancers.length+1);const gender=$("studioDancerGender")?.value||"fille";state.dancers.push({id:crypto.randomUUID(),name,gender,outfit:"street",color:$("studioDancerColor").value,x:.3+(state.dancers.length%4)*.12,y:.45});$("studioDancerName").value="";drawDancers();if(state.renderer)await loadBuiltInCharacter(gender==="garçon"?"man-average":"woman-average");});
 $("studioStepCategory")?.addEventListener("change",renderStepLibrary);renderStepLibrary();renderAddedSteps();$("studioAddKeyframe")?.addEventListener("click",saveFrame);$("studioGenerate")?.addEventListener("click",parseDescription);$("studioSave")?.addEventListener("click",()=>saveProject(false));$("studioPublish")?.addEventListener("click",()=>saveProject(true));$("studioNew")?.addEventListener("click",newProject);$("studio2D")?.addEventListener("click",()=>setView("2d"));$("studio3D")?.addEventListener("click",()=>setView("3d"));$("studioRecord")?.addEventListener("click",beginRecording);$("studioStopRecord")?.addEventListener("click",stopRecording);
 $("studioMusic")?.addEventListener("change",e=>{const f=e.target.files?.[0];if(!f)return;if(state.musicUrl)URL.revokeObjectURL(state.musicUrl);state.musicUrl=URL.createObjectURL(f);$("studioAudio").src=state.musicUrl;$("studioAudio").onloadedmetadata=()=>{$("studioDuration").textContent=timeLabel($("studioAudio").duration);$("studioSeek").max=Math.round($("studioAudio").duration*10);};status("Musique chargée. Elle sera conservée sur cet appareil pendant la session ; ajoute-la au Cloud DMA pour la partager.");});
 $("studioAudio")?.addEventListener("timeupdate",()=>{const a=$("studioAudio");$("studioCurrentTime").textContent=timeLabel(a.currentTime);$("studioSeek").value=Math.round(a.currentTime*10);updateAt(a.currentTime);});
@@ -582,6 +622,7 @@ $("studioBuiltInCharacter")?.addEventListener("change",e=>loadBuiltInCharacter(e
  $("studioCharacterModel")?.addEventListener("change",e=>loadCharacterModel(e.target.files?.[0]));
 $("studioDanceAnimation")?.addEventListener("change",e=>selectDanceAnimation(e.target.value));
 document.querySelectorAll(".studio-makeup-card").forEach(button=>button.addEventListener("click",()=>applyMakeup(button.dataset.makeup)));
+document.querySelectorAll(".studio-clothing-card").forEach(button=>button.addEventListener("click",()=>applyClothing(button.dataset.clothing)));
 $("studioMakeupApply")?.addEventListener("click",()=>applyMakeup("personnalisé",$("studioMakeupColor").value));
 $("studioMakeupReset")?.addEventListener("click",resetMakeup);
 
