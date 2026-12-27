@@ -647,26 +647,27 @@ function update3DPose(t){
     arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.2+(i===0?wave:alt)*.22);});
   }
   if(id==="freeze"){
-   // Pose de freeze stylisée pour l'avatar : corps abaissé et incliné près du sol.
-   const hold=Math.max(0,Math.min(1,(progress-.08)/.3));
-   rig.root.position.y=.62-.30*hold;
-   rig.root.rotation.z=(index%2?-1:1)*1.12*hold;
-   rig.root.rotation.x=.18*hold;
-   rig.pelvis.rotation.z=-.28*hold;
-   rig.spine.rotation.x=-.32*hold;
-   rig.chest.rotation.z=.22*hold;
-   rig.head.rotation.x=-.18*hold;
+   // Freeze graphique bas : le groupe du modèle descend, seuls les os articulés pivotent.
+   const hold=Math.max(0,Math.min(1,(progress-.06)/.24));
+   const baseRootY=rig.base?.get(rig.root)?.p?.y||0;
+   rig.root.position.y=baseRootY-.38*hold;
+   rig.pelvis.rotation.x=.42*hold;
+   rig.pelvis.rotation.z=-.18*hold;
+   rig.spine.rotation.x=.82*hold;
+   rig.chest.rotation.x=.34*hold;
+   rig.chest.rotation.z=.18*hold;
+   rig.head.rotation.x=-.48*hold;
    arms.forEach((a,i)=>{
     const side=i===0?-1:1;
-    a.rotation.z=side*(.95+hold*.38);
-    a.rotation.x=(i===0?1:-1)*.32*hold;
-    a.userData.elbow.rotation.x=.85*hold;
-    a.userData.elbow.rotation.z=side*.22*hold;
+    a.rotation.z=side*(.72+hold*.42);
+    a.rotation.x=(i===0?1:-1)*.24*hold;
+    a.userData.elbow.rotation.x=.95*hold;
+    a.userData.elbow.rotation.z=side*.18*hold;
    });
-   left.rotation.x=-.82*hold;right.rotation.x=.48*hold;
-   left.rotation.z=-.28*hold;right.rotation.z=.24*hold;
-   left.userData.knee.rotation.x=.72*hold;right.userData.knee.rotation.x=.9*hold;
-   left.userData.ankle.rotation.x=-.22*hold;right.userData.ankle.rotation.x=.18*hold;
+   left.rotation.x=-.72*hold;right.rotation.x=.58*hold;
+   left.rotation.z=-.18*hold;right.rotation.z=.22*hold;
+   left.userData.knee.rotation.x=.88*hold;right.userData.knee.rotation.x=.76*hold;
+   left.userData.ankle.rotation.x=-.26*hold;right.userData.ankle.rotation.x=.2*hold;
   }else if(id==="headspin"){
    rig.root.rotation.y=progress*Math.PI*6;
    rig.root.position.y=.12+Math.sin(progress*Math.PI*8)*.025;
