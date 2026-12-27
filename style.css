@@ -699,3 +699,8 @@ button:disabled {
 .studio-clothing-swatch.black{background:linear-gradient(145deg,#292929 0 52%,#090909 53%)}
 .studio-clothing-swatch.white{background:linear-gradient(145deg,#e8e8e8 0 52%,#c8c8c8 53%)}
 .studio-clothing-card strong{font-size:12px}.studio-clothing-card small{font-size:10px;color:var(--muted)}
+
+.studio-dance-outfits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:9px 0 14px}
+.studio-dance-outfit{display:flex;flex-direction:column;gap:4px;padding:10px;text-align:left;color:var(--text);background:linear-gradient(135deg,#252d48,#1a2035);border:1px solid var(--border);border-radius:10px;cursor:pointer}
+.studio-dance-outfit:hover,.studio-dance-outfit.active{border-color:var(--primary);background:#30244e}
+.studio-dance-outfit strong{font-size:12px}.studio-dance-outfit small{font-size:10px;color:var(--muted)}
