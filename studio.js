@@ -99,7 +99,7 @@ function addSegment(parent,material,length,radiusTop,radiusBottom,offset=0){
  return group;
 }
 function addTorsoShape(parent,material){const profile=[[.115,0],[.15,.045],[.18,.13],[.195,.24],[.235,.34],[.205,.405],[.12,.435],[0,.435]].map(p=>new THREE.Vector2(p[0],p[1]));const mesh=new THREE.Mesh(new THREE.LatheGeometry(profile,32),material);mesh.position.set(0,.015,0);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
-function addJoint(parent,material,r){return addEllipsoid(parent,material,[0,0,0],[r*1.08,r*.94,r*1.04],[24][0]);}
+function addJoint(parent,material,r){return addEllipsoid(parent,material,[0,0,0],[r*1.08,r*.94,r*1.04],24);}
 function createDmaDancer(d){
  const root=new THREE.Group(),index=Math.max(0,state.dancers.indexOf(d));
  const skinPalette=[0xf1c8a8,0xd9a17c,0x9b6248,0x704532,0xe7b99b,0xf0d2b7];
