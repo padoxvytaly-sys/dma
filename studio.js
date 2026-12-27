@@ -116,13 +116,21 @@ function createDmaDancer(d){
   addEllipsoid(head,skin,[side*.027,-.005,.139],[.018,.026,.018],14);
  }
  addEllipsoid(head,skin,[0,.025,.15],[.022,.042,.027],16);
+ addEllipsoid(head,skin,[-.052,-.015,.105],[.045,.055,.025],18);
+ addEllipsoid(head,skin,[.052,-.015,.105],[.045,.055,.025],18);
  addEllipsoid(head,lip,[0,-.052,.137],[.043,.012,.012],16);
+ addEllipsoid(head,lip,[0,-.063,.132],[.032,.008,.01],14);
+ addEllipsoid(head,skin,[-.012,.045,.174],[.009,.008,.008],12);
+ addEllipsoid(head,skin,[.012,.045,.174],[.009,.008,.008],12);
  // crâne, mèches frontales et mèches latérales modelées
  addEllipsoid(head,hair,[0,.205,-.005],[.16,.095,.15],28);
  addEllipsoid(head,hair,[-.105,.145,.035],[.055,.115,.115],20);
  addEllipsoid(head,hair,[.105,.145,.035],[.055,.115,.115],20);
  addEllipsoid(head,hairLight,[-.065,.205,.105],[.045,.055,.035],16);
  addEllipsoid(head,hairLight,[.025,.23,.105],[.05,.05,.035],16);
+ addEllipsoid(head,hair,[-.09,.19,.105],[.028,.085,.035],16);
+ addEllipsoid(head,hair,[.085,.18,.105],[.03,.08,.035],16);
+ addEllipsoid(head,hairLight,[0,.255,.085],[.035,.035,.025],14);
  // nuque et cheveux arrière
  addEllipsoid(head,hair,[0,.075,-.115],[.14,.17,.065],22);
  const leftLeg=addBone(pelvis,"LeftUpperLeg",-.115,-.09,0,bones),rightLeg=addBone(pelvis,"RightUpperLeg",.115,-.09,0,bones);
@@ -152,7 +160,7 @@ function createDmaDancer(d){
  addEllipsoid(pony,hair,[0,-.12,-.025],[.065,.16,.065],18);
  addEllipsoid(pony,hairLight,[0,-.25,-.025],[.045,.09,.045],16);
  const skeleton=new THREE.Skeleton(bones);
- return {root,rig:{pelvis,spine,chest,neck,head,legs,arms,skeleton,bones}};
+ return {root,rig:{root,pelvis,spine,chest,neck,head,legs,arms,skeleton,bones}};
 }
 function render3D(){
  if(!state.scene)return;
@@ -249,30 +257,117 @@ const STEP_DANCE_CLIPS={
  "afro-rebond":"Dance Bounce","afro-lateral":"Dance Side Step","epaule":"Dance Sway","kpop-sync":"Dance Groove","kpop-arms":"Dance Point"
 };
 function update3DPose(t){
- const beat=t*Math.PI*2*1.6;
- const activeStep=state.steps.find(s=>t>=Number(s.startTime||0)&&t<=Number(s.startTime||0)+Number(s.duration||0));
+ const activeStep=state.steps
+  .filter(s=>t>=Number(s.startTime||0)&&t<Number(s.startTime||0)+Number(s.duration||0))
+  .sort((a,b)=>Number(b.startTime||0)-Number(a.startTime||0))[0]||null;
  state.avatarParts.forEach((avatar,index)=>{
   const rig=avatar?.rig;if(!rig)return;
-  const phase=beat+index*.8,energy=activeStep?1.35:1;
-  rig.pelvis.rotation.y=Math.sin(phase*.5)*.08;
-  rig.spine.rotation.z=Math.sin(phase)*.045;
-  rig.spine.rotation.x=Math.sin(phase*2)*.035;
-  rig.chest.rotation.z=Math.sin(phase+1)*.045;
-  rig.head.rotation.y=Math.sin(phase*.65)*.12;
-  rig.head.rotation.x=Math.sin(phase*1.2)*.025;
-  rig.arms.forEach((arm,i)=>{
-   const side=i===0?-1:1;
-   arm.rotation.z=side*(.18+Math.sin(phase+i*Math.PI)*.34)*energy;
-   arm.rotation.x=Math.sin(phase+i*Math.PI)*.24;
-   arm.userData.elbow.rotation.z=side*(.18+Math.max(0,Math.sin(phase+i*Math.PI))*.38);
-   arm.userData.hand.rotation.x=Math.sin(phase*2+i)*.12;
-  });
-  rig.legs.forEach((leg,i)=>{
-   const swing=Math.sin(phase+i*Math.PI)*.27*energy;
-   leg.rotation.x=swing;
-   leg.userData.knee.rotation.x=Math.max(0,-swing)*1.25;
-   leg.userData.ankle.rotation.x=-leg.userData.knee.rotation.x*.35;
-  });
+  const duration=Math.max(.5,Number(activeStep?.duration)||4);
+  const progress=activeStep?Math.max(0,Math.min(1,(t-Number(activeStep.startTime||0))/duration)):0;
+  const beat=progress*Math.PI*4;
+  const wave=Math.sin(beat+index*.18),alt=Math.sin(beat+Math.PI+index*.18);
+  const soft=Math.sin(beat*.5+index*.25);
+  const id=activeStep?.baseId||"idle";
+  const left=rig.legs[0],right=rig.legs[1];
+  const arms=rig.arms;
+  rig.root.position.y=0;
+  rig.pelvis.rotation.set(0,0,0);
+  rig.spine.rotation.set(0,0,0);
+  rig.chest.rotation.set(0,0,0);
+  rig.head.rotation.set(0,0,0);
+  arms.forEach((arm,i)=>{arm.rotation.set(0,0,(i===0?-1:1)*.12);arm.userData.elbow.rotation.set(0,0,0);arm.userData.hand.rotation.set(0,0,0);});
+  [left,right].forEach(leg=>{leg.rotation.set(0,0,0);leg.userData.knee.rotation.set(0,0,0);leg.userData.ankle.rotation.set(0,0,0);});
+  // Petite respiration et équilibre communs à tous les pas.
+  rig.spine.rotation.z=wave*.018;
+  rig.head.rotation.y=soft*.045;
+  switch(id){
+   case "step-touch":
+   case "pas-cote":
+   case "afro-lateral":
+    rig.root.position.x=Math.sin(beat*.5)*.045;
+    left.rotation.z=.20+Math.max(0,wave)*.24;
+    right.rotation.z=-.20-Math.max(0,-wave)*.24;
+    left.rotation.x=Math.max(0,wave)*.18;
+    right.rotation.x=Math.max(0,-wave)*.18;
+    arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.35+Math.max(0,i===0?wave:alt)*.48);a.userData.elbow.rotation.z=(i===0?-1:1)*.18;});
+    rig.pelvis.rotation.y=wave*.08;break;
+   case "marche-rythmee":
+   case "kpop-sync":
+    left.rotation.x=wave*.38;right.rotation.x=alt*.38;
+    left.userData.knee.rotation.x=Math.max(0,-wave)*.42;right.userData.knee.rotation.x=Math.max(0,-alt)*.42;
+    arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.18+(i===0?alt:wave)*.38);a.rotation.x=(i===0?1:-1)*.12;});
+    rig.root.position.y=Math.abs(wave)*.035;break;
+   case "pas-chasse":
+   case "v-step":
+    left.rotation.x=Math.max(0,wave)*.28;right.rotation.x=Math.max(0,alt)*.28;
+    left.rotation.z=wave*.22;right.rotation.z=alt*.22;
+    left.userData.knee.rotation.x=Math.max(0,-wave)*.22;right.userData.knee.rotation.x=Math.max(0,-alt)*.22;
+    arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.25+(i===0?wave:alt)*.35);});
+    rig.pelvis.rotation.y=wave*.12;break;
+   case "bounce":
+   case "afro-rebond":
+    rig.root.position.y=(.045+Math.max(0,wave)*.075);
+    left.rotation.x=-Math.max(0,wave)*.12;right.rotation.x=-Math.max(0,wave)*.12;
+    left.userData.knee.rotation.x=.18+Math.max(0,-wave)*.22;right.userData.knee.rotation.x=.18+Math.max(0,-wave)*.22;
+    rig.chest.rotation.z=wave*.055;
+    arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.48+wave*.16);a.userData.elbow.rotation.z=(i===0?-1:1)*(.28+Math.max(0,wave)*.18);});
+    break;
+   case "running-man":
+    left.rotation.x=wave*.62;right.rotation.x=alt*.62;
+    left.userData.knee.rotation.x=Math.max(0,wave)*.95;right.userData.knee.rotation.x=Math.max(0,alt)*.95;
+    left.userData.ankle.rotation.x=-left.userData.knee.rotation.x*.3;right.userData.ankle.rotation.x=-right.userData.knee.rotation.x*.3;
+    rig.root.position.y=.045+Math.max(0,wave)*.06;
+    arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.2+(i===0?alt:wave)*.55);a.userData.elbow.rotation.z=(i===0?-1:1)*.22;});
+    break;
+   case "top-rock":
+    left.rotation.x=wave*.34;right.rotation.x=alt*.34;
+    left.rotation.z=wave*.34;right.rotation.z=alt*.34;
+    left.userData.knee.rotation.x=Math.max(0,-wave)*.3;right.userData.knee.rotation.x=Math.max(0,-alt)*.3;
+    rig.pelvis.rotation.y=wave*.2;rig.spine.rotation.z=wave*.07;
+    arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.5+(i===0?wave:alt)*.35);a.rotation.x=(i===0?1:-1)*.18;});
+    break;
+   case "patty-duck":
+   case "bart-simpson":
+   case "kpop-arms":
+    rig.root.position.y=Math.abs(wave)*.035;
+    rig.chest.rotation.y=wave*.16;
+    arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.35+(i===0?wave:alt)*.6);a.userData.elbow.rotation.z=(i===0?-1:1)*(.2+Math.max(0,i===0?wave:alt)*.35);a.userData.hand.rotation.y=wave*.25;});
+    left.rotation.x=wave*.16;right.rotation.x=alt*.16;break;
+   case "cabbage-patch":
+    rig.root.position.y=.025+Math.abs(wave)*.035;
+    rig.chest.rotation.y=wave*.2;
+    arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*.95;a.rotation.x=wave*.28;a.userData.elbow.rotation.z=(i===0?-1:1)*(.65+wave*.18);});
+    left.rotation.x=wave*.12;right.rotation.x=alt*.12;break;
+   case "heel-toe":
+    left.rotation.z=wave*.42;right.rotation.z=alt*.42;
+    left.userData.ankle.rotation.y=wave*.55;right.userData.ankle.rotation.y=alt*.55;
+    rig.pelvis.rotation.y=wave*.22;rig.spine.rotation.y=-wave*.12;
+    arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*.38;});break;
+   case "body-wave":
+   case "ondulation":
+   case "pas-glisse":
+    rig.pelvis.rotation.x=wave*.08;rig.spine.rotation.x=wave*.16;
+    rig.chest.rotation.x=alt*.18;rig.head.rotation.x=wave*.08;
+    left.rotation.x=wave*.14;right.rotation.x=alt*.14;
+    arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.42+wave*.16);a.rotation.x=wave*.12;});
+    if(id==="pas-glisse"){left.rotation.z=wave*.2;right.rotation.z=alt*.2;}
+    break;
+   case "pivot":
+   case "tour":
+    rig.root.rotation.y=progress*Math.PI*2;
+    left.rotation.x=.12+Math.max(0,wave)*.2;right.rotation.x=.12+Math.max(0,alt)*.2;
+    arms.forEach(a=>{a.rotation.z=(arms.indexOf(a)===0?-1:1)*.72;});
+    rig.spine.rotation.z=wave*.045;break;
+   case "epaule":
+    rig.chest.rotation.z=wave*.13;rig.spine.rotation.z=alt*.09;
+    arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*.24;a.rotation.x=(i===0?wave:alt)*.18;});
+    left.rotation.x=wave*.08;right.rotation.x=alt*.08;break;
+   default:
+    rig.root.position.y=Math.abs(wave)*.025;
+    rig.pelvis.rotation.y=soft*.06;
+    left.rotation.x=wave*.12;right.rotation.x=alt*.12;
+    arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.2+(i===0?wave:alt)*.22);});
+  }
  });
 }
 function setView(v){state.view=v;$("studioStage2D").classList.toggle("hidden",v!=="2d");$("studioStage3D").classList.toggle("hidden",v!=="3d");$("studio2D").className=v==="2d"?"primary-button":"secondary-button";$("studio3D").className=v==="3d"?"primary-button":"secondary-button";$("studioViewHelp").textContent=v==="2d"?"Déplace les personnages sur la scène.":"Aperçu 3D des personnages et formations.";if(v==="3d")init3D();}
