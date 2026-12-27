@@ -386,7 +386,7 @@ function render3D(){
    const mixer=new THREE.AnimationMixer(model);
    const idle=state.characterAnimations.find(clip=>/idle/i.test(clip.name||""))||state.characterAnimations[0];
    if(idle)mixer.clipAction(idle).reset().play();
-   avatar={root:model,mixer,activeClipName:idle?.name||"",rig:null};
+   avatar={root:model,mixer,activeClipName:idle?.name||"",rig:buildHumanoidRig(model)};
    state.mixers.push(mixer);
   }else{
    avatar=createDmaDancer(d);g.add(avatar.root);
@@ -482,12 +482,40 @@ const STEP_DANCE_CLIPS={
  "body-wave":"Dance Sway","pas-glisse":"Dance Sway","pivot":"Dance Twist","tour":"Dance Twist","ondulation":"Dance Sway",
  "afro-rebond":"Dance Bounce","afro-lateral":"Dance Side Step","epaule":"Dance Sway","kpop-sync":"Dance Groove","kpop-arms":"Dance Point"
 };
+
+function buildHumanoidRig(model){
+ const bones=[];model.traverse(n=>{if(n.isBone)bones.push(n);});
+ const find=(re)=>bones.find(b=>re.test((b.name||"").toLowerCase()))||null;
+ const pelvis=find(/^(hips|pelvis|mixamorig:hips|root)$/i)||bones.find(b=>/hips|pelvis/i.test(b.name||""));
+ const spine=find(/spine1|spine_1|chest|upper.?spine/i)||find(/spine/i);
+ const chest=find(/chest|spine2|upperchest/i)||spine;
+ const head=find(/head/i);
+ const makeLimb=(side,kind)=>{
+  const left=side==="left",s=left?"left":"right",cap=left?"Left":"Right";
+  if(kind==="arm"){
+   const upper=find(new RegExp("(upperarm|arm).*"+s+"|"+cap+"Arm","i"));
+   const lower=find(new RegExp("(forearm|lowerarm).*"+s+"|"+cap+"ForeArm","i"));
+   const hand=find(new RegExp("hand.*"+s+"|"+cap+"Hand","i"));
+   return upper?Object.assign(upper,{userData:{...(upper.userData||{}),elbow:lower||upper,hand:hand||lower||upper}}):null;
+  }
+  const upper=find(new RegExp("(upleg|thigh).*"+s+"|"+cap+"UpLeg","i"));
+  const lower=find(new RegExp("(leg|calf|shin).*"+s+"|"+cap+"Leg","i"));
+  const foot=find(new RegExp("foot.*"+s+"|"+cap+"Foot","i"));
+  return upper?Object.assign(upper,{userData:{...(upper.userData||{}),knee:lower||upper,ankle:foot||lower||upper}}):null;
+ };
+ const arms=[makeLimb("left","arm"),makeLimb("right","arm")];
+ const legs=[makeLimb("left","leg"),makeLimb("right","leg")];
+ if(!pelvis||!spine||arms.some(x=>!x)||legs.some(x=>!x))return null;
+ const root=model;
+ return {root,pelvis,spine,chest,head:head||spine,arms,legs,base:new Map(bones.map(b=>[b,{q:b.quaternion.clone(),p:b.position.clone()}]))};
+}
+
 function update3DPose(t){
  const activeStep=state.steps
   .filter(s=>t>=Number(s.startTime||0)&&t<Number(s.startTime||0)+Number(s.duration||0))
   .sort((a,b)=>Number(b.startTime||0)-Number(a.startTime||0))[0]||null;
  state.avatarParts.forEach((avatar,index)=>{
-  if(avatar?.mixer){
+  if(avatar?.mixer&&!avatar?.rig){
    const isVirtualLift=activeStep?.category==="Portés & figures";
    const participates=!isVirtualLift||index<Math.max(2,Number(activeStep.participantCount)||2);
    const wanted=activeStep?(participates?(STEP_DANCE_CLIPS[activeStep.motionKey||activeStep.baseId]||"Dance Groove"):"Idle"):"Idle";
@@ -517,14 +545,15 @@ function update3DPose(t){
   const arms=rig.arms;
   const poseNodes=[rig.root,rig.pelvis,rig.spine,rig.chest,rig.head,...arms,...arms.flatMap(a=>[a.userData.elbow,a.userData.hand]),...rig.legs,...rig.legs.flatMap(l=>[l.userData.knee,l.userData.ankle])];
   const previousPose=poseNodes.map(node=>({position:node.position.clone(),rotation:node.rotation.clone()}));
-  rig.root.position.set(0,0,0);
-  rig.root.rotation.set(0,0,0);
-  rig.pelvis.rotation.set(0,0,0);
-  rig.spine.rotation.set(0,0,0);
-  rig.chest.rotation.set(0,0,0);
-  rig.head.rotation.set(0,0,0);
-  arms.forEach((arm,i)=>{arm.rotation.set(0,0,(i===0?-1:1)*.12);arm.userData.elbow.rotation.set(0,0,0);arm.userData.hand.rotation.set(0,0,0);});
-  [left,right].forEach(leg=>{leg.rotation.set(0,0,0);leg.userData.knee.rotation.set(0,0,0);leg.userData.ankle.rotation.set(0,0,0);});
+  rig.base.forEach((base,node)=>{node.quaternion.copy(base.q);node.position.copy(base.p);node.rotation.setFromQuaternion(base.q);});
+  rig.root.position.copy(rig.base.get(rig.root)?.p||rig.root.position);
+  rig.root.rotation.setFromQuaternion(rig.base.get(rig.root)?.q||rig.root.quaternion);
+  rig.pelvis.rotation.setFromQuaternion(rig.base.get(rig.pelvis)?.q||rig.pelvis.quaternion);
+  rig.spine.rotation.setFromQuaternion(rig.base.get(rig.spine)?.q||rig.spine.quaternion);
+  rig.chest.rotation.setFromQuaternion(rig.base.get(rig.chest)?.q||rig.chest.quaternion);
+  rig.head.rotation.setFromQuaternion(rig.base.get(rig.head)?.q||rig.head.quaternion);
+  arms.forEach((arm,i)=>{const side=i===0?-1:1;arm.rotation.setFromQuaternion(rig.base.get(arm)?.q||arm.quaternion);arm.rotation.z+=side*.12;arm.userData.elbow.rotation.setFromQuaternion(rig.base.get(arm.userData.elbow)?.q||arm.userData.elbow.quaternion);arm.userData.hand.rotation.setFromQuaternion(rig.base.get(arm.userData.hand)?.q||arm.userData.hand.quaternion);});
+  [left,right].forEach(leg=>{leg.rotation.setFromQuaternion(rig.base.get(leg)?.q||leg.quaternion);leg.userData.knee.rotation.setFromQuaternion(rig.base.get(leg.userData.knee)?.q||leg.userData.knee.quaternion);leg.userData.ankle.rotation.setFromQuaternion(rig.base.get(leg.userData.ankle)?.q||leg.userData.ankle.quaternion);});
   // Petite respiration et équilibre communs à tous les pas.
   rig.spine.rotation.z=wave*.018;
   rig.head.rotation.y=soft*.045;
