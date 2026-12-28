@@ -374,7 +374,8 @@
   <section id="activeChatPanel" class="messenger-chat hidden">
    <header class="chat-header"><button type="button" id="backToConversations" class="secondary-button back-chat-button">← Discussions</button><div class="chat-heading-text"><h3 id="activeChatTitle">Choisis une discussion</h3><p id="activeChatSubtitle">Tes messages apparaîtront ici.</p></div></header>
    <div id="messageList" class="message-list" aria-live="polite"><p class="messenger-empty">Sélectionne une discussion dans la liste.</p></div>
-   <form id="messageForm" class="message-form"><label for="messageText">Écrire un message</label><textarea id="messageText" rows="2" maxlength="1500" placeholder="Ton message…" required disabled></textarea><div class="message-form-footer"><span>Respecte les autres membres.</span><button id="sendMessageButton" class="primary-button" type="submit" disabled>Envoyer</button></div><p id="messageStatus" class="status-message" role="status"></p></form>
+   <div id="chatMessageMenu" class="chat-message-menu" hidden></div>
+   <form id="messageForm" class="message-form"><label for="messageText">Écrire un message</label><textarea id="messageText" rows="2" maxlength="1500" placeholder="Ton message…" disabled></textarea><div class="message-form-footer"><div class="chat-compose-actions"><button id="chatMediaButton" class="secondary-button" type="button" disabled><span aria-hidden="true">＋</span> Média</button><input id="chatMediaInput" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" hidden><button id="sendMessageButton" class="primary-button" type="submit" disabled>Envoyer</button></div></div><p id="messageStatus" class="status-message" role="status"></p></form>
   </section>
  </div>
 </div></section>
@@ -589,7 +590,7 @@
       }
     }
   </script>
-  <script type="module" src="app.js?v=20261228-chat-moderation-expanded"></script>
+  <script type="module" src="app.js?v=20261228-chat-media-contextmenu"></script>
   <script type="module" src="studio.js?v=20261228-manual-dancers-placements"></script>
   <script type="module" src="cloud-ui.js?v=20261226a"></script>
   <script type="module" src="assistant.js?v=20261227c"></script>
