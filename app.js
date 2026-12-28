@@ -3,8 +3,6 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
 import { getAuth, createUserWithEmailAndPassword, deleteUser, signInWithEmailAndPassword, signOut, onAuthStateChanged, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import { doc, getDoc, collection, addDoc, onSnapshot, query, where, orderBy, serverTimestamp, updateDoc, deleteDoc, setDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
-import { getApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-functions.js";
 
 const $ = id => document.getElementById(id);
 const loginDialog=$("loginDialog"), loginForm=$("loginForm"), loginButton=$("loginButton"), logoutButton=$("logoutButton"), loginError=$("loginError");
@@ -379,46 +377,91 @@ onAuthStateChanged(auth,async user=>{
 if("serviceWorker"in navigator&&location.protocol==="https:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(console.warn));}
 
 
-const batchDancerFunctions=getFunctions(getApp(),"europe-west1");
-const createDmaAccountsBatchCall=httpsCallable(batchDancerFunctions,"createDmaAccountsBatch");
+
 let batchCredentialsText="";
+function randomHex(length=6){
+  const bytes=new Uint8Array(Math.ceil(length/2));
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("").slice(0,length);
+}
+function genererIdentifiantDanseur(displayName){
+  const base=displayName.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,".").replace(/^\\.|\\.$/g,"").slice(0,20)||"danseur";
+  return base+"."+randomHex(6);
+}
+function genererMotDePasseTemporaire(){
+  const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
+  const bytes=new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return "Dma!"+Array.from(bytes,b=>alphabet[b%alphabet.length]).join("");
+}
+window.DMA_createDancerAccountsBatch=async function(names){
+  if(!estAdmin()||!profilConnecte?.uid)throw new Error("La création groupée est réservée aux administrateurs.");
+  if(!Array.isArray(names)||names.length<1||names.length>25||names.some(n=>typeof n!=="string"||n.trim().length<2||n.trim().length>80))throw new Error("La liste doit contenir de 1 à 25 noms, chacun entre 2 et 80 caractères.");
+  const created=[],failed=[];
+  for(let index=0;index<names.length;index++){
+    const displayName=names[index].trim();
+    const username=genererIdentifiantDanseur(displayName);
+    const password=genererMotDePasseTemporaire();
+    let newUser=null;
+    try{
+      await signOut(authCompteDMA);
+      const credentials=await createUserWithEmailAndPassword(authCompteDMA,identifiantVersEmail(username),password);
+      newUser=credentials.user;
+      await setDoc(doc(db,"users",newUser.uid),{
+        displayName,username,role:"danseur",roles:["danseur"],active:true,
+        createdAt:serverTimestamp(),createdBy:profilConnecte.uid
+      });
+      created.push({displayName,username,password});
+    }catch(error){
+      console.error("Création du compte danseur "+displayName,error);
+      if(newUser){
+        try{await deleteUser(newUser);}catch(cleanupError){console.error("Nettoyage du compte incomplet :",cleanupError);}
+      }
+      const code=error.code||"";
+      const reason=code.includes("email-already-in-use")?"Identifiant déjà utilisé"
+        :code.includes("permission-denied")?"Droits Firestore insuffisants pour créer le profil"
+        :code.includes("too-many-requests")?"Limite temporaire Firebase atteinte"
+        :code.includes("network-request-failed")||code.includes("unavailable")?"Connexion Firebase indisponible"
+        :code.includes("operation-not-allowed")?"La connexion par identifiant/mot de passe n'est pas activée"
+        :"Erreur "+(code||"inconnue");
+      failed.push({displayName,reason});
+    }finally{
+      try{await signOut(authCompteDMA);}catch(cleanupError){console.warn("Fermeture de la session secondaire :",cleanupError);}
+    }
+  }
+  return {created,failed};
+};
 $("batchDancerForm")?.addEventListener("submit",async e=>{
   e.preventDefault();
-  if(!estAdmin()){
-    status("batchDancerStatus","Action réservée aux administrateurs.",true);
-    return;
-  }
-  const names=$("batchDancerNames").value.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+  if(!estAdmin()){status("batchDancerStatus","Action réservée aux administrateurs.",true);return;}
+  const names=$("batchDancerNames").value.split(/\\r?\\n|;/).map(x=>x.trim()).filter(Boolean);
   if(!names.length||names.length>25||names.some(n=>n.length<2||n.length>80)){
-    status("batchDancerStatus","Entre 1 et 25 noms, avec 2 à 80 caractères par nom.",true);
-    return;
+    status("batchDancerStatus","Entre 1 et 25 noms complets, avec 2 à 80 caractères par ligne.",true);return;
   }
   if(!confirm("Créer "+names.length+" compte(s) avec le rôle DANSEUR ? Les mots de passe seront affichés une seule fois."))return;
-  const btn=e.submitter;
+  const btn=e.submitter||$("batchDancerForm").querySelector('[type="submit']");
   btn.disabled=true;btn.textContent="Création des comptes…";
-  $("batchDancerResults").innerHTML="";
-  $("copyBatchCredentials").classList.add("hidden");
-  batchCredentialsText="";
-  status("batchDancerStatus","Création sécurisée en cours…");
+  $("batchDancerResults").innerHTML="";$("copyBatchCredentials").classList.add("hidden");batchCredentialsText="";
+  status("batchDancerStatus","Création des comptes en cours… Ne ferme pas cette page.");
   try{
-    const response=await createDmaAccountsBatchCall({names});
-    const created=response.data?.created||[];
+    const result=await window.DMA_createDancerAccountsBatch(names);
+    const created=result.created||[],failed=result.failed||[];
     batchCredentialsText=created.map(x=>x.displayName+" | Identifiant : "+x.username+" | Mot de passe provisoire : "+x.password).join("\\n");
-    $("batchDancerResults").innerHTML=created.map(x=>'<article class="resource-card"><strong>'+esc(x.displayName)+'</strong><p>Identifiant : <code>'+esc(x.username)+'</code></p><p>Mot de passe provisoire : <code>'+esc(x.password)+'</code></p></article>').join("");
-    $("batchDancerNames").value="";
+    $("batchDancerResults").innerHTML=[
+      ...created.map(x=>'<article class="resource-card"><strong>'+esc(x.displayName)+'</strong><p>Identifiant : <code>'+esc(x.username)+'</code></p><p>Mot de passe provisoire : <code>'+esc(x.password)+'</code></p><small>Compte créé</small></article>'),
+      ...failed.map(x=>'<article class="resource-card"><strong>'+esc(x.displayName)+'</strong><p class="error-message">Non créé : '+esc(x.reason)+'</p></article>')
+    ].join("");
+    if(created.length)$("batchDancerNames").value="";
     $("copyBatchCredentials").classList.toggle("hidden",!created.length);
-    status("batchDancerStatus",created.length+" compte(s) danseur(s) créé(s). Copie et conserve les identifiants maintenant : les mots de passe ne seront pas enregistrés en clair.");
+    status("batchDancerStatus",created.length+" compte(s) créé(s), "+failed.length+" échec(s). Copie et conserve les mots de passe maintenant.");
   }catch(err){
     console.error("Création groupée DMA :",err);
-    status("batchDancerStatus",err.code==="functions/permission-denied"?"Action réservée aux administrateurs.":err.message||"Création groupée impossible.",true);
-  }finally{
-    btn.disabled=false;btn.textContent="Préparer et créer les comptes";
-  }
+    status("batchDancerStatus",err.message||"Création groupée impossible.",true);
+  }finally{btn.disabled=false;btn.textContent="Créer les comptes";}
 });
 $("copyBatchCredentials")?.addEventListener("click",async()=>{
   if(!batchCredentialsText)return;
-  try{
-    await navigator.clipboard.writeText(batchCredentialsText);
-    status("batchDancerStatus","Identifiants copiés. Conserve-les dans un endroit sûr.");
-  }catch(err){status("batchDancerStatus","Copie automatique impossible. Sélectionne les identifiants affichés.",true);}
+  try{await navigator.clipboard.writeText(batchCredentialsText);status("batchDancerStatus","Identifiants copiés. Conserve-les dans un endroit sûr.");}
+  catch(err){status("batchDancerStatus","Copie automatique impossible. Sélectionne les identifiants affichés.",true);}
 });
+
