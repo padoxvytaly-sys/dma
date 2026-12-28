@@ -46,7 +46,7 @@ service firebase.storage {
       allow write: if estAdmin() || estCoach();
     }
 
-    match /membres/chat/{conversationId}/{userId}/{fileName} {
+    match /chatMedia/{conversationId}/{userId}/{fileName} {
       function participantChat() {
         return estMembre() &&
           request.auth.uid in firestore.get(
