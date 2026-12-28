@@ -9,7 +9,7 @@ const state={user:null,profile:null,editable:false,view:"2d",projectId:null,titl
 const escapeHTML=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const timeLabel=s=>{s=Math.max(0,Number(s)||0);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(Math.floor(s%60)).padStart(2,"0");};
 const status=(msg,bad=false)=>{const el=$("studioStatus");if(el){el.textContent=msg;el.style.color=bad?"#fca5a5":"";}};
-function setEditable(v){state.editable=!!v;["studioCoachTools","studioSave","studioPublish","studioNew"].forEach(id=>$(id)?.classList.toggle("hidden",!state.editable));const role=$("studioRole");if(role)role.textContent=state.editable?"Création admin / coach":"Consultation danseur";document.querySelectorAll("#studioTitle,#studioMusic,#studioAddKeyframe,#studioRecord").forEach(el=>{if(el)el.disabled=!state.editable;});}
+function setEditable(v){state.editable=!!v;["studioCoachTools","studioSave","studioPublish","studioNew"].forEach(id=>$(id)?.classList.toggle("hidden",!state.editable));const role=$("studioRole");if(role)role.textContent=state.editable?"Création admin / coach":"Consultation danseur";document.querySelectorAll("#studioTitle,#studioMusic,#studioDancerCount,#studioApplyDancerCount,#studioManualDancerName,#studioManualDancerColor,#studioAddManualDancer,#studioAddKeyframe,#studioRecord").forEach(el=>{if(el)el.disabled=!state.editable;});}
 function projectData(){return {title:state.title||"Chorégraphie sans titre",ownerId:state.user.uid,description:"",dancers:state.dancers,frames:state.frames,steps:[],published:state.published,videoCloudPath:state.videoCloudPath||null,updatedAt:serverTimestamp()};}
 function drawDancers(){const stage=$("studioStage2D");stage.querySelectorAll(".studio-avatar").forEach(n=>n.remove());$("studioDancers").innerHTML="";state.dancers.forEach((d,i)=>{const el=document.createElement("div");el.className="studio-avatar";el.textContent=d.name.slice(0,2).toUpperCase();el.title=d.name;el.style.background=d.color;el.style.left=(d.x*100)+"%";el.style.top=(d.y*100)+"%";el.style.transform="translate(-50%,-50%)";el.dataset.id=d.id;el.addEventListener("pointerdown",startDrag);stage.appendChild(el);const row=document.createElement("div");row.className="studio-dancer-item";row.innerHTML='<span class="studio-dot" style="background:'+escapeHTML(d.color)+'"></span><span>'+escapeHTML(d.name)+'</span>';if(state.editable){const del=document.createElement("button");del.type="button";del.textContent="×";del.className="secondary-button";del.style.marginLeft="auto";del.addEventListener("click",()=>{state.dancers=state.dancers.filter(x=>x.id!==d.id);drawDancers();render3D();});row.appendChild(del);} $("studioDancers").appendChild(row);});renderClothingTarget();render3D();}
 let drag=null;
@@ -986,6 +986,54 @@ function applyDancerCount(){
  drawDancers();renderFrames();
  status(count+" danseur(s) placé(s) sur la scène. Ajuste les positions en les faisant glisser.");
 }
+function addManualDancer(){
+ if(!state.editable)return;
+ const nameInput=$("studioManualDancerName"),colorInput=$("studioManualDancerColor");
+ const name=(nameInput?.value||"").trim();
+ if(!name){status("Saisis le nom du danseur avant de l’ajouter.",true);nameInput?.focus();return;}
+ if(state.dancers.length>=60){status("Le studio accepte jusqu’à 60 danseurs.",true);return;}
+ const color=colorInput?.value||"#8b5cf6";
+ state.dancers.push({id:crypto.randomUUID(),name,color,x:.5,y:.5});
+ arrangeDancers();
+ if($("studioDancerCount"))$("studioDancerCount").value=state.dancers.length;
+ if(nameInput)nameInput.value="";
+ drawDancers();status(name+" a été ajouté à la scène.");
+}
+function placementPoints(type,n){
+ const points=[];
+ const add=(x,y)=>points.push({x:Math.max(.07,Math.min(.93,x)),y:Math.max(.1,Math.min(.9,y))});
+ if(type==="line"){
+  for(let i=0;i<n;i++)add(n===1?.5:.12+.76*i/(n-1),.5);
+ }else if(type==="v"){
+  for(let i=0;i<n;i++){const t=n===1?0:i/(n-1);add(.12+.76*t,.2+.52*Math.abs(2*t-1));}
+ }else if(type==="triangle"){
+  const rows=Math.ceil((Math.sqrt(8*n+1)-1)/2);let k=0;
+  for(let row=0;row<rows&&k<n;row++){const count=Math.min(row+1,n-k);for(let col=0;col<count;col++){add(.5+(col-row/2)*.2,.2+row*.23);k++;}}
+ }else if(type==="circle"){
+  for(let i=0;i<n;i++){const a=-Math.PI/2+2*Math.PI*i/n;add(.5+.34*Math.cos(a),.5+.34*Math.sin(a));}
+ }else if(type==="diagonal"){
+  for(let i=0;i<n;i++){const t=n===1?.5:i/(n-1);add(.15+.7*t,.2+.6*t);}
+ }else if(type==="two-lines"){
+  const first=Math.ceil(n/2);
+  for(let i=0;i<n;i++){const row=i<first?0:1,idx=row===0?i:i-first,count=row===0?first:n-first;add(count===1?.5:.18+.64*idx/(count-1),row===0?.34:.66);}
+ }else if(type==="diamond"){
+  for(let i=0;i<n;i++){const t=i/Math.max(1,n)*4,side=Math.floor(t),u=t-side;let x,y;
+   if(side===0){x=.5+.3*u;y=.18+.3*u;}else if(side===1){x=.8-.3*u;y=.48+.3*u;}else if(side===2){x=.5-.3*u;y=.78-.3*u;}else{x=.2+.3*u;y=.48-.3*u;}add(x,y);}
+ }else if(type==="arc"){
+  for(let i=0;i<n;i++){const a=Math.PI+(n===1?Math.PI/2:i/(n-1)*Math.PI);add(.5+.38*Math.cos(a),.72+.42*Math.sin(a));}
+ }
+ return points;
+}
+function applyPlacement(type){
+ if(!state.editable)return;
+ if(!state.dancers.length){status("Ajoute d’abord les danseurs pour appliquer un placement.",true);return;}
+ const points=placementPoints(type,state.dancers.length);
+ state.dancers.forEach((d,i)=>{if(points[i]){d.x=points[i].x;d.y=points[i].y;}});
+ drawDancers();
+ document.querySelectorAll(".studio-placement-card").forEach(card=>card.classList.toggle("active",card.dataset.placement===type));
+ const label=document.querySelector('[data-placement="'+type+'"] strong')?.textContent||"Placement";
+ status(label+" appliqué à "+state.dancers.length+" danseur(s). Tu peux ajuster les positions.");
+}
 function arrangeDancers(){
  const n=state.dancers.length;if(!n)return;
  const cols=Math.ceil(Math.sqrt(n*1.55)),rows=Math.ceil(n/cols);
@@ -997,6 +1045,9 @@ function arrangeDancers(){
  });
 }
 $("studioApplyDancerCount")?.addEventListener("click",applyDancerCount);
+$("studioAddManualDancer")?.addEventListener("click",addManualDancer);
+$("studioManualDancerName")?.addEventListener("keydown",e=>{if(e.key==="Enter")addManualDancer();});
+document.querySelectorAll(".studio-placement-card").forEach(card=>card.addEventListener("click",()=>applyPlacement(card.dataset.placement)));
 $("studioAddKeyframe")?.addEventListener("click",saveFrame);$("studioSave")?.addEventListener("click",()=>saveProject(false));$("studioPublish")?.addEventListener("click",()=>saveProject(true));$("studioNew")?.addEventListener("click",newProject);$("studio2D")?.addEventListener("click",()=>setView("2d"));$("studio3D")?.addEventListener("click",()=>setView("3d"));$("studioRecord")?.addEventListener("click",beginRecording);$("studioStopRecord")?.addEventListener("click",stopRecording);
 $("studioMusic")?.addEventListener("change",e=>{const f=e.target.files?.[0];if(!f)return;if(state.musicUrl)URL.revokeObjectURL(state.musicUrl);state.musicUrl=URL.createObjectURL(f);$("studioAudio").src=state.musicUrl;$("studioAudio").onloadedmetadata=()=>{$("studioDuration").textContent=timeLabel($("studioAudio").duration);$("studioSeek").max=Math.round($("studioAudio").duration*10);};status("Musique chargée. Elle sera conservée sur cet appareil pendant la session ; ajoute-la au Cloud DMA pour la partager.");});
 $("studioAudio")?.addEventListener("timeupdate",()=>{const a=$("studioAudio");$("studioCurrentTime").textContent=timeLabel(a.currentTime);$("studioSeek").value=Math.round(a.currentTime*10);updateAt(a.currentTime);});
