@@ -63,8 +63,8 @@ exports.createDmaAccountsBatch=onCall({region:"europe-west1",maxInstances:3},asy
     throw new HttpsError("invalid-argument","Fournis entre 1 et 25 noms (2 à 80 caractères chacun).");
 
   const created=[];
-  const slugify=value=>value.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"")
-    .toLowerCase().replace(/[^a-z0-9]+/g,".").replace(/^\\.|\\.$/g,"").slice(0,22)||"danseur";
+  const slugify=value=>value.normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .toLowerCase().replace(/[^a-z0-9]+/g,".").replace(/^[.]|[.]$/g,"").slice(0,22)||"danseur";
   try{
     for(const rawName of names){
       const displayName=rawName.trim();
