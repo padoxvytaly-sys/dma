@@ -9,8 +9,8 @@ const state={user:null,profile:null,editable:false,view:"2d",projectId:null,titl
 const escapeHTML=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const timeLabel=s=>{s=Math.max(0,Number(s)||0);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(Math.floor(s%60)).padStart(2,"0");};
 const status=(msg,bad=false)=>{const el=$("studioStatus");if(el){el.textContent=msg;el.style.color=bad?"#fca5a5":"";}};
-function setEditable(v){state.editable=!!v;["studioCoachTools","studioSave","studioPublish","studioNew"].forEach(id=>$(id)?.classList.toggle("hidden",!state.editable));const role=$("studioRole");if(role)role.textContent=state.editable?"Création admin / coach":"Consultation danseur";document.querySelectorAll("#studioTitle,#studioMusic,#studioAddKeyframe,#studioRecord").forEach(el=>{if(el)el.disabled=!state.editable;});if(typeof renderStepLibrary==="function")renderStepLibrary();}
-function projectData(){return {title:state.title||"Chorégraphie sans titre",ownerId:state.user.uid,description:"",dancers:state.dancers,frames:state.frames,steps:state.steps,published:state.published,videoCloudPath:state.videoCloudPath||null,updatedAt:serverTimestamp()};}
+function setEditable(v){state.editable=!!v;["studioCoachTools","studioSave","studioPublish","studioNew"].forEach(id=>$(id)?.classList.toggle("hidden",!state.editable));const role=$("studioRole");if(role)role.textContent=state.editable?"Création admin / coach":"Consultation danseur";document.querySelectorAll("#studioTitle,#studioMusic,#studioAddKeyframe,#studioRecord").forEach(el=>{if(el)el.disabled=!state.editable;});}
+function projectData(){return {title:state.title||"Chorégraphie sans titre",ownerId:state.user.uid,description:"",dancers:state.dancers,frames:state.frames,steps:[],published:state.published,videoCloudPath:state.videoCloudPath||null,updatedAt:serverTimestamp()};}
 function drawDancers(){const stage=$("studioStage2D");stage.querySelectorAll(".studio-avatar").forEach(n=>n.remove());$("studioDancers").innerHTML="";state.dancers.forEach((d,i)=>{const el=document.createElement("div");el.className="studio-avatar";el.textContent=d.name.slice(0,2).toUpperCase();el.title=d.name;el.style.background=d.color;el.style.left=(d.x*100)+"%";el.style.top=(d.y*100)+"%";el.style.transform="translate(-50%,-50%)";el.dataset.id=d.id;el.addEventListener("pointerdown",startDrag);stage.appendChild(el);const row=document.createElement("div");row.className="studio-dancer-item";row.innerHTML='<span class="studio-dot" style="background:'+escapeHTML(d.color)+'"></span><span>'+escapeHTML(d.name)+'</span>';if(state.editable){const del=document.createElement("button");del.type="button";del.textContent="×";del.className="secondary-button";del.style.marginLeft="auto";del.addEventListener("click",()=>{state.dancers=state.dancers.filter(x=>x.id!==d.id);drawDancers();render3D();});row.appendChild(del);} $("studioDancers").appendChild(row);});renderClothingTarget();render3D();}
 let drag=null;
 function startDrag(e){if(!state.editable||state.view!=="2d")return;e.preventDefault();const node=e.currentTarget,d=state.dancers.find(x=>x.id===node.dataset.id);if(!d)return;drag={node,d};node.setPointerCapture(e.pointerId);node.addEventListener("pointermove",moveDrag);node.addEventListener("pointerup",endDrag,{once:true});}
@@ -63,7 +63,7 @@ async function init3D(){
     state.camera.aspect=w/h;
     state.camera.updateProjectionMatrix();
     state.renderer.setSize(w,h,false);
-    const playbackTime=studioPlaybackTime();update3DPose(playbackTime);if(state.previewing){const lastEnd=Math.max(0,...state.steps.map(step=>Number(step.startTime||0)+Number(step.duration||0)));if(playbackTime>=lastEnd){state.previewing=false;if($("studioPreviewRender"))$("studioPreviewRender").textContent="▶ Lancer le rendu";if($("studioAudio")?.src)$("studioAudio").pause();status("Rendu terminé.");}}
+    update3DPose(0);
     state.renderer.render(state.scene,state.camera);
    };
    loop();
@@ -210,7 +210,7 @@ function createDmaDancer(d){
  return {root,rig:{root,pelvis,spine,chest,neck,head,legs,arms,skeleton,bones}};
 }
 function studioPlaybackTime(){const audio=$("studioAudio");if(audio?.src&&!audio.paused)return Number(audio.currentTime)||0;if(state.previewing)return state.previewStartTime+(performance.now()-state.previewStartedAt)/1000;return Number(audio?.currentTime)||0;}
-function toggleStudioPreview(){const button=$("studioPreviewRender"),audio=$("studioAudio");if(state.previewing){state.previewing=false;audio?.pause();if(button)button.textContent="▶ Lancer le rendu";status("Aperçu arrêté.");return;}if(!state.steps.length){status("Ajoute au moins un pas dans la bibliothèque avant de lancer le rendu.",true);return;}const firstTime=Math.min(...state.steps.map(step=>Number(step.startTime)||0));state.previewing=true;state.previewStartTime=firstTime;state.previewStartedAt=performance.now();if(button)button.textContent="■ Arrêter le rendu";setView("3d");init3D();if(audio?.src){audio.currentTime=firstTime;audio.play().catch(()=>status("Aperçu 3D lancé sans musique : clique sur Lecture dans le lecteur audio pour synchroniser la musique."));}status("Rendu 3D en cours : les pas de la bibliothèque sont joués dans l’ordre.");}
+function toggleStudioPreview(){const button=$("studioPreviewRender"),audio=$("studioAudio");if(state.previewing){state.previewing=false;audio?.pause();if(button)button.textContent="▶ Lancer le rendu";status("Aperçu arrêté.");return;}if(!state.steps.length){status("Le studio sert maintenant uniquement à régler les placements.",true);return;}const firstTime=Math.min(...state.steps.map(step=>Number(step.startTime)||0));state.previewing=true;state.previewStartTime=firstTime;state.previewStartedAt=performance.now();if(button)button.textContent="■ Arrêter le rendu";setView("3d");init3D();if(audio?.src){audio.currentTime=firstTime;audio.play().catch(()=>status("Aperçu 3D lancé sans musique : clique sur Lecture dans le lecteur audio pour synchroniser la musique."));}status("Rendu 3D en cours : les pas de la bibliothèque sont joués dans l’ordre.");}
 
 const CLOTHING_ITEMS={
  tee:{label:"T-shirt",slot:"top",kind:"tee"},hoodie:{label:"Sweat à capuche",slot:"top",kind:"hoodie"},tank:{label:"Débardeur",slot:"top",kind:"tank"},crop:{label:"Crop top",slot:"top",kind:"crop"},jacket:{label:"Veste de scène",slot:"top",kind:"jacket"},
@@ -942,7 +942,7 @@ function addBaseStep(step,durationValue=step.duration,participantCountValue=null
   endPositions.forEach(p=>{const d=state.dancers.find(x=>x.id===p.id);if(d){d.x=p.x;d.y=p.y;}});
   drawDancers();renderFrames();
  }
- renderAddedSteps();
+ 
  status(step.name+" ajouté à la séquence à "+timeLabel(start)+". "+(state.dancers.length?"Le mouvement sera joué par les personnages.":"Le pas est enregistré : ajoute des danseurs pour le voir exécuté.")+" Pense à enregistrer.");
 }
 function renderAddedSteps(){
@@ -957,8 +957,8 @@ function renderAddedSteps(){
 }
 function parseDescription(){if(!state.editable)return;const text=$("studioPrompt").value.trim().toLowerCase();if(!text){$("studioPromptStatus").textContent="Décris les mouvements à créer.";return;}if(!state.dancers.length){$("studioPromptStatus").textContent="Ajoute d'abord des personnages.";return;}const start=Number($("studioAudio").currentTime)||0,selected=state.dancers;const actions=[];if(/avance|avancent|avancer/.test(text))actions.push({x:0,y:-.18});if(/recule|reculent|reculer/.test(text))actions.push({x:0,y:.18});if(/gauche/.test(text))actions.push({x:-.2,y:0});if(/droite/.test(text))actions.push({x:.2,y:0});if(/tourne|tournent|rotation/.test(text))actions.push({x:.12,y:-.12});if(/claque|claquant|doigt/.test(text))actions.push({x:0,y:0});if(/bras lev|lèvent les bras|leve les bras/.test(text))actions.push({x:0,y:0});if(!actions.length){$("studioPromptStatus").textContent="Je n'ai pas reconnu de déplacement simple. Essaie : avance, recule, gauche, droite ou tourne.";return;}let offset=0;actions.forEach((a,index)=>{selected.forEach(d=>{d.x=Math.max(.05,Math.min(.95,d.x+a.x));d.y=Math.max(.08,Math.min(.92,d.y+a.y));});const f=makeFrame();f.time=start+(++offset)*1.5;state.frames.push(f);});state.frames.sort((a,b)=>a.time-b.time);drawDancers();renderFrames();$("studioPromptStatus").textContent="Séquence de déplacements créée. Les gestes comme les claquements de doigts ou les bras levés nécessiteront le moteur d'animation des mouvements.";status("Déplacements simples ajoutés à la timeline.");}
 async function loadProjects(){const root=$("studioProjects");root.textContent="Chargement…";try{const q=state.editable?collection(db,"choreographies"):query(collection(db,"choreographies"),where("published","==",true));const snap=await getDocs(q);root.innerHTML="";const docs=snap.docs.sort((a,b)=>(b.data().updatedAt?.seconds||0)-(a.data().updatedAt?.seconds||0));docs.forEach(s=>{const p=s.data();const b=document.createElement("button");b.type="button";b.className="studio-project-button";b.textContent=p.title||"Sans titre";b.addEventListener("click",()=>openProject(s.id,p));root.appendChild(b);});if(!root.children.length)root.textContent="Aucune chorégraphie publiée pour le moment.";}catch(e){root.textContent="Impossible de charger les chorégraphies. Vérifie les règles Firestore.";status("Erreur de lecture ("+(e.code||e.message)+").",true);}}
-async function openProject(id,p){state.projectId=id;state.title=p.title||"";state.published=p.published===true;state.videoCloudPath=p.videoCloudPath||null;state.dancers=Array.isArray(p.dancers)?p.dancers:[];state.frames=Array.isArray(p.frames)?p.frames:[];state.steps=Array.isArray(p.steps)?p.steps:[];renderAddedSteps();$("studioTitle").value=state.title;$("studioProjects").querySelectorAll("button").forEach(b=>b.classList.remove("active"));[...$("studioProjects").children].find(b=>b.textContent===state.title)?.classList.add("active");drawDancers();renderFrames();if(state.videoUrl){URL.revokeObjectURL(state.videoUrl);state.videoUrl=null;}status(p.published?"Chorégraphie publiée — consultation.":"Chorégraphie chargée.");}
-function newProject(){state.projectId=null;state.title="";state.published=false;state.videoCloudPath=null;if(state.videoUrl){URL.revokeObjectURL(state.videoUrl);state.videoUrl=null;} state.dancers=[];state.frames=[];state.steps=[];renderAddedSteps();$("studioTitle").value="";drawDancers();renderFrames();status("Nouvelle chorégraphie.");}
+async function openProject(id,p){state.projectId=id;state.title=p.title||"";state.published=p.published===true;state.videoCloudPath=p.videoCloudPath||null;state.dancers=Array.isArray(p.dancers)?p.dancers:[];state.frames=Array.isArray(p.frames)?p.frames:[];state.steps=[];if($("studioDancerCount"))$("studioDancerCount").value=state.dancers.length||8;$("studioTitle").value=state.title;$("studioProjects").querySelectorAll("button").forEach(b=>b.classList.remove("active"));[...$("studioProjects").children].find(b=>b.textContent===state.title)?.classList.add("active");drawDancers();renderFrames();if(state.videoUrl){URL.revokeObjectURL(state.videoUrl);state.videoUrl=null;}status(p.published?"Chorégraphie publiée — consultation.":"Chorégraphie chargée.");}
+function newProject(){state.projectId=null;state.title="";state.published=false;state.videoCloudPath=null;if(state.videoUrl){URL.revokeObjectURL(state.videoUrl);state.videoUrl=null;} state.dancers=[];state.frames=[];state.steps=[];if($("studioDancerCount"))$("studioDancerCount").value=8;$("studioTitle").value="";drawDancers();renderFrames();status("Nouvelle chorégraphie.");}
 async function saveProject(publish=false){if(!state.editable)return;state.title=$("studioTitle").value.trim()||"Chorégraphie sans titre";const data=projectData();data.published=publish||state.published;try{state.published=data.published;if(state.projectId){await updateDoc(doc(db,"choreographies",state.projectId),data);}else{const ref=await addDoc(collection(db,"choreographies"),data);state.projectId=ref.id;}status(publish?"Chorégraphie publiée pour les danseurs.":"Chorégraphie enregistrée.");await loadProjects();}catch(e){status("Enregistrement impossible ("+(e.code||e.message)+"). Vérifie les règles Firestore publiées.",true);}}
 async function cloudVideoRequest(action,path,options={}){
  if(!CLOUD_API_URL)throw new Error('Cloud DMA non configuré.');
@@ -971,11 +971,36 @@ async function cloudVideoRequest(action,path,options={}){
 }
 function beginRecording(){if(!state.editable)return;const audio=$("studioAudio");if(!audio.src){status("Ajoute une musique avant l'enregistrement.",true);return;}state.recording=true;state.recordStart=audio.currentTime;$("studioRecord").disabled=true;$("studioStopRecord").disabled=false;audio.play();state.recordTimer=setInterval(()=>{const t=audio.currentTime;const last=state.frames[state.frames.length-1];if(!last||t-last.time>=.12){state.frames.push(makeFrame());}},120);status("Enregistrement des déplacements en cours…");}
 function stopRecording(){if(!state.recording)return;state.recording=false;clearInterval(state.recordTimer);$("studioRecord").disabled=false;$("studioStopRecord").disabled=true;state.frames.sort((a,b)=>a.time-b.time);renderFrames();status("Déplacements enregistrés. Enregistre la chorégraphie pour les conserver.");}
-$("studioAddDancer")?.addEventListener("click",()=>{if(!state.editable)return;const name=$("studioDancerName").value.trim()||"Danseur "+(state.dancers.length+1);state.dancers.push({id:crypto.randomUUID(),name,color:$("studioDancerColor").value,x:.3+(state.dancers.length%4)*.12,y:.45});$("studioDancerName").value="";drawDancers();});
-$("studioStepCategory")?.addEventListener("change",renderStepLibrary);renderStepLibrary();renderAddedSteps();$("studioAddKeyframe")?.addEventListener("click",saveFrame);$("studioGenerate")?.addEventListener("click",parseDescription);$("studioSave")?.addEventListener("click",()=>saveProject(false));$("studioPublish")?.addEventListener("click",()=>saveProject(true));$("studioNew")?.addEventListener("click",newProject);$("studio2D")?.addEventListener("click",()=>setView("2d"));$("studio3D")?.addEventListener("click",()=>setView("3d"));$("studioRecord")?.addEventListener("click",beginRecording);$("studioStopRecord")?.addEventListener("click",stopRecording);
+function applyDancerCount(){
+ if(!state.editable)return;
+ const input=$("studioDancerCount");
+ const count=Math.max(1,Math.min(60,Math.floor(Number(input?.value)||1)));
+ const current=state.dancers.length;
+ if(count<current)state.dancers=state.dancers.slice(0,count);
+ while(state.dancers.length<count){
+  const i=state.dancers.length;
+  state.dancers.push({id:crypto.randomUUID(),name:"Danseur "+(i+1),color:["#8b5cf6","#06b6d4","#f59e0b","#ec4899","#22c55e"][i%5],x:.5,y:.5});
+ }
+ arrangeDancers();
+ state.frames=[];
+ drawDancers();renderFrames();
+ status(count+" danseur(s) placé(s) sur la scène. Ajuste les positions en les faisant glisser.");
+}
+function arrangeDancers(){
+ const n=state.dancers.length;if(!n)return;
+ const cols=Math.ceil(Math.sqrt(n*1.55)),rows=Math.ceil(n/cols);
+ state.dancers.forEach((d,i)=>{
+  const row=Math.floor(i/cols),col=i%cols;
+  const rowCount=Math.min(cols,n-row*cols);
+  d.x=.12+(rowCount===1?.76:.76*col/(rowCount-1));
+  d.y=.2+(rows===1?.6:.6*row/(rows-1));
+ });
+}
+$("studioApplyDancerCount")?.addEventListener("click",applyDancerCount);
+$("studioAddKeyframe")?.addEventListener("click",saveFrame);$("studioSave")?.addEventListener("click",()=>saveProject(false));$("studioPublish")?.addEventListener("click",()=>saveProject(true));$("studioNew")?.addEventListener("click",newProject);$("studio2D")?.addEventListener("click",()=>setView("2d"));$("studio3D")?.addEventListener("click",()=>setView("3d"));$("studioRecord")?.addEventListener("click",beginRecording);$("studioStopRecord")?.addEventListener("click",stopRecording);
 $("studioMusic")?.addEventListener("change",e=>{const f=e.target.files?.[0];if(!f)return;if(state.musicUrl)URL.revokeObjectURL(state.musicUrl);state.musicUrl=URL.createObjectURL(f);$("studioAudio").src=state.musicUrl;$("studioAudio").onloadedmetadata=()=>{$("studioDuration").textContent=timeLabel($("studioAudio").duration);$("studioSeek").max=Math.round($("studioAudio").duration*10);};status("Musique chargée. Elle sera conservée sur cet appareil pendant la session ; ajoute-la au Cloud DMA pour la partager.");});
 $("studioAudio")?.addEventListener("timeupdate",()=>{const a=$("studioAudio");$("studioCurrentTime").textContent=timeLabel(a.currentTime);$("studioSeek").value=Math.round(a.currentTime*10);updateAt(a.currentTime);});
-$("studioPreviewRender")?.addEventListener("click",toggleStudioPreview);
+
 $("studioSeek")?.addEventListener("input",e=>{$("studioAudio").currentTime=Number(e.target.value)/10;});
 
 $("studioBuiltInCharacter")?.addEventListener("change",e=>loadBuiltInCharacter(e.target.value));
