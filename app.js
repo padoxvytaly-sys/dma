@@ -118,12 +118,12 @@ function renderUsers(items){
  const active=items.filter(u=>u.active===true);
  const inactive=items.filter(u=>u.active!==true);
  const selected=usersManagementTab==="inactive"?inactive:active;
- const filtered=selected.filter(u=>[u.username,u.displayName,u.email,u.role,...(u.roles||[])].filter(Boolean).join(" ").toLocaleLowerCase("fr").includes(term));
+ const filtered=selected.filter(u=>[u.username,u.displayName,u.email,u.role,u.danceGroup,...(u.roles||[])].filter(Boolean).join(" ").toLocaleLowerCase("fr").includes(term));
  const tabs='<div class="user-management-tabs" role="tablist" aria-label="Filtrer les comptes"><button type="button" class="secondary-button '+(usersManagementTab==="active"?"active":"")+'" data-user-tab="active" role="tab" aria-selected="'+(usersManagementTab==="active")+'">Comptes actifs ('+active.length+')</button><button type="button" class="secondary-button '+(usersManagementTab==="inactive"?"active":"")+'" data-user-tab="inactive" role="tab" aria-selected="'+(usersManagementTab==="inactive")+'">Comptes désactivés ('+inactive.length+')</button></div>';
  const cards=filtered.length?filtered.map(u=>{
   const memberRoles=Array.isArray(u.roles)&&u.roles.length?u.roles:[u.role||"danseur"];
   const canEdit=estAdmin()&&u.id!==profilConnecte.uid;
-  return '<article class="resource-card user-card" data-profile-card="'+esc(u.id)+'"><button type="button" class="profile-open-button" data-open-profile="'+esc(u.id)+'"><strong>'+esc(u.username||u.displayName||"Membre")+'</strong><small>'+esc(memberRoles.join(", "))+' · '+(u.active===true?"Actif":"Désactivé")+'</small><span>Ouvrir le profil ▾</span></button><div class="profile-details" id="profile-details-'+esc(u.id)+'" hidden>'+(canEdit?'<fieldset class="role-picker"><legend>Rôles (plusieurs choix possibles)</legend><label><input type="checkbox" data-role-choice="danseur" '+(memberRoles.includes("danseur")?"checked":"")+'> Danseur / danseuse</label><label><input type="checkbox" data-role-choice="coach" '+(memberRoles.includes("coach")?"checked":"")+'> Coach</label><label><input type="checkbox" data-role-choice="admin" '+(memberRoles.includes("admin")?"checked":"")+'> Administrateur</label></fieldset><button type="button" class="secondary-button" data-save-roles="'+esc(u.id)+'">Enregistrer les rôles</button><button type="button" class="secondary-button" data-toggle-user="'+esc(u.id)+'">'+(u.active===true?"Désactiver":"Réactiver")+'</button>':'<p>Identifiant du profil : '+esc(u.id)+'</p>')+'</div></article>';
+  return '<article class="resource-card user-card" data-profile-card="'+esc(u.id)+'"><button type="button" class="profile-open-button" data-open-profile="'+esc(u.id)+'"><strong>'+esc(u.username||u.displayName||"Membre")+'</strong><small>'+esc(memberRoles.join(", "))+(u.danceGroup?" · Groupe : "+esc(u.danceGroup):"")+' · '+(u.active===true?"Actif":"Désactivé")+'</small><span>Ouvrir le profil ▾</span></button><div class="profile-details" id="profile-details-'+esc(u.id)+'" hidden>'+(canEdit?'<fieldset class="role-picker"><legend>Rôles (plusieurs choix possibles)</legend><label><input type="checkbox" data-role-choice="danseur" '+(memberRoles.includes("danseur")?"checked":"")+'> Danseur / danseuse</label><label><input type="checkbox" data-role-choice="coach" '+(memberRoles.includes("coach")?"checked":"")+'> Coach</label><label><input type="checkbox" data-role-choice="admin" '+(memberRoles.includes("admin")?"checked":"")+'> Administrateur</label></fieldset><button type="button" class="secondary-button" data-save-roles="'+esc(u.id)+'">Enregistrer les rôles</button><button type="button" class="secondary-button" data-toggle-user="'+esc(u.id)+'">'+(u.active===true?"Désactiver":"Réactiver")+'</button>':'<p>Identifiant du profil : '+esc(u.id)+'</p>')+'</div></article>';
  }).join(""):'<p class="status-message">'+(selected.length?"Aucun profil correspondant.":"Aucun compte dans cet onglet.")+'</p>';
  $("userList").innerHTML=tabs+cards;
 }
@@ -398,7 +398,7 @@ function makeDancerUsername(name){
     .toLowerCase().replace(/[^a-z0-9]+/g,".").replace(/^\.+|\.+$/g,"").slice(0,30);
   return base.length>=3?base:"danseur";
 }
-async function createOneMemberAccount(displayName,memberRoles,adminUid){
+async function createOneMemberAccount(displayName,memberRoles,adminUid,danceGroup=""){
   const base=makeDancerUsername(displayName);
   for(let attempt=1;attempt<=30;attempt++){
     const suffix=attempt===1?"":"."+attempt;
@@ -409,7 +409,7 @@ async function createOneMemberAccount(displayName,memberRoles,adminUid){
       const credential=await createUserWithEmailAndPassword(authCompteDMA,identifiantVersEmail(username),password);
       newUser=credential.user;
       await setDoc(doc(db,"users",newUser.uid),{
-        displayName,username,roles:memberRoles,active:true,
+        displayName,username,roles:memberRoles,...(danceGroup?{danceGroup}:{}),active:true,
         createdAt:serverTimestamp(),createdBy:adminUid
       });
       return {displayName,username,password};
@@ -425,18 +425,20 @@ async function createOneMemberAccount(displayName,memberRoles,adminUid){
   }
   throw new Error("Impossible de trouver un identifiant disponible pour "+displayName+".");
 }
-async function createOneDancerAccount(displayName,adminUid){
-  return createOneMemberAccount(displayName,["danseur"],adminUid);
+async function createOneDancerAccount(displayName,adminUid,danceGroup=""){
+  return createOneMemberAccount(displayName,["danseur"],adminUid,danceGroup);
 }
-window.dmaCreateDancerAccountsBatch=async function(names){
+window.dmaCreateDancerAccountsBatch=async function(names,danceGroup=""){
   if(!estAdmin())throw new Error("Action réservée aux administrateurs.");
   if(!Array.isArray(names)||!names.length||names.length>25||names.some(n=>typeof n!=="string"||n.trim().length<2||n.trim().length>80)){
     throw new Error("La liste doit contenir de 1 à 25 noms (2 à 80 caractères chacun).");
   }
+  const group=String(danceGroup||"").trim();
+  if(group.length>80)throw new Error("Le nom du groupe ne peut pas dépasser 80 caractères.");
   const created=[],failed=[];
   for(const rawName of names){
     const displayName=rawName.trim();
-    try{created.push(await createOneDancerAccount(displayName,profilConnecte.uid));}
+    try{created.push(await createOneDancerAccount(displayName,profilConnecte.uid,group));}
     catch(error){failed.push({name:displayName,reason:error.code||error.message||"erreur inconnue"});}
   }
   return {created,failed};
@@ -449,11 +451,13 @@ $("batchDancerForm")?.addEventListener("submit",async e=>{
     return;
   }
   const names=$("batchDancerNames").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  const danceGroup=$("batchDanceGroup").value.trim();
+  if(danceGroup.length>80){status("batchDancerStatus","Le nom du groupe ne peut pas dépasser 80 caractères.",true);return;}
   if(!names.length||names.length>25||names.some(n=>n.length<2||n.length>80)){
     status("batchDancerStatus","Entre 1 et 25 noms, avec 2 à 80 caractères par nom.",true);
     return;
   }
-  if(!confirm("Créer "+names.length+" compte(s) avec le rôle DANSEUR ? Les mots de passe seront affichés une seule fois."))return;
+  if(!confirm("Créer "+names.length+" compte(s) danseur(s)"+(danceGroup?" pour le groupe « "+danceGroup+" »":" sans groupe précisé")+" ? Les mots de passe seront affichés une seule fois."))return;
   const btn=e.submitter||$("batchDancerForm").querySelector('[type="submit"]');
   btn.disabled=true;
   btn.textContent="Création des comptes…";
@@ -467,7 +471,7 @@ $("batchDancerForm")?.addEventListener("submit",async e=>{
     for(let i=0;i<names.length;i++){
       status("batchDancerStatus","Création du compte "+(i+1)+" sur "+names.length+"…");
       try{
-        created.push(await createOneDancerAccount(names[i],profilConnecte.uid));
+        created.push(await createOneDancerAccount(names[i],profilConnecte.uid,danceGroup));
       }catch(error){
         console.error("Création du compte danseur :",names[i],error);
         failed.push({name:names[i],reason:error.code||error.message||"erreur inconnue"});
@@ -484,10 +488,12 @@ $("batchDancerForm")?.addEventListener("submit",async e=>{
       login.textContent="Identifiant : "+account.username;
       const password=document.createElement("p");
       password.textContent="Mot de passe provisoire : "+account.password;
-      card.append(title,login,password);
+      const group=document.createElement("p");
+      group.textContent="Groupe de danse : "+(account.danceGroup||"Non renseigné");
+      card.append(title,group,login,password);
       resultBox.append(card);
     });
-    batchCredentialsText=created.map(x=>x.displayName+" | Identifiant : "+x.username+" | Mot de passe provisoire : "+x.password).join("\n");
+    batchCredentialsText=created.map(x=>x.displayName+" | Groupe : "+(x.danceGroup||"Non renseigné")+" | Identifiant : "+x.username+" | Mot de passe provisoire : "+x.password).join("\n");
     $("copyBatchCredentials").classList.toggle("hidden",!created.length);
     $("batchDancerNames").value=failed.map(x=>x.name).join("\n");
     if(failed.length){
