@@ -401,7 +401,28 @@
                   <input id="studioDancerCount" type="number" min="1" max="60" value="8" inputmode="numeric">
                   <button id="studioApplyDancerCount" type="button" class="primary-button">Appliquer l’effectif</button>
                 </div>
+                <div class="studio-manual-add">
+                  <label for="studioManualDancerName">Ajouter un danseur manuellement</label>
+                  <div class="studio-manual-controls">
+                    <input id="studioManualDancerName" type="text" maxlength="32" placeholder="Nom du danseur">
+                    <label class="studio-color-picker" title="Couleur de la pastille"><span>Pastille</span><input id="studioManualDancerColor" type="color" value="#8b5cf6" aria-label="Couleur de la pastille"></label>
+                    <button id="studioAddManualDancer" type="button" class="primary-button">+ Ajouter</button>
+                  </div>
+                </div>
                 <div id="studioDancers" class="studio-dancers"></div>
+                <section class="studio-placement-library" aria-label="Bibliothèque de placements">
+                  <div class="studio-placement-heading"><div><h3>Bibliothèque de placements</h3><p>Choisis une formation, puis ajuste librement chaque danseur.</p></div><span>8 modèles</span></div>
+                  <div class="studio-placement-grid">
+                    <button type="button" class="studio-placement-card" data-placement="line"><span class="studio-placement-art line"><i></i><i></i><i></i><i></i><i></i></span><strong>En ligne</strong><small>Alignement horizontal</small></button>
+                    <button type="button" class="studio-placement-card" data-placement="v"><span class="studio-placement-art v"><i></i><i></i><i></i><i></i><i></i></span><strong>En V</strong><small>Ouverture vers le public</small></button>
+                    <button type="button" class="studio-placement-card" data-placement="triangle"><span class="studio-placement-art triangle"><i></i><i></i><i></i><i></i><i></i><i></i></span><strong>Triangle</strong><small>Formation en pointe</small></button>
+                    <button type="button" class="studio-placement-card" data-placement="circle"><span class="studio-placement-art circle"><i></i><i></i><i></i><i></i><i></i><i></i></span><strong>Cercle</strong><small>Disposition circulaire</small></button>
+                    <button type="button" class="studio-placement-card" data-placement="diagonal"><span class="studio-placement-art diagonal"><i></i><i></i><i></i><i></i><i></i></span><strong>Diagonale</strong><small>Ligne en profondeur</small></button>
+                    <button type="button" class="studio-placement-card" data-placement="two-lines"><span class="studio-placement-art two-lines"><i></i><i></i><i></i><i></i><i></i><i></i></span><strong>Deux lignes</strong><small>Deux rangées équilibrées</small></button>
+                    <button type="button" class="studio-placement-card" data-placement="diamond"><span class="studio-placement-art diamond"><i></i><i></i><i></i><i></i><i></i><i></i></span><strong>Losange</strong><small>Contour en diamant</small></button>
+                    <button type="button" class="studio-placement-card" data-placement="arc"><span class="studio-placement-art arc"><i></i><i></i><i></i><i></i><i></i></span><strong>En arc</strong><small>Courbe face au public</small></button>
+                  </div>
+                </section>
                 <h3>Personnages 3D DMA</h3>
                 <label for="studioBuiltInCharacter">Apparence des personnages</label>
                 <select id="studioBuiltInCharacter">
