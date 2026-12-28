@@ -52,8 +52,7 @@ function messageContientInsulte(value){
 function renderChatMessages(items){
  const root=$("messageList");if(!root)return;
  root.innerHTML=items.length?items.map(m=>{
-  const media=m.mediaUrl?(m.mediaType==="video"?'<video class="chat-media" src="'+esc(m.mediaUrl)+'" controls preload="metadata"></video>':'<a href="'+esc(m.mediaUrl)+'" target="_blank" rel="noopener"><img class="chat-media" src="'+esc(m.mediaUrl)+'" alt="Photo partagée"></a>'):"";
-  return '<article class="message-bubble '+(m.senderId===profilConnecte?.uid?"own":"")+'" data-chat-message="'+esc(m.id)+'"><small>'+esc(m.senderName||"Membre")+' · '+esc(m.createdAt?.toDate?.().toLocaleString("fr-FR")||"à l’instant")+'</small>'+(m.text?'<div>'+esc(m.text)+'</div>':"")+media+'</article>';
+  return '<article class="message-bubble '+(m.senderId===profilConnecte?.uid?"own":"")+'" data-chat-message="'+esc(m.id)+'"><small>'+esc(m.senderName||"Membre")+' · '+esc(m.createdAt?.toDate?.().toLocaleString("fr-FR")||"à l’instant")+'</small>'+(m.text?'<div>'+esc(m.text)+'</div>':"")+'</article>';
  }).join(""):'<p class="messenger-empty">Aucun message dans cette discussion. Envoie le premier !</p>';
  root.scrollTop=root.scrollHeight;$("statMessages").textContent=items.length;
 }
@@ -79,7 +78,7 @@ function ouvrirConversation(c){
  conversationActive=c;$("activeChatTitle").textContent=nomConversation(c);
  $("activeChatSubtitle").textContent=c.type==="group"?(c.participants||[]).length+" membres":"Conversation privée";
  $("activeChatPanel").classList.remove("hidden");$("conversationListPanel").classList.add("mobile-chat-open");
- $("messageText").disabled=false;$("sendMessageButton").disabled=false;if($("chatMediaButton"))$("chatMediaButton").disabled=false;renderConversationList();
+ $("messageText").disabled=false;$("sendMessageButton").disabled=false;renderConversationList();
  const q=query(collection(db,"conversations",c.id,"messages"),orderBy("createdAt","asc"));
  annulerMessagesChat=onSnapshot(q,s=>{messagesChatCourants=s.docs.map(d=>({id:d.id,...d.data()}));renderChatMessages(messagesChatCourants);},err=>status("messageStatus","Lecture impossible ("+err.code+"). Vérifie les règles Firestore.",true));
 }
@@ -200,7 +199,6 @@ async function agirSurMessage(action){
   if(!confirm("Supprimer définitivement ce message ?"))return;
   try{
    await deleteDoc(doc(db,"conversations",conversationActive.id,"messages",m.id));
-   if(m.storagePath){try{await deleteObject(ref(storage,m.storagePath));}catch(cleanErr){console.warn("Nettoyage du média impossible",cleanErr);}}
    status("messageStatus","Message supprimé.");
   }catch(err){console.error(err);status("messageStatus","Suppression refusée ("+err.code+").",true);}
  }
@@ -230,34 +228,17 @@ $("messageList")?.addEventListener("click",e=>{if(longPressTriggered){e.preventD
 $("chatMessageMenu")?.addEventListener("click",e=>{const b=e.target.closest("[data-chat-action]");if(b)agirSurMessage(b.dataset.chatAction);});
 document.addEventListener("click",e=>{if(!e.target.closest("#chatMessageMenu"))fermerMenuMessage();});
 window.addEventListener("scroll",fermerMenuMessage,true);
-$("chatMediaButton")?.addEventListener("click",()=>$("chatMediaInput")?.click());
-$("chatMediaInput")?.addEventListener("change",()=>{const f=$("chatMediaInput").files?.[0];if(f)status("messageStatus","Fichier prêt : "+f.name);});
 $("messageForm")?.addEventListener("submit",async e=>{
  e.preventDefault();if(!profilConnecte||!conversationActive){status("messageStatus","Choisis d’abord une discussion.",true);return;}
- const text=$("messageText").value.trim(),file=$("chatMediaInput")?.files?.[0];if(!text&&!file)return;
+ const text=$("messageText").value.trim();if(!text)return;
  if(messageContientInsulte(text)){status("messageStatus","Message bloqué : ce terme n’est pas autorisé dans la messagerie DMA.",true);return;}
- if(file){
-  const image=file.type.startsWith("image/"),video=file.type.startsWith("video/");
-  if(!image&&!video){status("messageStatus","Seules les photos et vidéos sont acceptées.",true);return;}
-  if((image&&file.size>12*1024*1024)||(video&&file.size>50*1024*1024)){status("messageStatus",image?"Photo trop volumineuse (12 Mo maximum).":"Vidéo trop volumineuse (50 Mo maximum).",true);return;}
- }
- const btn=$("sendMessageButton"),mediaBtn=$("chatMediaButton");btn.disabled=true;if(mediaBtn)mediaBtn.disabled=true;
- let storagePath="";
+ const btn=$("sendMessageButton");btn.disabled=true;
  try{
-  let mediaUrl="",mediaType="";
-  if(file){
-   status("messageStatus","Envoi du média…");const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-   storagePath="chatMedia/"+conversationActive.id+"/"+profilConnecte.uid+"/"+Date.now()+"_"+safe;
-   const storageRef=ref(storage,storagePath);
-   await uploadBytes(storageRef,file,{contentType:file.type});
-   mediaUrl=await getDownloadURL(storageRef);mediaType=file.type.startsWith("video/")?"video":"image";
-  }
-  await addDoc(collection(db,"conversations",conversationActive.id,"messages"),{text,senderId:profilConnecte.uid,senderName:profilConnecte.username,createdAt:serverTimestamp(),...(mediaUrl?{mediaUrl,mediaType,storagePath}: {})});
-  const preview=text|| (mediaType==="video"?"🎥 Vidéo":"📷 Photo");
-  await updateDoc(doc(db,"conversations",conversationActive.id),{lastMessage:preview.slice(0,160),lastMessageAt:serverTimestamp(),lastSenderId:profilConnecte.uid});
-  $("messageText").value="";$("chatMediaInput").value="";status("messageStatus","Message envoyé.");
- }catch(err){console.error(err);if(storagePath){try{await deleteObject(ref(storage,storagePath));}catch(cleanErr){console.warn(cleanErr);}}status("messageStatus",err.code==="permission-denied"?"Envoi refusé par les règles de sécurité.":"Envoi impossible ("+err.code+").",true);}
- finally{btn.disabled=false;if(mediaBtn)mediaBtn.disabled=false;}
+  await addDoc(collection(db,"conversations",conversationActive.id,"messages"),{text,senderId:profilConnecte.uid,senderName:profilConnecte.username,createdAt:serverTimestamp()});
+  await updateDoc(doc(db,"conversations",conversationActive.id),{lastMessage:text.slice(0,160),lastMessageAt:serverTimestamp(),lastSenderId:profilConnecte.uid});
+  $("messageText").value="";status("messageStatus","Message envoyé.");
+ }catch(err){console.error(err);status("messageStatus",err.code==="permission-denied"?"Envoi refusé par les règles de sécurité.":"Envoi impossible ("+err.code+").",true);}
+ finally{btn.disabled=false;}
 });
 $("photoForm")?.addEventListener("submit",async e=>{
  e.preventDefault();if(!peutGerer())return;
