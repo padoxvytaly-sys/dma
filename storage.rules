@@ -45,5 +45,22 @@ service firebase.storage {
       allow read: if estMembre();
       allow write: if estAdmin() || estCoach();
     }
+
+    match /membres/chat/{conversationId}/{userId}/{fileName} {
+      function participantChat() {
+        return estMembre() &&
+          request.auth.uid in firestore.get(
+            /databases/(default)/documents/conversations/$(conversationId)
+          ).data.participants;
+      }
+      allow read: if participantChat();
+      allow create: if participantChat()
+        && request.auth.uid == userId
+        && request.resource.size <= 50 * 1024 * 1024
+        && (request.resource.contentType.matches("image/.*") ||
+            request.resource.contentType in ["video/mp4", "video/webm", "video/quicktime"]);
+      allow update: if false;
+      allow delete: if participantChat() && (request.auth.uid == userId || estAdmin());
+    }
   }
 }
