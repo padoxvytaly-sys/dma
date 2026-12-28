@@ -41,12 +41,12 @@ function bubble(text,who="assistant"){const el=document.createElement("div");el.
 function currentPage(){return document.querySelector(".page.active")?.id||document.querySelector(".memberPage.active")?.id||"application";}
 function showDraft(text,holder){const card=document.createElement("div");card.className="dma-ai-actions";const label=document.createElement("strong");label.textContent="Brouillon de message";const area=document.createElement("textarea");area.value=text;const insert=document.createElement("button");insert.textContent="Insérer dans la messagerie";insert.onclick=()=>{const target=$("messageText");if(!target){bubble("Ouvre d'abord la messagerie pour insérer ce texte.");return;}target.value=area.value;target.dispatchEvent(new Event("input",{bubbles:true}));bubble("Texte inséré dans le champ de la messagerie. Relis-le avant de l'envoyer.");};const copy=document.createElement("button");copy.className="secondary";copy.textContent="Copier";copy.onclick=async()=>{try{await navigator.clipboard.writeText(area.value);copy.textContent="Copié";}catch{bubble("La copie automatique n'est pas disponible sur ce navigateur.");}};card.append(label,area,insert,copy);holder.append(card);}
 function parseAccountNames(message){
- const match=message.match(/(?:cr[eé]e|cr[eé]er|ajoute|ajouter|g[eé]n[eè]re|g[eé]n[eè]rer)[^\\n:]{0,80}(?:comptes?|acc[eè]s)[^\\n:]*[:：]?([\\s\\S]*)/i);
+ const match=message.match(/(?:cr[eé]e|cr[eé]er|ajoute|ajouter|g[eé]n[eè]re|g[eé]n[eè]rer)[^\n:]{0,80}(?:comptes?|acc[eè]s)[^\n:]*[:：]?([\\s\\S]*)/i);
  if(!match)return null;
  let source=match[1].trim();
- if(!source){const lines=message.split(/\\r?\\n/);source=lines.slice(1).join("\\n").trim();}
+ if(!source){const lines=message.split(/\r?\n/);source=lines.slice(1).join("\n").trim();}
  if(!source)return [];
- let parts=source.split(/\\r?\\n|;/).map(x=>x.replace(/^\\s*(?:(?:[-*•])|(?:\\d+[.)-]))\\s*/,"").trim()).filter(Boolean);
+ let parts=source.split(/\r?\n|;/).map(x=>x.replace(/^\\s*(?:(?:[-*•])|(?:\\d+[.)-]))\\s*/,"").trim()).filter(Boolean);
  if(parts.length===1&&parts[0].includes(","))parts=parts[0].split(",").map(x=>x.trim()).filter(Boolean);
  return parts;
 }
@@ -54,13 +54,13 @@ function showBatchAccounts(names,holder){
  const card=document.createElement("div");card.className="dma-ai-actions";
  const title=document.createElement("strong");title.textContent="Création des comptes danseurs";
  const help=document.createElement("p");help.textContent="Vérifie la liste. Chaque ligne correspondra à un compte danseur. La création ne démarre qu'après confirmation.";
- const area=document.createElement("textarea");area.value=names.join("\\n");area.maxLength=2200;area.setAttribute("aria-label","Liste des danseurs");
+ const area=document.createElement("textarea");area.value=names.join("\n");area.maxLength=2200;area.setAttribute("aria-label","Liste des danseurs");
  const confirm=document.createElement("button");confirm.textContent="Confirmer et créer les comptes";
  const cancel=document.createElement("button");cancel.textContent="Annuler";cancel.className="secondary";
  cancel.onclick=()=>{card.remove();bubble("Création des comptes annulée.");};
  confirm.onclick=async()=>{
   if(!profile||!profile.roles.includes("admin")){bubble("La création groupée est réservée aux administrateurs.");return;}
-  const clean=area.value.split(/\\r?\\n|;/).map(x=>x.replace(/^\\s*(?:(?:[-*•])|(?:\\d+[.)-]))\\s*/,"").trim()).filter(Boolean);
+  const clean=area.value.split(/\r?\n|;/).map(x=>x.replace(/^\\s*(?:(?:[-*•])|(?:\\d+[.)-]))\\s*/,"").trim()).filter(Boolean);
   if(clean.length===1&&clean[0].includes(",")){clean.splice(0,1,...clean[0].split(",").map(x=>x.trim()).filter(Boolean));}
   if(clean.length<1||clean.length>25||clean.some(x=>x.length<2||x.length>80)){bubble("La liste doit contenir de 1 à 25 noms, chacun entre 2 et 80 caractères.");return;}
   confirm.disabled=true;cancel.disabled=true;confirm.textContent="Création en cours…";
@@ -71,7 +71,7 @@ function showBatchAccounts(names,holder){
    const accounts=result.data?.created;
    if(!Array.isArray(accounts)||accounts.length!==clean.length)throw new Error("Réponse de création incomplète.");
    const output=document.createElement("pre");output.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;background:#0b1220;padding:10px;border-radius:8px;margin-top:10px";
-   output.textContent=accounts.map((a,i)=>(i+1)+". "+a.displayName+"\\nIdentifiant : "+a.username+"\\nMot de passe temporaire : "+a.password).join("\\n\\n");
+   output.textContent=accounts.map((a,i)=>(i+1)+". "+a.displayName+"\nIdentifiant : "+a.username+"\nMot de passe temporaire : "+a.password).join("\n\n");
    const note=document.createElement("p");note.textContent="Conserve ces identifiants en lieu sûr et transmets chaque accès uniquement à la personne concernée. Les mots de passe ne seront plus affichés après fermeture de cette fenêtre.";
    const copy=document.createElement("button");copy.textContent="Copier les identifiants";
    copy.onclick=async()=>{try{await navigator.clipboard.writeText(output.textContent);copy.textContent="Copié";}catch{bubble("Copie indisponible sur ce navigateur.");}};
