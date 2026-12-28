@@ -9,9 +9,9 @@
   "theme_color": "#111827",
   "icons": [
     {
-      "src": "assets/dma-logo.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "assets/dma-app-icon.webp",
+      "sizes": "425x319",
+      "type": "image/webp",
       "purpose": "any"
     }
   ]
