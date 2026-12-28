@@ -124,18 +124,18 @@ service cloud.firestore {
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
         && request.resource.data.text.size() <= 1500
-        && !request.resource.data.text.matches("(?i).*\\\\b(connard|connasse|conne|encule|enculee|encules|enculees|fdp|pute|putain|salope|batard|batarde|ntm|tg)\\\\b.*");
+        && !request.resource.data.text.matches("(?i).*\\b(connard|connasse|conne|encule|enculee|encules|enculees|fdp|pute|putain|salope|batard|batarde|ntm|tg)\\\\b.*");
       allow update: if false;
       allow delete: if estAdmin() || (participantConversation() && resource.data.senderId == request.auth.uid);
     }
 
     match /messageReports/{reportId} {
       function reportValide() {
-        return request.resource.data.keys().hasOnly(["conversationId", "messageId", "reporterId", "reason", "status", "createdAt"])
+        return request.resource.data.keys().hasOnly(["conversationId", "messageId", "reporterId", "messageText", "senderName", "reason", "status", "createdAt", "reviewedAt", "reviewedBy"])
           && request.resource.data.reporterId == request.auth.uid
           && request.resource.data.conversationId is string
           && request.resource.data.messageId is string
-          && request.resource.data.reason is string
+          && request.resource.data.messageText is string\n          && request.resource.data.messageText.size() <= 1500\n          && request.resource.data.senderName is string\n          && request.resource.data.senderName.size() <= 80\n          && request.resource.data.reason is string
           && request.resource.data.reason.size() <= 300
           && request.resource.data.status == "pending"
           && request.auth.uid in get(/databases/$(database)/documents/conversations/$(request.resource.data.conversationId)).data.participants;
