@@ -146,9 +146,21 @@ function renderMessageReports(items){
 function loadAdminData(){if(!peutGerer())return;if(estAdmin())subscribe("messageReports",s=>renderMessageReports(s.docs.map(d=>({id:d.id,...d.data()}))),e=>status("adminStatus","Lecture des signalements impossible ("+e.code+").",true));subscribe("users",s=>renderUsers(s.docs.map(d=>({id:d.id,...d.data()}))),e=>status("adminStatus","Lecture des comptes impossible ("+e.code+").",true));importerHorairesOfficiels().then(()=>status("scheduleFormStatus","Horaires enregistrés dans l’application.")).catch(e=>{console.error(e);status("scheduleFormStatus","Import impossible ("+(e.code||"erreur") +"). Vérifie les droits Firestore.",true);});}
 function applyRoles(r){$("adminMessageReportsPanel")?.classList.toggle("hidden",!estAdmin());$("gestionTab").classList.toggle("hidden",!peutGerer());$("adminNewsPanel").classList.toggle("hidden",!peutGerer());$("adminSchedulePanel").classList.toggle("hidden",!peutGerer());$("adminUsersPanel").classList.toggle("hidden",!estAdmin());$("cloudControls")?.classList.toggle("hidden",!peutGerer());$("accountManagement").textContent=estAdmin()?"Administrateur : actualités, horaires, comptes et documents.": "Coach : publication des actualités, horaires et documents. La gestion des comptes reste réservée aux administrateurs.";}
 
-$("createUserForm")?.addEventListener("submit",async e=>{
+const soloCreateForm=$("createUserForm");
+soloCreateForm?.addEventListener("invalid",()=>{
+  status("accountStatus","Complète tous les champs obligatoires et vérifie le mot de passe (8 caractères minimum).",true);
+},true);
+soloCreateForm?.addEventListener("click",e=>{
+  if(e.target.closest('[type="submit"]')&&!soloCreateForm.checkValidity()){
+    status("accountStatus","Il manque un champ obligatoire ou une information n’est pas valide. Vérifie le nom, l’identifiant et le mot de passe.",true);
+  }
+});
+soloCreateForm?.addEventListener("submit",async e=>{
   e.preventDefault();
-  if(!estAdmin())return;
+  if(!estAdmin()){
+    status("accountStatus","Création refusée : reconnecte-toi avec un compte administrateur DMA.",true);
+    return;
+  }
   const btn=e.submitter || $("createUserForm").querySelector('[type="submit"]');
   const displayName=$("newUserName").value.trim();
   const username=$("newUserUsername").value.trim().toLowerCase();
@@ -181,7 +193,7 @@ $("createUserForm")?.addEventListener("submit",async e=>{
       :code.includes("weak-password")?"Le mot de passe choisi est trop faible. Utilise au moins 8 caractères."
       :code.includes("network-request-failed")||code.includes("unavailable")?"Connexion à Firebase impossible. Réessaie plus tard."
       :"Création impossible ("+(code||err.message||"erreur inconnue")+").";
-    status("accountStatus",message,true);
+    status("accountStatus",message+" (détail : "+(err.code||err.message||"inconnu")+")",true);
   }finally{
     try{await signOut(authCompteDMA);}catch(cleanupError){console.warn("Fermeture de la session secondaire :",cleanupError);}
     btn.disabled=false;btn.textContent="Créer le compte";
