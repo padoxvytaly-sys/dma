@@ -48,7 +48,7 @@ const MOTS_INTERDITS_CHAT=/\\b(connard|connasse|conne|encule|enculee|encules|enc
 function messageContientInsulte(value){return MOTS_INTERDITS_CHAT.test(String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,""));}
 function renderChatMessages(items){
  const root=$("messageList");if(!root)return;
- root.innerHTML=items.length?items.map(m=>'<article class="message-bubble '+(m.senderId===profilConnecte?.uid?"own":"")+'"><small>'+esc(m.senderName||"Membre")+' · '+esc(m.createdAt?.toDate?.().toLocaleString("fr-FR")||"à l’instant")+'</small><div>'+esc(m.text||"")+'</div><div class="message-actions"><button type="button" class="secondary-button" data-report-message="'+esc(m.id)+'">Signaler</button>'+((m.senderId===profilConnecte?.uid||estAdmin())?'<button type="button" class="secondary-button" data-delete-message="'+esc(m.id)+'">Supprimer</button>':"")+'</div></article>').join(""):'<p class="messenger-empty">Aucun message dans cette discussion. Envoie le premier !</p>';
+ root.innerHTML=items.length?items.map(m=>'<article class="message-bubble '+(m.senderId===profilConnecte?.uid?"own":"")+'"><small>'+esc(m.senderName||"Membre")+' · '+esc(m.createdAt?.toDate?.().toLocaleString("fr-FR")||"à l’instant")+'</small><div>'+esc(m.text||"")+'</div><div class="message-actions"><button type="button" class="secondary-button" data-report-message="'+esc(m.id)+'" data-message-text="'+esc(m.text||"")+'" data-message-sender="'+esc(m.senderName||"Membre")+'">Signaler</button>'+((m.senderId===profilConnecte?.uid||estAdmin())?'<button type="button" class="secondary-button" data-delete-message="'+esc(m.id)+'">Supprimer</button>':"")+'</div></article>').join(""):'<p class="messenger-empty">Aucun message dans cette discussion. Envoie le premier !</p>';
  root.scrollTop=root.scrollHeight;$("statMessages").textContent=items.length;
 }
 function nomMembre(u){return u?.displayName||u?.username||u?.name||"Membre";}
@@ -112,7 +112,12 @@ function loadMemberData(){
 
  subscribe("shows",s=>{$("showList").innerHTML=s.empty?'<p class="status-message">Aucun programme publié.</p>':s.docs.map(d=>'<article class="resource-card"><h3>'+esc(d.data().title||"Programme DMA")+'</h3><p>'+esc(d.data().description||"")+'</p></article>').join("");});
 }
-function loadAdminData(){if(!peutGerer())return;subscribe("users",s=>renderUsers(s.docs.map(d=>({id:d.id,...d.data()}))),e=>status("adminStatus","Lecture des comptes impossible ("+e.code+").",true));importerHorairesOfficiels().then(()=>status("scheduleFormStatus","Horaires enregistrés dans l’application.")).catch(e=>{console.error(e);status("scheduleFormStatus","Import impossible ("+(e.code||"erreur") +"). Vérifie les droits Firestore.",true);});}
+function renderMessageReports(items){
+ const root=$("messageReportsList");if(!root)return;
+ const pending=items.filter(x=>x.status!=="reviewed");
+ root.innerHTML=pending.length?pending.map(x=>'<article class="resource-card"><strong>Signalement · '+esc(x.senderName||"Membre")+'</strong><p>'+esc(x.messageText||"Message non disponible")+'</p><small>Motif : '+esc(x.reason||"Non précisé")+'</small><div class="schedule-form-actions"><button type="button" class="secondary-button" data-review-report="'+esc(x.id)+'">Marquer comme traité</button><button type="button" class="secondary-button" data-remove-reported="'+esc(x.conversationId)+'|'+esc(x.messageId)+'|'+esc(x.id)+'">Supprimer le message</button></div></article>').join(""):'<p class="status-message">Aucun signalement en attente.</p>';
+}
+function loadAdminData(){if(!peutGerer())return;subscribe("messageReports",s=>renderMessageReports(s.docs.map(d=>({id:d.id,...d.data()}))),e=>status("adminStatus","Lecture des signalements impossible ("+e.code+").",true));subscribe("users",s=>renderUsers(s.docs.map(d=>({id:d.id,...d.data()}))),e=>status("adminStatus","Lecture des comptes impossible ("+e.code+").",true));importerHorairesOfficiels().then(()=>status("scheduleFormStatus","Horaires enregistrés dans l’application.")).catch(e=>{console.error(e);status("scheduleFormStatus","Import impossible ("+(e.code||"erreur") +"). Vérifie les droits Firestore.",true);});}
 function applyRoles(r){$("gestionTab").classList.toggle("hidden",!peutGerer());$("adminNewsPanel").classList.toggle("hidden",!peutGerer());$("adminSchedulePanel").classList.toggle("hidden",!peutGerer());$("adminUsersPanel").classList.toggle("hidden",!estAdmin());$("cloudControls")?.classList.toggle("hidden",!peutGerer());$("accountManagement").textContent=estAdmin()?"Administrateur : actualités, horaires, comptes et documents.": "Coach : publication des actualités, horaires et documents. La gestion des comptes reste réservée aux administrateurs.";}
 
 $("createUserForm")?.addEventListener("submit",async e=>{
@@ -165,6 +170,14 @@ $("newConversationButton")?.addEventListener("click",()=>{$("newConversationPane
 $("conversationList")?.addEventListener("click",e=>{const b=e.target.closest("[data-open-conversation]");if(!b)return;const c=conversationsCache.find(x=>x.id===b.dataset.openConversation);if(c)ouvrirConversation(c);});
 $("newConversationForm")?.addEventListener("submit",e=>{e.preventDefault();creerConversation(e.submitter?.dataset.createChat||"direct");});
 $("backToConversations")?.addEventListener("click",()=>{$("conversationListPanel").classList.remove("mobile-chat-open");$("activeChatPanel").classList.add("hidden");if(annulerMessagesChat){annulerMessagesChat();annulerMessagesChat=null;}conversationActive=null;renderConversationList();});
+$("messageReportsList")?.addEventListener("click",async e=>{
+ const review=e.target.closest("[data-review-report]");
+ const remove=e.target.closest("[data-remove-reported]");
+ try{
+  if(review){await updateDoc(doc(db,"messageReports",review.dataset.reviewReport),{status:"reviewed",reviewedAt:serverTimestamp(),reviewedBy:profilConnecte.uid});status("adminStatus","Signalement marqué comme traité.");}
+  if(remove){const [conversationId,messageId,reportId]=remove.dataset.removeReported.split("|");await deleteDoc(doc(db,"conversations",conversationId,"messages",messageId));await updateDoc(doc(db,"messageReports",reportId),{status:"reviewed",reviewedAt:serverTimestamp(),reviewedBy:profilConnecte.uid});status("adminStatus","Message supprimé et signalement traité.");}
+ }catch(err){console.error(err);status("adminStatus","Action impossible ("+err.code+").",true);}
+});
 $("messageList")?.addEventListener("click",async e=>{
  const report=e.target.closest("[data-report-message]");
  const remove=e.target.closest("[data-delete-message]");
@@ -174,7 +187,7 @@ $("messageList")?.addEventListener("click",async e=>{
  if(report){
   const reason=window.prompt("Pourquoi souhaites-tu signaler ce message ? (facultatif)","Message inapproprié");
   if(reason===null)return;
-  try{await addDoc(collection(db,"messageReports"),{conversationId:conversationActive.id,messageId,reporterId:profilConnecte.uid,reason:reason.trim().slice(0,300),status:"pending",createdAt:serverTimestamp()});status("messageStatus","Signalement transmis aux administrateurs.");}
+  try{await addDoc(collection(db,"messageReports"),{conversationId:conversationActive.id,messageId,reporterId:profilConnecte.uid,messageText:report.dataset.messageText||"",senderName:report.dataset.messageSender||"Membre",reason:reason.trim().slice(0,300),status:"pending",createdAt:serverTimestamp()});status("messageStatus","Signalement transmis aux administrateurs.");}
   catch(err){console.error(err);status("messageStatus","Signalement impossible ("+err.code+").",true);}
   return;
  }
