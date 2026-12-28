@@ -42,11 +42,67 @@ function showDraft(text,holder){const card=document.createElement("div");card.cl
 function showPending(action,holder){pending=action;const card=document.createElement("div");card.className="dma-ai-actions";const title=document.createElement("strong");title.textContent="Action proposée : créer un brouillon de chorégraphie";const name=document.createElement("input");name.value=action.title||"Nouvelle chorégraphie";name.maxLength=100;name.style.cssText="width:100%;margin-top:8px;padding:9px;border-radius:8px";const desc=document.createElement("textarea");desc.value=action.description||"";desc.maxLength=1500;const confirm=document.createElement("button");confirm.textContent="Confirmer la création";const cancel=document.createElement("button");cancel.textContent="Annuler";cancel.className="secondary";cancel.onclick=()=>{pending=null;card.remove();bubble("Action annulée.");};confirm.onclick=async()=>{if(!profile||!profile.roles.some(r=>r==="admin"||r==="coach")){bubble("La création de chorégraphies est réservée aux coachs et administrateurs.");return;}confirm.disabled=true;try{const ref=await addDoc(collection(db,"choreographies"),{title:name.value.trim()||"Nouvelle chorégraphie",ownerId:auth.currentUser.uid,description:desc.value.trim(),dancers:[],frames:[],steps:[],published:false,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});card.remove();pending=null;bubble("Brouillon créé dans le studio DMA. Tu peux l'ouvrir dans la liste des chorégraphies. Référence : "+ref.id);}catch(error){console.error(error);bubble("Création refusée par les règles DMA ("+(error.code||"erreur")+"). Vérifie que ton compte a le rôle coach ou administrateur.");}finally{confirm.disabled=false;}};card.append(title,name,desc,confirm,cancel);holder.append(card);}
 launcher.onclick=()=>{panel.classList.toggle("open");launcher.setAttribute("aria-expanded",String(panel.classList.contains("open")));if(panel.classList.contains("open"))input.focus();};
 $("dmaAiClose").onclick=()=>{panel.classList.remove("open");launcher.setAttribute("aria-expanded","false");};
+function parseBatchAccountNames(message){
+ const lines=message.split(/\r?\n/);
+ const first=lines[0]||"";
+ if(!/(cr[eé]e|cr[eé]er|ajoute|ajouter|g[eé]n[eè]re|g[eé]n[eè]rer)/i.test(first)||!/(comptes?|acc[eè]s|danseurs?)/i.test(first))return null;
+ let source=lines.slice(1).join("\n").trim();
+ if(!source){const colon=first.indexOf(":");if(colon>=0)source=first.slice(colon+1).trim();}
+ if(!source)return [];
+ let names=source.split(/\r?\n|;/).map(x=>x.replace(/^\s*(?:[-*•]|\d+[.)-])\s*/,"").trim()).filter(Boolean);
+ if(names.length===1&&names[0].includes(","))names=names[0].split(",").map(x=>x.trim()).filter(Boolean);
+ return names;
+}
+function showBatchAccountPreview(names,holder){
+ const card=document.createElement("div");card.className="dma-ai-actions";
+ const title=document.createElement("strong");title.textContent="Création groupée de comptes danseurs";
+ const help=document.createElement("p");help.textContent="Vérifie la liste. Aucun compte ne sera créé avant ton clic sur Confirmer.";
+ const area=document.createElement("textarea");area.value=names.join("\n");area.maxLength=2200;
+ const confirm=document.createElement("button");confirm.textContent="Confirmer et créer les comptes";
+ const cancel=document.createElement("button");cancel.textContent="Annuler";cancel.className="secondary";
+ cancel.onclick=()=>{card.remove();bubble("Création groupée annulée.");};
+ confirm.onclick=async()=>{
+  const clean=area.value.split(/\r?\n|;/).map(x=>x.trim()).filter(Boolean);
+  if(clean.length===1&&clean[0].includes(","))clean.splice(0,1,...clean[0].split(",").map(x=>x.trim()).filter(Boolean));
+  if(!clean.length||clean.length>25||clean.some(x=>x.length<2||x.length>80)){bubble("La liste doit contenir de 1 à 25 noms, chacun entre 2 et 80 caractères.");return;}
+  if(typeof window.dmaCreateDancerAccountsBatch!=="function"){bubble("La fonction de création groupée n'est pas encore chargée. Recharge DMA et réessaie.");return;}
+  confirm.disabled=true;cancel.disabled=true;confirm.textContent="Création en cours…";
+  try{
+   const result=await window.dmaCreateDancerAccountsBatch(clean);
+   const created=Array.isArray(result?.created)?result.created:[];
+   const failed=Array.isArray(result?.failed)?result.failed:[];
+   const output=document.createElement("pre");
+   output.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;background:#0b1220;padding:10px;border-radius:8px;margin-top:10px";
+   output.textContent=created.map((a,i)=>(i+1)+". "+a.displayName+"\nIdentifiant : "+a.username+"\nMot de passe provisoire : "+a.password).join("\n\n");
+   const note=document.createElement("p");note.textContent="Copie et conserve ces identifiants en lieu sûr. Les mots de passe ne seront pas réaffichés après fermeture du panneau.";
+   const copy=document.createElement("button");copy.textContent="Copier les identifiants";
+   copy.onclick=async()=>{try{await navigator.clipboard.writeText(output.textContent);copy.textContent="Copié";}catch{bubble("Copie indisponible : sélectionne le texte des identifiants.");}};
+   card.replaceChildren(title);
+   if(created.length)card.append(note,output,copy);
+   if(failed.length){const errors=document.createElement("p");errors.textContent="Échecs : "+failed.map(x=>x.name+" ("+x.reason+")").join(" ; ");card.append(errors);}
+   if(!created.length&&!failed.length){const empty=document.createElement("p");empty.textContent="Aucun compte créé.";card.append(empty);}
+   bubble(created.length+" compte(s) créé(s)."+(failed.length?" "+failed.length+" échec(s).":""));
+  }catch(error){console.error("DMA Assistant — création groupée",error);bubble("Création impossible : "+(error.message||"erreur inconnue"));confirm.disabled=false;cancel.disabled=false;confirm.textContent="Réessayer";}
+ };
+ card.append(title,help,area,confirm,cancel);holder.append(card);
+}
 async function askAssistant(mode="chat"){
  if(busy)return;
  const message=input.value.trim();if(!message)return;
  if(!auth.currentUser||!profile){bubble("Connecte-toi à ton compte DMA pour utiliser l'assistant.");return;}
  if(!profile.roles.some(r=>r==="admin"||r==="coach")){bubble("Accès réservé aux coachs et administrateurs.");return;}
+ if(mode==="chat"){
+  const batchNames=parseBatchAccountNames(message);
+  if(batchNames!==null){
+   if(!profile.roles.includes("admin")){bubble("La création de comptes est réservée aux administrateurs.");return;}
+   bubble(message,"user");input.value="";
+   const holder=document.createElement("div");messages.append(holder);
+   if(!batchNames.length||batchNames.length>25||batchNames.some(n=>n.length<2||n.length>80)){
+    bubble("Je n'ai pas pu lire la liste. Écris « Crée les comptes suivants : » puis un nom complet par ligne (25 maximum).");return;
+   }
+   showBatchAccountPreview(batchNames,holder);messages.scrollTop=messages.scrollHeight;return;
+  }
+ }
  busy=true;send.disabled=true;$("dmaAssistantExcel").disabled=true;input.disabled=true;
  bubble(message,"user");input.value="";
  const wait=bubble(mode==="excel"?"Je prépare ton classeur Excel…":"Je prépare une réponse…");
