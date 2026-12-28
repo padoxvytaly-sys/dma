@@ -33,7 +33,15 @@ $("closeLogin")?.addEventListener("click",()=>loginDialog.close());
 loginDialog?.addEventListener("click",e=>{if(e.target===loginDialog)loginDialog.close();});
 loginForm?.addEventListener("submit",async e=>{e.preventDefault();const id=$("username").value.trim(),pwd=$("password").value,btn=loginForm.querySelector('[type="submit"]');loginError.textContent="";btn.disabled=true;btn.textContent="Connexion…";try{await signInWithEmailAndPassword(auth,identifiantVersEmail(id),pwd);loginDialog.close();loginForm.reset();}catch(err){console.error(err);loginError.textContent=err.code==="auth/invalid-credential"?"Identifiant ou mot de passe incorrect.":err.code==="auth/too-many-requests"?"Trop de tentatives. Réessaie plus tard.":"Connexion impossible ("+(err.code||"erreur inconnue")+").";}finally{btn.disabled=false;btn.textContent="Se connecter";}});
 logoutButton?.addEventListener("click",()=>signOut(auth));
-function renderNews(items){const root=$("newsList");root.innerHTML=items.length?sortNewest(items).map(n=>'<article class="resource-card"><h3>'+esc(n.title||"Actualité")+'</h3><p>'+esc(n.body||n.content||"")+'</p><small>'+esc(n.authorName||"DMA")+'</small></article>').join(""):'<p class="status-message">Aucune actualité publiée pour le moment.</p>';$("statNews").textContent=items.length;}
+function renderNews(items){
+ const root=$("newsList");
+ root.innerHTML=items.length?sortNewest(items).map(n=>{
+  const images=Array.isArray(n.images)?n.images:(n.imageUrl?[{url:n.imageUrl}]:[]);
+  const gallery=images.length?'<div class="news-image-grid">'+images.map((img,i)=>'<a href="'+esc(img.url||"#")+'" target="_blank" rel="noopener"><img src="'+esc(img.url||"")+'" alt="'+esc(n.title||"Photo d’actualité DMA")+' — photo '+(i+1)+'" loading="lazy"></a>').join("")+'</div>':"";
+  return '<article class="resource-card news-card"><h3>'+esc(n.title||"Actualité")+'</h3><p>'+esc(n.body||n.content||"")+'</p>'+gallery+'<small>'+esc(n.authorName||"DMA")+'</small></article>';
+ }).join(""):'<p class="status-message">Aucune actualité publiée pour le moment.</p>';
+ $("statNews").textContent=items.length;
+}
 function renderPhotoGallery(items){
  const root=$("photoGallery");if(!root)return;
  const photos=sortNewest(items);
@@ -276,7 +284,30 @@ $("photoGallery")?.addEventListener("click",async e=>{
  }catch(err){console.error("Suppression photo DMA :",err);alert("Suppression impossible ("+(err.code||err.message||"erreur inconnue")+").");}
  finally{btn.disabled=false;}
 });
-$("newsForm")?.addEventListener("submit",async e=>{e.preventDefault();if(!peutGerer())return;try{await addDoc(collection(db,"news"),{title:$("newsTitle").value.trim(),body:$("newsBody").value.trim(),authorName:profilConnecte.username,createdAt:serverTimestamp()});$("newsForm").reset();status("adminStatus","Actualité publiée.");}catch(err){status("adminStatus","Publication impossible ("+err.code+").",true);}});
+$("newsForm")?.addEventListener("submit",async e=>{
+ e.preventDefault();if(!peutGerer())return;
+ const files=[...($("newsPhotos").files||[])],btn=e.submitter,uploaded=[];
+ const allowed=["image/jpeg","image/png","image/webp"];
+ if(files.length>10){status("newsPhotoStatus","Ajoute au maximum 10 photos par actualité.",true);return;}
+ const invalid=files.find(f=>!allowed.includes(f.type)||f.size>8*1024*1024);
+ if(invalid){status("newsPhotoStatus","Format non accepté ou photo trop volumineuse : "+invalid.name+". Utilise JPG, PNG ou WebP de 8 Mo maximum.",true);return;}
+ if(btn)btn.disabled=true;status("newsPhotoStatus",files.length?"Envoi des photos…":"Publication…");
+ try{
+  for(let i=0;i<files.length;i++){
+   const file=files[i],safe=file.name.replace(/[^a-zA-Z0-9._() -]/g,"_"),path="public/news/"+Date.now()+"_"+i+"_"+safe,storageRef=ref(storage,path);
+   await uploadBytes(storageRef,file,{contentType:file.type});
+   const url=await getDownloadURL(storageRef);
+   uploaded.push({url,storagePath:path,name:file.name});
+   status("newsPhotoStatus","Photo "+(i+1)+"/"+files.length+" envoyée…");
+  }
+  await addDoc(collection(db,"news"),{title:$("newsTitle").value.trim(),body:$("newsBody").value.trim(),images:uploaded,authorName:profilConnecte.username,createdAt:serverTimestamp()});
+  $("newsForm").reset();status("newsPhotoStatus","");status("adminStatus","Actualité publiée"+(uploaded.length?" avec "+uploaded.length+" photo(s).":"."));
+ }catch(err){
+  await Promise.all(uploaded.map(img=>deleteObject(ref(storage,img.storagePath)).catch(()=>{})));
+  console.error("Publication actualité DMA :",err);
+  status("adminStatus","Publication impossible ("+(err.code||"erreur inconnue")+").",true);
+ }finally{if(btn)btn.disabled=false;}
+});
 $("scheduleForm")?.addEventListener("submit",async e=>{e.preventDefault();if(!peutGerer())return;const id=$("scheduleEditId").value.trim();const payload={group:$("scheduleGroup").value.trim(),day:$("scheduleDay").value.trim(),time:$("scheduleTime").value.trim(),place:$("schedulePlace").value.trim(),updatedAt:serverTimestamp()};try{if(id){await updateDoc(doc(db,"schedules",id),payload);status("scheduleFormStatus","Horaire modifié.");}else{await addDoc(collection(db,"schedules"),{...payload,createdAt:serverTimestamp()});status("scheduleFormStatus","Horaire ajouté.");}$("scheduleForm").reset();$("scheduleEditId").value="";$("scheduleSubmitButton").textContent="Ajouter l’horaire";$("scheduleCancelEdit").classList.add("hidden");}catch(err){status("scheduleFormStatus","Enregistrement impossible ("+err.code+").",true);}});
 $("scheduleCancelEdit")?.addEventListener("click",()=>{$("scheduleForm").reset();$("scheduleEditId").value="";$("scheduleSubmitButton").textContent="Ajouter l’horaire";$("scheduleCancelEdit").classList.add("hidden");});
 $("adminScheduleList")?.addEventListener("click",async e=>{const edit=e.target.closest("[data-edit-schedule]");const del=e.target.closest("[data-delete-schedule]");if(edit){const id=edit.dataset.editSchedule;const snap=await getDoc(doc(db,"schedules",id));if(!snap.exists())return;const d=snap.data();$("scheduleEditId").value=id;$("scheduleGroup").value=d.group||"";for(const [field,value] of [["scheduleDay",d.day||""],["scheduleTime",d.time||""]]){const select=$(field);if(value&&!Array.from(select.options).some(o=>o.value===value)){const option=document.createElement("option");option.value=value;option.textContent=value+" (horaire existant)";select.append(option);}select.value=value;}$("schedulePlace").value=d.place||"";$("scheduleSubmitButton").textContent="Enregistrer les modifications";$("scheduleCancelEdit").classList.remove("hidden");$("scheduleGroup").focus();}else if(del&&peutGerer()&&confirm("Supprimer définitivement cet horaire ?")){try{await deleteDoc(doc(db,"schedules",del.dataset.deleteSchedule));status("scheduleFormStatus","Horaire supprimé.");}catch(err){status("scheduleFormStatus","Suppression impossible ("+err.code+").",true);}}});
