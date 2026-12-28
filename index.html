@@ -401,6 +401,30 @@
                   <input id="studioDancerCount" type="number" min="1" max="60" value="8" inputmode="numeric">
                   <button id="studioApplyDancerCount" type="button" class="primary-button">Appliquer l’effectif</button>
                 </div>
+                <div class="studio-manual-dancer">
+                  <h4>Ajouter un danseur</h4>
+                  <label for="studioManualDancerName">Nom du danseur</label>
+                  <input id="studioManualDancerName" type="text" maxlength="32" placeholder="Ex. Emma">
+                  <div class="studio-color-row">
+                    <label for="studioManualDancerColor">Couleur de la pastille</label>
+                    <input id="studioManualDancerColor" type="color" value="#8b5cf6">
+                  </div>
+                  <button id="studioAddManualDancer" type="button" class="primary-button">+ Ajouter ce danseur</button>
+                </div>
+                <div class="studio-placement-library">
+                  <h4>Bibliothèque de placements</h4>
+                  <p class="status-message">Choisis une formation : les danseurs se placent automatiquement. Tu peux ensuite déplacer chaque pastille.</p>
+                  <div class="studio-placement-grid">
+                    <button type="button" class="studio-placement-card" data-placement="line"><span class="placement-art line"><i></i><i></i><i></i><i></i><i></i></span><strong>En ligne</strong><small>Alignement</small></button>
+                    <button type="button" class="studio-placement-card" data-placement="v"><span class="placement-art v"><i></i><i></i><i></i><i></i><i></i></span><strong>En V</strong><small>Ouverture centrale</small></button>
+                    <button type="button" class="studio-placement-card" data-placement="triangle"><span class="placement-art triangle"><i></i><i></i><i></i><i></i><i></i><i></i></span><strong>Triangle</strong><small>Formation compacte</small></button>
+                    <button type="button" class="studio-placement-card" data-placement="circle"><span class="placement-art circle"><i></i><i></i><i></i><i></i><i></i><i></i></span><strong>Cercle</strong><small>En ronde</small></button>
+                    <button type="button" class="studio-placement-card" data-placement="diagonal"><span class="placement-art diagonal"><i></i><i></i><i></i><i></i><i></i></span><strong>Diagonale</strong><small>Ligne oblique</small></button>
+                    <button type="button" class="studio-placement-card" data-placement="two-lines"><span class="placement-art two-lines"><i></i><i></i><i></i><i></i><i></i><i></i></span><strong>Deux lignes</strong><small>Deux rangées</small></button>
+                    <button type="button" class="studio-placement-card" data-placement="diamond"><span class="placement-art diamond"><i></i><i></i><i></i><i></i><i></i><i></i></span><strong>Losange</strong><small>Contour en losange</small></button>
+                    <button type="button" class="studio-placement-card" data-placement="arc"><span class="placement-art arc"><i></i><i></i><i></i><i></i><i></i></span><strong>En arc</strong><small>Courbe ouverte</small></button>
+                  </div>
+                </div>
                 <div id="studioDancers" class="studio-dancers"></div>
                 <h3>Personnages 3D DMA</h3>
                 <label for="studioBuiltInCharacter">Apparence des personnages</label>
@@ -566,7 +590,7 @@
     }
   </script>
   <script type="module" src="app.js?v=20261226e"></script>
-  <script type="module" src="studio.js?v=20261228-restore-after-step-removal"></script>
+  <script type="module" src="studio.js?v=20261228-manual-dancers-placements"></script>
   <script type="module" src="cloud-ui.js?v=20261226a"></script>
   <script type="module" src="assistant.js?v=20261227c"></script>
 </body>
