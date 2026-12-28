@@ -8,7 +8,7 @@ import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/
 
 const $ = id => document.getElementById(id);
 const loginDialog=$("loginDialog"), loginForm=$("loginForm"), loginButton=$("loginButton"), logoutButton=$("logoutButton"), loginError=$("loginError");
-let profilConnecte=null, chargementProfil=false, desabonnements=[], membresCache=[], membresChatCache=[], conversationsCache=[], conversationActive=null, annulerMessagesChat=null;
+let profilConnecte=null, chargementProfil=false, authStateVersion=0, desabonnements=[], membresCache=[], membresChatCache=[], conversationsCache=[], conversationActive=null, annulerMessagesChat=null;
 const storage=getStorage();
 // Instance Auth séparée : créer un membre sans déconnecter l’administrateur.
 const applicationCompteDMA=initializeApp(firebaseConfig,"dmaAccountCreator");
@@ -283,7 +283,68 @@ $("adminScheduleList")?.addEventListener("click",async e=>{const edit=e.target.c
 $("userSearch")?.addEventListener("input",()=>renderUsers(membresCache));
 $("userList")?.addEventListener("click",async e=>{const open=e.target.closest("[data-open-profile]");if(open){const id=open.dataset.openProfile,details=$("profile-details-"+id);if(details){details.hidden=!details.hidden;open.setAttribute("aria-expanded",String(!details.hidden));open.querySelector("span").textContent=details.hidden?"Ouvrir le profil ▾":"Fermer le profil ▴";}return;}if(!estAdmin())return;const save=e.target.closest("[data-save-roles]");if(save){const id=save.dataset.saveRoles,u=membresCache.find(x=>x.id===id),details=$("profile-details-"+id);if(!u||!details)return;const roles=[...details.querySelectorAll("[data-role-choice]:checked")].map(x=>x.dataset.roleChoice);if(!roles.length){status("adminStatus","Choisis au moins un rôle.",true);return;}try{await updateDoc(doc(db,"users",id),{roles,role:roles[0]});status("adminStatus","Rôles de "+(u.username||"ce membre")+" enregistrés : "+roles.join(", ")+".");}catch(err){status("adminStatus","Modification des rôles refusée ("+err.code+").",true);}return;}const b=e.target.closest("[data-toggle-user]");if(!b)return;const u=membresCache.find(x=>x.id===b.dataset.toggleUser);if(!u)return;try{await updateDoc(doc(db,"users",u.id),{active:u.active!==true});status("adminStatus","Statut du compte modifié.");}catch(err){status("adminStatus","Modification refusée ("+err.code+").",true);}});
 function setInitialDashboard(){ $("dashboardStatus").textContent="Ton espace est prêt. Les actualités, messages et documents se mettent à jour automatiquement.";}
-onAuthStateChanged(auth,async user=>{clearListeners();profilConnecte=null;if(!user){membresChatCache=[];$("conversationList").innerHTML="";$("activeChatPanel").classList.add("hidden");$("conversationListPanel").classList.remove("mobile-chat-open");loginButton.classList.remove("hidden");logoutButton.classList.add("hidden");$("gestionTab").classList.add("hidden");loadPublicData();pagePublique("accueil");return;}if(chargementProfil)return;chargementProfil=true;try{const snap=await getDoc(doc(db,"users",user.uid));if(!snap.exists())throw new Error("Profil DMA introuvable.");const p=snap.data();if(p.active!==true)throw new Error("Ce compte est désactivé.");const roleSource=Array.isArray(p.roles)?p.roles:(typeof p.roles==="string"?[p.roles]:[]);const r=[...roleSource,p.role,p.roleName,p.accountRole].filter(x=>typeof x==="string").map(x=>x.trim().toLowerCase());const valid=[...new Set(r.map(x=>({"administrateur":"admin","administrator":"admin","administration":"admin","entraîneur":"coach","entraineur":"coach"}[x]||x)).filter(x=>["admin","coach","danseur"].includes(x)))];if(p.isAdmin===true&&!valid.includes("admin"))valid.push("admin");if(!valid.length)throw new Error("Aucun rôle valide associé au compte.");profilConnecte={uid:user.uid,username:p.username||"Membre",roles:valid};getDoc(doc(db,"privateAccountData",user.uid)).then(privateSnap=>{if(privateSnap.exists()){$("recoveryEmail").value=privateSnap.data().recoveryEmail||"";$("recoveryPhone").value=privateSnap.data().recoveryPhone||"";}}).catch(err=>console.warn("Coordonnées privées non chargées",err));loginButton.classList.add("hidden");logoutButton.classList.remove("hidden");$("userInfo").textContent="Connecté : "+profilConnecte.username+" — Rôles : "+valid.join(", ");$("dashboardInfo").textContent="Bienvenue "+profilConnecte.username+".";applyRoles(valid);setInitialDashboard();loadPublicData();loadMemberData();loadAdminData();pageMembre("tableauBord");}catch(err){console.error("Échec du chargement du profil DMA :",err);const detail=err.code==="permission-denied"?"Accès Firestore refusé : publie les règles Firestore corrigées dans la console Firebase.":(err.message||"Profil inaccessible.");$("userInfo").textContent="Connexion Firebase réussie, mais chargement du profil impossible : "+detail; if(loginError){loginError.textContent="Connexion reconnue, mais profil DMA inaccessible : "+detail;} loginButton.classList.remove("hidden");logoutButton.classList.remove("hidden");pagePublique("accueil");if(loginDialog&&!loginDialog.open)loginDialog.showModal();}finally{chargementProfil=false;}});
+onAuthStateChanged(auth,async user=>{
+  const version=++authStateVersion;
+  clearListeners();
+  profilConnecte=null;
+  if(!user){
+    chargementProfil=false;
+    membresChatCache=[];
+    $("conversationList").innerHTML="";
+    $("activeChatPanel").classList.add("hidden");
+    $("conversationListPanel").classList.remove("mobile-chat-open");
+    loginButton.classList.remove("hidden");
+    logoutButton.classList.add("hidden");
+    $("gestionTab").classList.add("hidden");
+    loadPublicData();
+    pagePublique("accueil");
+    return;
+  }
+  chargementProfil=true;
+  try{
+    const snap=await getDoc(doc(db,"users",user.uid));
+    if(version!==authStateVersion)return;
+    if(!snap.exists())throw new Error("Profil DMA introuvable.");
+    const p=snap.data();
+    if(p.active!==true)throw new Error("Ce compte est désactivé.");
+    const roleSource=Array.isArray(p.roles)?p.roles:(typeof p.roles==="string"?[p.roles]:[]);
+    const r=[...roleSource,p.role,p.roleName,p.accountRole].filter(x=>typeof x==="string").map(x=>x.trim().toLowerCase());
+    const valid=[...new Set(r.map(x=>({"administrateur":"admin","administrator":"admin","administration":"admin","entraîneur":"coach","entraineur":"coach"}[x]||x)).filter(x=>["admin","coach","danseur"].includes(x)))];
+    if(p.isAdmin===true&&!valid.includes("admin"))valid.push("admin");
+    if(!valid.length)throw new Error("Aucun rôle valide associé au compte.");
+    profilConnecte={uid:user.uid,username:p.username||"Membre",roles:valid};
+    getDoc(doc(db,"privateAccountData",user.uid)).then(privateSnap=>{
+      if(version!==authStateVersion||!privateSnap.exists())return;
+      $("recoveryEmail").value=privateSnap.data().recoveryEmail||"";
+      $("recoveryPhone").value=privateSnap.data().recoveryPhone||"";
+    }).catch(err=>console.warn("Coordonnées privées non chargées",err));
+    loginButton.classList.add("hidden");
+    logoutButton.classList.remove("hidden");
+    $("userInfo").textContent="Connecté : "+profilConnecte.username+" — Rôles : "+valid.join(", ");
+    $("dashboardInfo").textContent="Bienvenue "+profilConnecte.username+".";
+    applyRoles(valid);
+    setInitialDashboard();
+    loadPublicData();
+    loadMemberData();
+    loadAdminData();
+    pageMembre("tableauBord");
+    if(loginDialog?.open)loginDialog.close();
+    if(loginForm)loginForm.reset();
+    if(loginError)loginError.textContent="";
+  }catch(err){
+    if(version!==authStateVersion)return;
+    console.error("Échec du chargement du profil DMA :",err);
+    const detail=err.code==="permission-denied"?"Accès Firestore refusé : publie les règles Firestore corrigées dans la console Firebase.":(err.message||"Profil inaccessible.");
+    $("userInfo").textContent="Connexion Firebase réussie, mais chargement du profil impossible : "+detail;
+    if(loginError)loginError.textContent="Connexion reconnue, mais profil DMA inaccessible : "+detail;
+    loginButton.classList.remove("hidden");
+    logoutButton.classList.remove("hidden");
+    pagePublique("accueil");
+    if(loginDialog&&!loginDialog.open)loginDialog.showModal();
+  }finally{
+    if(version===authStateVersion)chargementProfil=false;
+  }
+});
 if("serviceWorker"in navigator&&location.protocol==="https:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(console.warn));}
 
 
