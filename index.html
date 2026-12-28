@@ -394,34 +394,21 @@
             <aside class="studio-sidebar">
               <h3>Chorégraphies</h3><div id="studioProjects" class="studio-projects">Chargement…</div>
               <div id="studioCoachTools" class="hidden">
-                <h3>Personnages</h3>
-                <div class="studio-add-dancer"><input id="studioDancerName" maxlength="32" placeholder="Nom du danseur"><input id="studioDancerColor" type="color" value="#8b5cf6" aria-label="Couleur du personnage"><button id="studioAddDancer" type="button" class="secondary-button">Ajouter</button></div>
+                <h3>Effectif et placements</h3>
+                <p class="status-message">Choisis le nombre de danseurs : le studio crée automatiquement les personnages et les répartit sur la scène. Tu peux ensuite déplacer chacun librement.</p>
+                <div class="studio-add-dancer">
+                  <label for="studioDancerCount">Nombre de danseurs</label>
+                  <input id="studioDancerCount" type="number" min="1" max="60" value="8" inputmode="numeric">
+                  <button id="studioApplyDancerCount" type="button" class="primary-button">Appliquer l’effectif</button>
+                </div>
                 <div id="studioDancers" class="studio-dancers"></div>
-                <h3>Décrire un mouvement</h3>
-                <textarea id="studioPrompt" rows="4" placeholder="Ex. Les danseurs avancent en claquant des doigts puis tournent à droite."></textarea>
-                <button id="studioGenerate" type="button" class="secondary-button">Créer la séquence</button>
-                <p id="studioPromptStatus" class="status-message"></p>
-                <h3>Bibliothèque de pas de base</h3>
-                <p class="status-message">Choisis un pas pour l’ajouter à la chorégraphie.</p>
-                <select id="studioStepCategory" aria-label="Filtrer les pas">
-                  <option value="Tous">Tous les styles</option>
-                  <option value="Débutants">Débutants</option>
-                  <option value="Hip-hop / Street">Hip-hop / Street</option>
-                  <option value="Moderne / Lyrical">Moderne / Lyrical</option>
-                  <option value="Afro">Afro</option>
-                  <option value="K-pop">K-pop</option>
-                </select>
-                <div id="studioStepLibrary" class="studio-step-library"></div>
                 <h3>Personnages 3D DMA</h3>
-                <p class="status-message">Choisis un personnage humain riggé, intégré directement au studio.</p>
-                <label for="studioBuiltInCharacter">Personnage 3D</label>
+                <label for="studioBuiltInCharacter">Apparence des personnages</label>
                 <select id="studioBuiltInCharacter">
-                  <option value="woman-average">Femme – modèle moyen</option>
-                  <option value="man-average">Homme – modèle moyen</option>
+                  <option value="woman-average">Femme</option>
+                  <option value="man-average">Homme</option>
                 </select>
-                <p id="studioCharacterStatus" class="status-message">Le modèle humain avec squelette de 65 os sera chargé automatiquement dans la vue 3D.</p>
-                <p class="status-message">Modèles « Base Bodies » par vinish.dev, licence CC BY 4.0. Animations compatibles : bibliothèque vinish.dev. Attribution requise.</p>
-                <p id="studioDanceStatus" class="status-message">Les personnages effectuent une animation de danse intégrée. La bibliothèque de pas sera reliée progressivement aux mouvements détaillés du squelette.</p>
+                <p id="studioCharacterStatus" class="status-message">Les personnages représentent les placements choisis sur la scène.</p>
 
               </div>
             </aside>
@@ -430,11 +417,10 @@
               <div id="studioStage2D" class="studio-stage-2d"><div class="studio-stage-label">SCÈNE DMA</div></div>
               <div id="studioStage3D" class="studio-stage-3d hidden"><div id="studioThreeMount"></div></div>
               <div class="studio-timeline">
-                <div class="studio-audio-row"><input id="studioMusic" type="file" accept="audio/*"><audio id="studioAudio" controls></audio></div>
-                <div class="studio-actions"><button id="studioPreviewRender" type="button" class="primary-button">▶ Lancer le rendu</button><span class="status-message">Lance l’aperçu 3D même sans musique.</span></div>
-                <div class="studio-time-row"><span id="studioCurrentTime">00:00</span><input id="studioSeek" type="range" min="0" max="1000" value="0"><span id="studioDuration">00:00</span></div>
-                <div class="studio-actions"><button id="studioAddKeyframe" type="button" class="secondary-button">+ Enregistrer une position</button><button id="studioRecord" type="button" class="secondary-button">● Enregistrer les déplacements</button><button id="studioStopRecord" type="button" class="secondary-button" disabled>Arrêter</button></div>
-                <div id="studioKeyframes" class="studio-keyframes"></div><h3>Pas ajoutés à la séquence</h3><div id="studioAddedSteps" class="studio-added-steps">Aucun pas ajouté pour le moment.</div>
+                <h3>Positions enregistrées</h3>
+                <p class="status-message">Déplace les danseurs sur la scène, puis enregistre chaque formation pour la retrouver.</p>
+                <div class="studio-actions"><button id="studioAddKeyframe" type="button" class="primary-button">+ Enregistrer ce placement</button></div>
+                <div id="studioKeyframes" class="studio-keyframes"></div>
               </div>
               <p id="studioStatus" class="status-message" role="status">Connecte-toi pour ouvrir le studio DMA.</p>
             </div>
