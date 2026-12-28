@@ -385,7 +385,7 @@ function randomHex(length=6){
   return Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("").slice(0,length);
 }
 function genererIdentifiantDanseur(displayName){
-  const base=displayName.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,".").replace(/^\\.|\\.$/g,"").slice(0,20)||"danseur";
+  const base=displayName.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,".").replace(/^\.|\.$/g,"").slice(0,20)||"danseur";
   return base+"."+randomHex(6);
 }
 function genererMotDePasseTemporaire(){
@@ -434,7 +434,7 @@ window.DMA_createDancerAccountsBatch=async function(names){
 $("batchDancerForm")?.addEventListener("submit",async e=>{
   e.preventDefault();
   if(!estAdmin()){status("batchDancerStatus","Action réservée aux administrateurs.",true);return;}
-  const names=$("batchDancerNames").value.split(/\\r?\\n|;/).map(x=>x.trim()).filter(Boolean);
+  const names=$("batchDancerNames").value.split(/\r?\n|;/).map(x=>x.trim()).filter(Boolean);
   if(!names.length||names.length>25||names.some(n=>n.length<2||n.length>80)){
     status("batchDancerStatus","Entre 1 et 25 noms complets, avec 2 à 80 caractères par ligne.",true);return;
   }
@@ -446,7 +446,7 @@ $("batchDancerForm")?.addEventListener("submit",async e=>{
   try{
     const result=await window.DMA_createDancerAccountsBatch(names);
     const created=result.created||[],failed=result.failed||[];
-    batchCredentialsText=created.map(x=>x.displayName+" | Identifiant : "+x.username+" | Mot de passe provisoire : "+x.password).join("\\n");
+    batchCredentialsText=created.map(x=>x.displayName+" | Identifiant : "+x.username+" | Mot de passe provisoire : "+x.password).join("\n");
     $("batchDancerResults").innerHTML=[
       ...created.map(x=>'<article class="resource-card"><strong>'+esc(x.displayName)+'</strong><p>Identifiant : <code>'+esc(x.username)+'</code></p><p>Mot de passe provisoire : <code>'+esc(x.password)+'</code></p><small>Compte créé</small></article>'),
       ...failed.map(x=>'<article class="resource-card"><strong>'+esc(x.displayName)+'</strong><p class="error-message">Non créé : '+esc(x.reason)+'</p></article>')
