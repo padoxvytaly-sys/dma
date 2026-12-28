@@ -15,6 +15,13 @@
   <title>DMA - Danse Moderne Academy</title>
   <link rel="stylesheet" href="style.css?v=20261227-public-shows">
   <style>
+    .dma-spirit { margin:28px 0; padding:28px; }
+    .dma-spirit h2 { font-size:clamp(28px,4vw,42px); line-height:1.12; margin:12px 0 18px; }
+    .dma-spirit p { max-width:820px; line-height:1.7; }
+    .dma-spirit-stats { display:flex; flex-wrap:wrap; gap:30px; margin-top:22px; }
+    .dma-spirit-stats div { display:flex; flex-direction:column; gap:2px; }
+    .dma-spirit-stats strong { font-size:25px; color:#a78bfa; }
+    .dma-spirit-stats span { color:#a7b1c5; font-size:13px; }
     .header { align-items: center; }
     .logo { display:flex; align-items:center; gap:12px; }
     .logo-mark {
@@ -110,6 +117,18 @@
         <p>Retrouvez les informations, les actualités et la vie de votre école de danse.</p>
         <button class="primary-button" id="homeLoginButton">Accéder à mon espace</button>
       </div>
+
+      <section class="dma-spirit content-card" aria-labelledby="dmaSpiritTitle">
+        <span class="eyebrow">L'ESPRIT DMA</span>
+        <h2 id="dmaSpiritTitle">Une passion.<br>Une énergie.<br>Un collectif.</h2>
+        <p>Créée à Remiremont en 2010, la Danse Moderne Academy fait vivre la danse et les pratiques artistiques dans les Vosges. Elle rassemble enfants, adolescents et adultes autour de nombreux styles, du moderne au hip-hop, du street dance au lyrical.</p>
+        <p>Cours, stages, projets artistiques et spectacles : la DMA est un espace pour apprendre, s'exprimer et partager la passion de la danse.</p>
+        <div class="dma-spirit-stats">
+          <div><strong>2010</strong><span>Création</span></div>
+          <div><strong>13</strong><span>Styles de danse</span></div>
+          <div><strong>Vosges</strong><span>Notre territoire</span></div>
+        </div>
+      </section>
 
       <div class="section-grid">
         <article class="info-card">
