@@ -1,5 +1,6 @@
 import { auth, db } from "./firebase-config.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-functions.js";
 import { doc, getDoc, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const API="https://dma-assistant.padoxvytaly.workers.dev";
@@ -64,21 +65,21 @@ function showBatchAccounts(names,holder){
   if(clean.length<1||clean.length>25||clean.some(x=>x.length<2||x.length>80)){bubble("La liste doit contenir de 1 à 25 noms, chacun entre 2 et 80 caractères.");return;}
   confirm.disabled=true;cancel.disabled=true;confirm.textContent="Création en cours…";
   try{
-   if(typeof window.DMA_createDancerAccountsBatch!=="function")throw new Error("Le module de gestion des comptes n'est pas encore chargé. Recharge DMA.");
-   const result=await window.DMA_createDancerAccountsBatch(clean);
-   const accounts=result.created||[];
-   const failures=result.failed||[];
-   if(!accounts.length&&!failures.length)throw new Error("Aucun résultat de création n'a été reçu.");
+   const functions=getFunctions(auth.app,"europe-west1");
+   const createBatch=httpsCallable(functions,"createDmaAccountsBatch");
+   const result=await createBatch({names:clean});
+   const accounts=result.data?.created;
+   if(!Array.isArray(accounts)||accounts.length!==clean.length)throw new Error("Réponse de création incomplète.");
    const output=document.createElement("pre");output.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;background:#0b1220;padding:10px;border-radius:8px;margin-top:10px";
-   output.textContent=[...accounts.map((a,i)=>(i+1)+". "+a.displayName+"\nIdentifiant : "+a.username+"\nMot de passe temporaire : "+a.password),...failures.map(f=>"ÉCHEC — "+f.displayName+" : "+f.reason)].join("\n\n");
-   const note=document.createElement("p");note.textContent=accounts.length+" compte(s) créé(s), "+failures.length+" échec(s). Conserve ces identifiants en lieu sûr et transmets chaque accès uniquement à la personne concernée. Les mots de passe ne seront plus affichés après fermeture de cette fenêtre.";
+   output.textContent=accounts.map((a,i)=>(i+1)+". "+a.displayName+"\nIdentifiant : "+a.username+"\nMot de passe temporaire : "+a.password).join("\n\n");
+   const note=document.createElement("p");note.textContent="Conserve ces identifiants en lieu sûr et transmets chaque accès uniquement à la personne concernée. Les mots de passe ne seront plus affichés après fermeture de cette fenêtre.";
    const copy=document.createElement("button");copy.textContent="Copier les identifiants";
    copy.onclick=async()=>{try{await navigator.clipboard.writeText(output.textContent);copy.textContent="Copié";}catch{bubble("Copie indisponible sur ce navigateur.");}};
    card.replaceChildren(title,note,output,copy);
-   bubble(accounts.length+" compte(s) créé(s), "+failures.length+" échec(s). Les identifiants sont affichés dans le panneau.");
+   bubble(accounts.length+" compte(s) créé(s). Les identifiants sont affichés dans le panneau.");
   }catch(error){
    console.error("Création groupée DMA",error);
-   bubble("Impossible de créer les comptes : "+(error.message||error.code||"erreur inconnue")+". Réessaie après avoir vérifié la connexion et les droits administrateur.");
+   bubble("Impossible de créer les comptes : "+(error.message||error.code||"erreur inconnue")+". Vérifie que la fonction Firebase createDmaAccountsBatch est bien déployée.");
    confirm.disabled=false;cancel.disabled=false;confirm.textContent="Réessayer";
   }
  };
