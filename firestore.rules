@@ -125,12 +125,12 @@ service cloud.firestore {
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
         && request.resource.data.text.size() <= 1500
-        && !request.resource.data.text.matches("(?i).*(\\b(connard|connasse|conne|encule|enculee|encules|enculees|fdp|pute|putain|salope|batard|batarde|ntm|tg|merdeux|merdeuse|ordure|dechet|vermine|sous-merde|trouduc|trou du cul|nique ta mere|nique ta race|ferme ta gueule|ta gueule|va te faire foutre|va crever|suicide-toi|sale (noir|arabe|blanc|juif|musulman|chretien|gitan|rom|pd|pede|gouine|handicape))\\b|\\b(je vais|on va) te (tuer|crever|tabasser|frapper|defoncer)\\b|\\b(je vais|on va) (te faire la peau|te casser la gueule)\\b|\\b(raciste|antisemite|homophobe|transphobe) de merde\\b|\\btu ne merites pas ta place ici\\b|\\btu n'as rien a faire ici\\b|\\btu ne sers a rien\\b|\\btu sers a rien\\b|\\btu es nul(le)?\\b|\\bt'es nul(le)?\\b|\\bpersonne ne veut de toi\\b|\\bpersonne veut de toi\\b|\\bdegage\\b|\\btu fais honte\\b|\\btu es une honte\\b|\\btu n'as pas le niveau\\b|\\btu ne vaux rien\\b|\\btu ne merites rien\\b|\\bferme-la\\b).*");;
+        && !request.resource.data.text.matches("(?i).*(\\b(connard|connasse|conne|encule|enculee|encules|enculees|fdp|pute|putain|salope|batard|batarde|ntm|tg|merdeux|merdeuse|ordure|dechet|vermine|sous-merde|trouduc|trou du cul|nique ta mere|nique ta race|ferme ta gueule|ta gueule|va te faire foutre|va crever|suicide-toi|sale (noir|arabe|blanc|juif|musulman|chretien|gitan|rom|pd|pede|gouine|handicape))\\b|\\b(je vais|on va) te (tuer|crever|tabasser|frapper|defoncer)\\b|\\b(je vais|on va) (te faire la peau|te casser la gueule)\\b|\\b(raciste|antisemite|homophobe|transphobe) de merde\\b|\\btu ne merites pas ta place ici\\b|\\btu n'as rien a faire ici\\b|\\btu ne sers a rien\\b|\\btu sers a rien\\b|\\btu es nul(le)?\\b|\\bt'es nul(le)?\\b|\\bpersonne ne veut de toi\\b|\\bpersonne veut de toi\\b|\\bdegage\\b|\\btu fais honte\\b|\\btu es une honte\\b|\\btu n'as pas le niveau\\b|\\btu ne vaux rien\\b|\\btu ne merites rien\\b|\\bferme-la\\b).*");
       allow update: if false;
       allow delete: if estAdmin() || (participantConversation() && resource.data.senderId == request.auth.uid);
     }
 
-        match /messageReports/{reportId} {
+    match /messageReports/{reportId} {
       function reportValide() {
         return request.resource.data.keys().hasOnly(["conversationId", "messageId", "reporterId", "messageText", "senderName", "reason", "status", "createdAt", "reviewedAt", "reviewedBy"])
           && request.resource.data.reporterId == request.auth.uid
