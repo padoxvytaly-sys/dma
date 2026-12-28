@@ -1,5 +1,6 @@
 const {onCall,HttpsError}=require("firebase-functions/v2/https");
 const admin=require("firebase-admin");
+const crypto=require("node:crypto");
 admin.initializeApp();
 const db=admin.firestore();
 
@@ -8,8 +9,8 @@ exports.createDmaAccount=onCall({region:"europe-west1"},async(request)=>{
   const caller=await db.collection("users").doc(request.auth.uid).get();
   if(!caller.exists)throw new HttpsError("permission-denied","Profil introuvable.");
   const profile=caller.data()||{};
-  const roles=Array.isArray(profile.roles)?profile.roles:(profile.role?[profile.role]:[]);
-  if(profile.active!==true||!roles.includes("admin"))
+  const callerRoles=Array.isArray(profile.roles)?profile.roles:(profile.role?[profile.role]:[]);
+  if(profile.active!==true||!callerRoles.includes("admin"))
     throw new HttpsError("permission-denied","Action réservée aux administrateurs.");
 
   const displayName=String(request.data?.displayName||"").trim();
@@ -45,8 +46,6 @@ exports.createDmaAccount=onCall({region:"europe-west1"},async(request)=>{
     throw new HttpsError("internal","La création du compte a échoué.");
   }
 });
-
-const crypto=require("node:crypto");
 
 exports.createDmaAccountsBatch=onCall({region:"europe-west1",maxInstances:3},async(request)=>{
   if(!request.auth)throw new HttpsError("unauthenticated","Connexion requise.");
