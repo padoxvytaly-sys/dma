@@ -41,12 +41,12 @@ function bubble(text,who="assistant"){const el=document.createElement("div");el.
 function currentPage(){return document.querySelector(".page.active")?.id||document.querySelector(".memberPage.active")?.id||"application";}
 function showDraft(text,holder){const card=document.createElement("div");card.className="dma-ai-actions";const label=document.createElement("strong");label.textContent="Brouillon de message";const area=document.createElement("textarea");area.value=text;const insert=document.createElement("button");insert.textContent="Insérer dans la messagerie";insert.onclick=()=>{const target=$("messageText");if(!target){bubble("Ouvre d'abord la messagerie pour insérer ce texte.");return;}target.value=area.value;target.dispatchEvent(new Event("input",{bubbles:true}));bubble("Texte inséré dans le champ de la messagerie. Relis-le avant de l'envoyer.");};const copy=document.createElement("button");copy.className="secondary";copy.textContent="Copier";copy.onclick=async()=>{try{await navigator.clipboard.writeText(area.value);copy.textContent="Copié";}catch{bubble("La copie automatique n'est pas disponible sur ce navigateur.");}};card.append(label,area,insert,copy);holder.append(card);}
 function parseAccountNames(message){
- const match=message.match(/(?:cr[eé]e|cr[eé]er|ajoute|ajouter|g[eé]n[eè]re|g[eé]n[eè]rer)[^\n:]{0,80}(?:comptes?|acc[eè]s)[^\n:]*[:：]?([\\s\\S]*)/i);
+ const match=message.match(/(?:cr[eé]e|cr[eé]er|ajoute|ajouter|g[eé]n[eè]re|g[eé]n[eè]rer)[^\n:]{0,80}(?:comptes?|acc[eè]s)[^\n:]*[:：]?([\s\S]*)/i);
  if(!match)return null;
  let source=match[1].trim();
  if(!source){const lines=message.split(/\r?\n/);source=lines.slice(1).join("\n").trim();}
  if(!source)return [];
- let parts=source.split(/\r?\n|;/).map(x=>x.replace(/^\\s*(?:(?:[-*•])|(?:\\d+[.)-]))\\s*/,"").trim()).filter(Boolean);
+ let parts=source.split(/\r?\n|;/).map(x=>x.replace(/^\s*(?:(?:[-*•])|(?:\d+[.)-]))\s*/,"").trim()).filter(Boolean);
  if(parts.length===1&&parts[0].includes(","))parts=parts[0].split(",").map(x=>x.trim()).filter(Boolean);
  return parts;
 }
@@ -60,7 +60,7 @@ function showBatchAccounts(names,holder){
  cancel.onclick=()=>{card.remove();bubble("Création des comptes annulée.");};
  confirm.onclick=async()=>{
   if(!profile||!profile.roles.includes("admin")){bubble("La création groupée est réservée aux administrateurs.");return;}
-  const clean=area.value.split(/\r?\n|;/).map(x=>x.replace(/^\\s*(?:(?:[-*•])|(?:\\d+[.)-]))\\s*/,"").trim()).filter(Boolean);
+  const clean=area.value.split(/\r?\n|;/).map(x=>x.replace(/^\s*(?:(?:[-*•])|(?:\d+[.)-]))\s*/,"").trim()).filter(Boolean);
   if(clean.length===1&&clean[0].includes(",")){clean.splice(0,1,...clean[0].split(",").map(x=>x.trim()).filter(Boolean));}
   if(clean.length<1||clean.length>25||clean.some(x=>x.length<2||x.length>80)){bubble("La liste doit contenir de 1 à 25 noms, chacun entre 2 et 80 caractères.");return;}
   confirm.disabled=true;cancel.disabled=true;confirm.textContent="Création en cours…";
