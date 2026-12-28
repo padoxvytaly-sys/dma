@@ -510,8 +510,7 @@
 </div>
 <form id="createUserForm" class="admin-form">
   <input id="newUserName" maxlength="80" placeholder="Nom et prénom du membre" autocomplete="name" required>
-  <input id="newUserUsername" maxlength="30" placeholder="Identifiant de connexion (ex. lea.martin)" autocomplete="off" required>
-  <input id="newUserPassword" type="password" minlength="8" placeholder="Mot de passe provisoire (8 caractères minimum)" autocomplete="new-password" required>
+  <p class="status-message">L’identifiant et le mot de passe provisoire seront générés automatiquement après validation.</p>
   <fieldset class="role-picker">
     <legend>Rôles du membre (plusieurs choix possibles)</legend>
     <label><input type="checkbox" name="newUserRoles" value="danseur" checked> Danseur / danseuse</label>
@@ -611,7 +610,7 @@
       }
     }
   </script>
-  <script type="module" src="app.js?v=20261228-solo-debug"></script>
+  <script type="module" src="app.js?v=20261228-solo-auto"></script>
   <script type="module" src="studio.js?v=20261228-manual-dancers-placements"></script>
   <script type="module" src="cloud-ui.js?v=20261226a"></script>
   <script type="module" src="assistant.js?v=20261228-batch-assistant"></script>
