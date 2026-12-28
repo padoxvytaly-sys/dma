@@ -56,24 +56,28 @@ function parseBatchAccountNames(message){
 function showBatchAccountPreview(names,holder){
  const card=document.createElement("div");card.className="dma-ai-actions";
  const title=document.createElement("strong");title.textContent="Création groupée de comptes danseurs";
- const help=document.createElement("p");help.textContent="Vérifie la liste. Aucun compte ne sera créé avant ton clic sur Confirmer.";
+ const help=document.createElement("p");help.textContent="Indique le nom du groupe DMA auquel rattacher tous ces danseurs. Tu peux aussi laisser le champ vide.";
+ const groupLabel=document.createElement("label");groupLabel.textContent="Nom du groupe de danse";
+ const groupInput=document.createElement("input");groupInput.type="text";groupInput.maxLength=80;groupInput.placeholder="Ex. Hip-hop 12–17 ans";
  const area=document.createElement("textarea");area.value=names.join("\n");area.maxLength=2200;
  const confirm=document.createElement("button");confirm.textContent="Confirmer et créer les comptes";
  const cancel=document.createElement("button");cancel.textContent="Annuler";cancel.className="secondary";
  cancel.onclick=()=>{card.remove();bubble("Création groupée annulée.");};
  confirm.onclick=async()=>{
   const clean=area.value.split(/\r?\n|;/).map(x=>x.trim()).filter(Boolean);
+  const danceGroup=groupInput.value.trim();
   if(clean.length===1&&clean[0].includes(","))clean.splice(0,1,...clean[0].split(",").map(x=>x.trim()).filter(Boolean));
   if(!clean.length||clean.length>25||clean.some(x=>x.length<2||x.length>80)){bubble("La liste doit contenir de 1 à 25 noms, chacun entre 2 et 80 caractères.");return;}
+  if(danceGroup.length>80){bubble("Le nom du groupe ne peut pas dépasser 80 caractères.");return;}
   if(typeof window.dmaCreateDancerAccountsBatch!=="function"){bubble("La fonction de création groupée n'est pas encore chargée. Recharge DMA et réessaie.");return;}
   confirm.disabled=true;cancel.disabled=true;confirm.textContent="Création en cours…";
   try{
-   const result=await window.dmaCreateDancerAccountsBatch(clean);
+   const result=await window.dmaCreateDancerAccountsBatch(clean,danceGroup);
    const created=Array.isArray(result?.created)?result.created:[];
    const failed=Array.isArray(result?.failed)?result.failed:[];
    const output=document.createElement("pre");
    output.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;background:#0b1220;padding:10px;border-radius:8px;margin-top:10px";
-   output.textContent=created.map((a,i)=>(i+1)+". "+a.displayName+"\nIdentifiant : "+a.username+"\nMot de passe provisoire : "+a.password).join("\n\n");
+   output.textContent=created.map((a,i)=>(i+1)+". "+a.displayName+"\nGroupe : "+(a.danceGroup||"Non renseigné")+"\nIdentifiant : "+a.username+"\nMot de passe provisoire : "+a.password).join("\n\n");
    const note=document.createElement("p");note.textContent="Copie et conserve ces identifiants en lieu sûr. Les mots de passe ne seront pas réaffichés après fermeture du panneau.";
    const copy=document.createElement("button");copy.textContent="Copier les identifiants";
    copy.onclick=async()=>{try{await navigator.clipboard.writeText(output.textContent);copy.textContent="Copié";}catch{bubble("Copie indisponible : sélectionne le texte des identifiants.");}};
@@ -84,7 +88,7 @@ function showBatchAccountPreview(names,holder){
    bubble(created.length+" compte(s) créé(s)."+(failed.length?" "+failed.length+" échec(s).":""));
   }catch(error){console.error("DMA Assistant — création groupée",error);bubble("Création impossible : "+(error.message||"erreur inconnue"));confirm.disabled=false;cancel.disabled=false;confirm.textContent="Réessayer";}
  };
- card.append(title,help,area,confirm,cancel);holder.append(card);
+ card.append(title,help,groupLabel,groupInput,area,confirm,cancel);holder.append(card);
 }
 async function askAssistant(mode="chat"){
  if(busy)return;
