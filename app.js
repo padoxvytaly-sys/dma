@@ -44,9 +44,11 @@ function renderSchedules(items){const root=$("scheduleList");const ordered=[...i
 function renderAdminSchedules(items){const root=$("adminScheduleList");if(!root)return;root.innerHTML=items.length?items.map(s=>'<article class="resource-card"><strong>'+esc(s.group||"Groupe")+'</strong><p>'+esc(s.day||"")+' · '+esc(s.time||"")+'</p><small>'+esc(s.place||"")+'</small><div class="schedule-form-actions"><button type="button" class="secondary-button" data-edit-schedule="'+esc(s.id)+'">Modifier</button><button type="button" class="secondary-button" data-delete-schedule="'+esc(s.id)+'">Supprimer</button></div></article>').join(""):'<p class="status-message">Aucun horaire enregistré.</p>';}
 async function importerHorairesOfficiels(){for(const h of horairesOfficiels){const {officialId,...data}=h;const ref=doc(db,"schedules",officialId);const existing=await getDoc(ref);if(!existing.exists())await setDoc(ref,{...data,createdAt:serverTimestamp()});}}
 
+const MOTS_INTERDITS_CHAT=/\\b(connard|connasse|conne|encule|enculee|encules|enculees|fdp|pute|putain|salope|batard|batarde|ntm|tg)\\b/i;
+function messageContientInsulte(value){return MOTS_INTERDITS_CHAT.test(String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,""));}
 function renderChatMessages(items){
  const root=$("messageList");if(!root)return;
- root.innerHTML=items.length?items.map(m=>'<article class="message-bubble '+(m.senderId===profilConnecte?.uid?"own":"")+'"><small>'+esc(m.senderName||"Membre")+' · '+esc(m.createdAt?.toDate?.().toLocaleString("fr-FR")||"à l’instant")+'</small><div>'+esc(m.text||"")+'</div></article>').join(""):'<p class="messenger-empty">Aucun message dans cette discussion. Envoie le premier !</p>';
+ root.innerHTML=items.length?items.map(m=>'<article class="message-bubble '+(m.senderId===profilConnecte?.uid?"own":"")+'"><small>'+esc(m.senderName||"Membre")+' · '+esc(m.createdAt?.toDate?.().toLocaleString("fr-FR")||"à l’instant")+'</small><div>'+esc(m.text||"")+'</div><div class="message-actions"><button type="button" class="secondary-button" data-report-message="'+esc(m.id)+'">Signaler</button>'+((m.senderId===profilConnecte?.uid||estAdmin())?'<button type="button" class="secondary-button" data-delete-message="'+esc(m.id)+'">Supprimer</button>':"")+'</div></article>').join(""):'<p class="messenger-empty">Aucun message dans cette discussion. Envoie le premier !</p>';
  root.scrollTop=root.scrollHeight;$("statMessages").textContent=items.length;
 }
 function nomMembre(u){return u?.displayName||u?.username||u?.name||"Membre";}
@@ -163,11 +165,32 @@ $("newConversationButton")?.addEventListener("click",()=>{$("newConversationPane
 $("conversationList")?.addEventListener("click",e=>{const b=e.target.closest("[data-open-conversation]");if(!b)return;const c=conversationsCache.find(x=>x.id===b.dataset.openConversation);if(c)ouvrirConversation(c);});
 $("newConversationForm")?.addEventListener("submit",e=>{e.preventDefault();creerConversation(e.submitter?.dataset.createChat||"direct");});
 $("backToConversations")?.addEventListener("click",()=>{$("conversationListPanel").classList.remove("mobile-chat-open");$("activeChatPanel").classList.add("hidden");if(annulerMessagesChat){annulerMessagesChat();annulerMessagesChat=null;}conversationActive=null;renderConversationList();});
+$("messageList")?.addEventListener("click",async e=>{
+ const report=e.target.closest("[data-report-message]");
+ const remove=e.target.closest("[data-delete-message]");
+ if(!report&&!remove)return;
+ if(!conversationActive||!profilConnecte)return;
+ const messageId=report?report.dataset.reportMessage:remove.dataset.deleteMessage;
+ if(report){
+  const reason=window.prompt("Pourquoi souhaites-tu signaler ce message ? (facultatif)","Message inapproprié");
+  if(reason===null)return;
+  try{await addDoc(collection(db,"messageReports"),{conversationId:conversationActive.id,messageId,reporterId:profilConnecte.uid,reason:reason.trim().slice(0,300),status:"pending",createdAt:serverTimestamp()});status("messageStatus","Signalement transmis aux administrateurs.");}
+  catch(err){console.error(err);status("messageStatus","Signalement impossible ("+err.code+").",true);}
+  return;
+ }
+ if(remove){
+  if(!confirm("Supprimer définitivement ce message ?"))return;
+  try{await deleteDoc(doc(db,"conversations",conversationActive.id,"messages",messageId));status("messageStatus","Message supprimé.");}
+  catch(err){console.error(err);status("messageStatus","Suppression refusée ("+err.code+").",true);}
+ }
+});
 $("messageForm")?.addEventListener("submit",async e=>{
  e.preventDefault();if(!profilConnecte||!conversationActive){status("messageStatus","Choisis d’abord une discussion.",true);return;}
- const text=$("messageText").value.trim();if(!text)return;const btn=$("sendMessageButton");btn.disabled=true;
+ const text=$("messageText").value.trim();if(!text)return;
+ if(messageContientInsulte(text)){status("messageStatus","Message bloqué : ce terme n’est pas autorisé dans la messagerie DMA.",true);return;}
+ const btn=$("sendMessageButton");btn.disabled=true;
  try{await addDoc(collection(db,"conversations",conversationActive.id,"messages"),{text,senderId:profilConnecte.uid,senderName:profilConnecte.username,createdAt:serverTimestamp()});await updateDoc(doc(db,"conversations",conversationActive.id),{lastMessage:text.slice(0,160),lastMessageAt:serverTimestamp(),lastSenderId:profilConnecte.uid});$("messageText").value="";status("messageStatus","Message envoyé.");}
- catch(err){console.error(err);status("messageStatus","Envoi impossible ("+err.code+"). Vérifie les règles Firestore.",true);}
+ catch(err){console.error(err);status("messageStatus",err.code==="permission-denied"?"Message refusé par la protection de la messagerie.":"Envoi impossible ("+err.code+").",true);}
  finally{btn.disabled=false;}
 });
 $("photoForm")?.addEventListener("submit",async e=>{
