@@ -70,7 +70,7 @@ function showBatchAccounts(names,holder){
    const failures=result.failed||[];
    if(!accounts.length&&!failures.length)throw new Error("Aucun résultat de création n'a été reçu.");
    const output=document.createElement("pre");output.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;background:#0b1220;padding:10px;border-radius:8px;margin-top:10px";
-   output.textContent=accounts.map((a,i)=>(i+1)+". "+a.displayName+"\nIdentifiant : "+a.username+"\nMot de passe temporaire : "+a.password).join("\n\n");
+   output.textContent=[...accounts.map((a,i)=>(i+1)+". "+a.displayName+"\nIdentifiant : "+a.username+"\nMot de passe temporaire : "+a.password),...failures.map(f=>"ÉCHEC — "+f.displayName+" : "+f.reason)].join("\n\n");
    const note=document.createElement("p");note.textContent=accounts.length+" compte(s) créé(s), "+failures.length+" échec(s). Conserve ces identifiants en lieu sûr et transmets chaque accès uniquement à la personne concernée. Les mots de passe ne seront plus affichés après fermeture de cette fenêtre.";
    const copy=document.createElement("button");copy.textContent="Copier les identifiants";
    copy.onclick=async()=>{try{await navigator.clipboard.writeText(output.textContent);copy.textContent="Copié";}catch{bubble("Copie indisponible sur ce navigateur.");}};
