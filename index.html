@@ -500,6 +500,8 @@
   <h3>Créer plusieurs comptes danseurs</h3>
   <p class="status-message">Réservé aux administrateurs. Inscris un nom complet par ligne (25 personnes maximum). Les identifiants et mots de passe seront générés automatiquement et affichés une seule fois.</p>
   <form id="batchDancerForm" class="admin-form">
+    <label for="batchDanceGroup">Nom du groupe de danse DMA</label>
+    <input id="batchDanceGroup" maxlength="80" placeholder="Ex. Hip-hop 12–17 ans">
     <label for="batchDancerNames">Liste des danseurs</label>
     <textarea id="batchDancerNames" rows="7" maxlength="2200" placeholder="Léa Martin&#10;Noah Bernard&#10;Emma Petit" required></textarea>
     <button class="primary-button" type="submit">Préparer et créer les comptes</button>
@@ -610,7 +612,7 @@
       }
     }
   </script>
-  <script type="module" src="app.js?v=20261228-solo-auto"></script>
+  <script type="module" src="app.js?v=20261228-dance-groups"></script>
   <script type="module" src="studio.js?v=20261228-manual-dancers-placements"></script>
   <script type="module" src="cloud-ui.js?v=20261226a"></script>
   <script type="module" src="assistant.js?v=20261228-batch-assistant"></script>
