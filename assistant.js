@@ -1,5 +1,6 @@
 import { auth, db } from "./firebase-config.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-functions.js";
 import { doc, getDoc, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const API="https://dma-assistant.padoxvytaly.workers.dev";
@@ -39,6 +40,51 @@ const panel=$("dmaAssistantPanel"), launcher=$("dmaAssistantLauncher"), messages
 function bubble(text,who="assistant"){const el=document.createElement("div");el.className="dma-ai-bubble "+who;el.textContent=text;messages.append(el);messages.scrollTop=messages.scrollHeight;return el;}
 function currentPage(){return document.querySelector(".page.active")?.id||document.querySelector(".memberPage.active")?.id||"application";}
 function showDraft(text,holder){const card=document.createElement("div");card.className="dma-ai-actions";const label=document.createElement("strong");label.textContent="Brouillon de message";const area=document.createElement("textarea");area.value=text;const insert=document.createElement("button");insert.textContent="Insérer dans la messagerie";insert.onclick=()=>{const target=$("messageText");if(!target){bubble("Ouvre d'abord la messagerie pour insérer ce texte.");return;}target.value=area.value;target.dispatchEvent(new Event("input",{bubbles:true}));bubble("Texte inséré dans le champ de la messagerie. Relis-le avant de l'envoyer.");};const copy=document.createElement("button");copy.className="secondary";copy.textContent="Copier";copy.onclick=async()=>{try{await navigator.clipboard.writeText(area.value);copy.textContent="Copié";}catch{bubble("La copie automatique n'est pas disponible sur ce navigateur.");}};card.append(label,area,insert,copy);holder.append(card);}
+function parseAccountNames(message){
+ const match=message.match(/(?:cr[eé]e|cr[eé]er|ajoute|ajouter|g[eé]n[eè]re|g[eé]n[eè]rer)[^\\n:]{0,80}(?:comptes?|acc[eè]s)[^\\n:]*[:：]?([\\s\\S]*)/i);
+ if(!match)return null;
+ let source=match[1].trim();
+ if(!source){const lines=message.split(/\\r?\\n/);source=lines.slice(1).join("\\n").trim();}
+ if(!source)return [];
+ let parts=source.split(/\\r?\\n|;/).map(x=>x.replace(/^\\s*(?:(?:[-*•])|(?:\\d+[.)-]))\\s*/,"").trim()).filter(Boolean);
+ if(parts.length===1&&parts[0].includes(","))parts=parts[0].split(",").map(x=>x.trim()).filter(Boolean);
+ return parts;
+}
+function showBatchAccounts(names,holder){
+ const card=document.createElement("div");card.className="dma-ai-actions";
+ const title=document.createElement("strong");title.textContent="Création des comptes danseurs";
+ const help=document.createElement("p");help.textContent="Vérifie la liste. Chaque ligne correspondra à un compte danseur. La création ne démarre qu'après confirmation.";
+ const area=document.createElement("textarea");area.value=names.join("\\n");area.maxLength=2200;area.setAttribute("aria-label","Liste des danseurs");
+ const confirm=document.createElement("button");confirm.textContent="Confirmer et créer les comptes";
+ const cancel=document.createElement("button");cancel.textContent="Annuler";cancel.className="secondary";
+ cancel.onclick=()=>{card.remove();bubble("Création des comptes annulée.");};
+ confirm.onclick=async()=>{
+  if(!profile||!profile.roles.includes("admin")){bubble("La création groupée est réservée aux administrateurs.");return;}
+  const clean=area.value.split(/\\r?\\n|;/).map(x=>x.replace(/^\\s*(?:(?:[-*•])|(?:\\d+[.)-]))\\s*/,"").trim()).filter(Boolean);
+  if(clean.length===1&&clean[0].includes(",")){clean.splice(0,1,...clean[0].split(",").map(x=>x.trim()).filter(Boolean));}
+  if(clean.length<1||clean.length>25||clean.some(x=>x.length<2||x.length>80)){bubble("La liste doit contenir de 1 à 25 noms, chacun entre 2 et 80 caractères.");return;}
+  confirm.disabled=true;cancel.disabled=true;confirm.textContent="Création en cours…";
+  try{
+   const functions=getFunctions(auth.app,"europe-west1");
+   const createBatch=httpsCallable(functions,"createDmaAccountsBatch");
+   const result=await createBatch({names:clean});
+   const accounts=result.data?.created;
+   if(!Array.isArray(accounts)||accounts.length!==clean.length)throw new Error("Réponse de création incomplète.");
+   const output=document.createElement("pre");output.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;background:#0b1220;padding:10px;border-radius:8px;margin-top:10px";
+   output.textContent=accounts.map((a,i)=>(i+1)+". "+a.displayName+"\\nIdentifiant : "+a.username+"\\nMot de passe temporaire : "+a.password).join("\\n\\n");
+   const note=document.createElement("p");note.textContent="Conserve ces identifiants en lieu sûr et transmets chaque accès uniquement à la personne concernée. Les mots de passe ne seront plus affichés après fermeture de cette fenêtre.";
+   const copy=document.createElement("button");copy.textContent="Copier les identifiants";
+   copy.onclick=async()=>{try{await navigator.clipboard.writeText(output.textContent);copy.textContent="Copié";}catch{bubble("Copie indisponible sur ce navigateur.");}};
+   card.replaceChildren(title,note,output,copy);
+   bubble(accounts.length+" compte(s) créé(s). Les identifiants sont affichés dans le panneau.");
+  }catch(error){
+   console.error("Création groupée DMA",error);
+   bubble("Impossible de créer les comptes : "+(error.message||error.code||"erreur inconnue")+". Vérifie que la fonction Firebase createDmaAccountsBatch est bien déployée.");
+   confirm.disabled=false;cancel.disabled=false;confirm.textContent="Réessayer";
+  }
+ };
+ card.append(title,help,area,confirm,cancel);holder.append(card);
+}
 function showPending(action,holder){pending=action;const card=document.createElement("div");card.className="dma-ai-actions";const title=document.createElement("strong");title.textContent="Action proposée : créer un brouillon de chorégraphie";const name=document.createElement("input");name.value=action.title||"Nouvelle chorégraphie";name.maxLength=100;name.style.cssText="width:100%;margin-top:8px;padding:9px;border-radius:8px";const desc=document.createElement("textarea");desc.value=action.description||"";desc.maxLength=1500;const confirm=document.createElement("button");confirm.textContent="Confirmer la création";const cancel=document.createElement("button");cancel.textContent="Annuler";cancel.className="secondary";cancel.onclick=()=>{pending=null;card.remove();bubble("Action annulée.");};confirm.onclick=async()=>{if(!profile||!profile.roles.some(r=>r==="admin"||r==="coach")){bubble("La création de chorégraphies est réservée aux coachs et administrateurs.");return;}confirm.disabled=true;try{const ref=await addDoc(collection(db,"choreographies"),{title:name.value.trim()||"Nouvelle chorégraphie",ownerId:auth.currentUser.uid,description:desc.value.trim(),dancers:[],frames:[],steps:[],published:false,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});card.remove();pending=null;bubble("Brouillon créé dans le studio DMA. Tu peux l'ouvrir dans la liste des chorégraphies. Référence : "+ref.id);}catch(error){console.error(error);bubble("Création refusée par les règles DMA ("+(error.code||"erreur")+"). Vérifie que ton compte a le rôle coach ou administrateur.");}finally{confirm.disabled=false;}};card.append(title,name,desc,confirm,cancel);holder.append(card);}
 launcher.onclick=()=>{panel.classList.toggle("open");launcher.setAttribute("aria-expanded",String(panel.classList.contains("open")));if(panel.classList.contains("open"))input.focus();};
 $("dmaAiClose").onclick=()=>{panel.classList.remove("open");launcher.setAttribute("aria-expanded","false");};
@@ -47,6 +93,14 @@ async function askAssistant(mode="chat"){
  const message=input.value.trim();if(!message)return;
  if(!auth.currentUser||!profile){bubble("Connecte-toi à ton compte DMA pour utiliser l'assistant.");return;}
  if(!profile.roles.some(r=>r==="admin"||r==="coach")){bubble("Accès réservé aux coachs et administrateurs.");return;}
+ if(mode==="chat"){
+  const names=parseAccountNames(message);
+  if(names!==null){
+   if(!profile.roles.includes("admin")){bubble("La création de comptes est réservée aux administrateurs.");return;}
+   if(names.length<1||names.length>25||names.some(n=>n.length<2||n.length>80)){bubble("Je n'ai pas pu lire la liste. Écris « Crée les comptes suivants : » puis un nom par ligne (25 maximum).");return;}
+   bubble(message,"user");input.value="";const holder=document.createElement("div");messages.append(holder);showBatchAccounts(names,holder);messages.scrollTop=messages.scrollHeight;return;
+  }
+ }
  busy=true;send.disabled=true;$("dmaAssistantExcel").disabled=true;input.disabled=true;
  bubble(message,"user");input.value="";
  const wait=bubble(mode==="excel"?"Je prépare ton classeur Excel…":"Je prépare une réponse…");
