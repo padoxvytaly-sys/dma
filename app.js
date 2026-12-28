@@ -416,6 +416,20 @@ async function createOneDancerAccount(displayName,adminUid){
   }
   throw new Error("Impossible de trouver un identifiant disponible pour "+displayName+".");
 }
+window.dmaCreateDancerAccountsBatch=async function(names){
+  if(!estAdmin())throw new Error("Action réservée aux administrateurs.");
+  if(!Array.isArray(names)||!names.length||names.length>25||names.some(n=>typeof n!=="string"||n.trim().length<2||n.trim().length>80)){
+    throw new Error("La liste doit contenir de 1 à 25 noms (2 à 80 caractères chacun).");
+  }
+  const created=[],failed=[];
+  for(const rawName of names){
+    const displayName=rawName.trim();
+    try{created.push(await createOneDancerAccount(displayName,profilConnecte.uid));}
+    catch(error){failed.push({name:displayName,reason:error.code||error.message||"erreur inconnue"});}
+  }
+  return {created,failed};
+};
+
 $("batchDancerForm")?.addEventListener("submit",async e=>{
   e.preventDefault();
   if(!estAdmin()){
