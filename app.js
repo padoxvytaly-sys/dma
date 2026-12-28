@@ -147,50 +147,31 @@ function loadAdminData(){if(!peutGerer())return;if(estAdmin())subscribe("message
 function applyRoles(r){$("adminMessageReportsPanel")?.classList.toggle("hidden",!estAdmin());$("gestionTab").classList.toggle("hidden",!peutGerer());$("adminNewsPanel").classList.toggle("hidden",!peutGerer());$("adminSchedulePanel").classList.toggle("hidden",!peutGerer());$("adminUsersPanel").classList.toggle("hidden",!estAdmin());$("cloudControls")?.classList.toggle("hidden",!peutGerer());$("accountManagement").textContent=estAdmin()?"Administrateur : actualités, horaires, comptes et documents.": "Coach : publication des actualités, horaires et documents. La gestion des comptes reste réservée aux administrateurs.";}
 
 const soloCreateForm=$("createUserForm");
-soloCreateForm?.addEventListener("invalid",()=>{
-  status("accountStatus","Complète tous les champs obligatoires et vérifie le mot de passe (8 caractères minimum).",true);
-},true);
-soloCreateForm?.addEventListener("click",e=>{
-  if(e.target.closest('[type="submit"]')&&!soloCreateForm.checkValidity()){
-    status("accountStatus","Il manque un champ obligatoire ou une information n’est pas valide. Vérifie le nom, l’identifiant et le mot de passe.",true);
-  }
-});
 soloCreateForm?.addEventListener("submit",async e=>{
   e.preventDefault();
   if(!estAdmin()){
     status("accountStatus","Création refusée : reconnecte-toi avec un compte administrateur DMA.",true);
     return;
   }
-  const btn=e.submitter || $("createUserForm").querySelector('[type="submit"]');
+  const btn=e.submitter || soloCreateForm.querySelector('[type="submit"]');
   const displayName=$("newUserName").value.trim();
-  const username=$("newUserUsername").value.trim().toLowerCase();
-  const password=$("newUserPassword").value;
   const roles=[...document.querySelectorAll('input[name="newUserRoles"]:checked')].map(input=>input.value);
   const rolesAutorises=["danseur","coach","admin"];
-  if(!displayName || !/^[a-z0-9._-]{3,40}$/.test(username) || password.length<8 || password.length>128 || !roles.length || roles.some(r=>!rolesAutorises.includes(r))){
-    status("accountStatus","Vérifie le nom, l’identifiant, le mot de passe (8 caractères minimum) et les rôles.",true);
+  if(displayName.length<2||displayName.length>80||!roles.length||roles.some(r=>!rolesAutorises.includes(r))){
+    status("accountStatus","Indique le nom complet et sélectionne au moins un rôle.",true);
     return;
   }
   btn.disabled=true;btn.textContent="Création…";
-  status("accountStatus","Création du compte sécurisée en cours…");
-  let nouvelUtilisateur=null;
+  status("accountStatus","Génération de l’identifiant et du mot de passe, puis création du compte…");
   try{
-    const credentials=await createUserWithEmailAndPassword(authCompteDMA,identifiantVersEmail(username),password);
-    nouvelUtilisateur=credentials.user;
-    await setDoc(doc(db,"users",nouvelUtilisateur.uid),{
-      displayName,username,roles,active:true,createdAt:serverTimestamp(),createdBy:profilConnecte.uid
-    });
-    $("createUserForm").reset();
-    status("accountStatus","Compte créé : "+username+". Le membre peut maintenant se connecter à DMA.");
+    const credentials=await createOneMemberAccount(displayName,roles,profilConnecte.uid);
+    soloCreateForm.reset();
+    status("accountStatus","Compte créé avec succès !\\nNom : "+credentials.displayName+"\\nIdentifiant : "+credentials.username+"\\nMot de passe provisoire : "+credentials.password+"\\n\\nNote ces identifiants et transmets-les au membre. Le mot de passe pourra être changé après connexion.");
   }catch(err){
     console.error("Création du compte DMA :",err);
-    if(nouvelUtilisateur){
-      try{await deleteUser(nouvelUtilisateur);}catch(cleanupError){console.error("Nettoyage du compte incomplet :",cleanupError);}
-    }
     const code=err.code||"";
-    const message=code.includes("email-already-in-use")?"Cet identifiant existe déjà. Choisis-en un autre."
-      :code.includes("permission-denied")?"Firebase refuse l’enregistrement du profil. Vérifie les règles Firestore publiées."
-      :code.includes("weak-password")?"Le mot de passe choisi est trop faible. Utilise au moins 8 caractères."
+    const message=code.includes("permission-denied")?"Firebase refuse l’enregistrement du profil. Vérifie les règles Firestore publiées."
+      :code.includes("weak-password")?"Le mot de passe généré a été refusé. Réessaie."
       :code.includes("network-request-failed")||code.includes("unavailable")?"Connexion à Firebase impossible. Réessaie plus tard."
       :"Création impossible ("+(code||err.message||"erreur inconnue")+").";
     status("accountStatus",message+" (détail : "+(err.code||err.message||"inconnu")+")",true);
@@ -417,7 +398,7 @@ function makeDancerUsername(name){
     .toLowerCase().replace(/[^a-z0-9]+/g,".").replace(/^\.+|\.+$/g,"").slice(0,30);
   return base.length>=3?base:"danseur";
 }
-async function createOneDancerAccount(displayName,adminUid){
+async function createOneMemberAccount(displayName,memberRoles,adminUid){
   const base=makeDancerUsername(displayName);
   for(let attempt=1;attempt<=30;attempt++){
     const suffix=attempt===1?"":"."+attempt;
@@ -428,7 +409,7 @@ async function createOneDancerAccount(displayName,adminUid){
       const credential=await createUserWithEmailAndPassword(authCompteDMA,identifiantVersEmail(username),password);
       newUser=credential.user;
       await setDoc(doc(db,"users",newUser.uid),{
-        displayName,username,roles:["danseur"],active:true,
+        displayName,username,roles:memberRoles,active:true,
         createdAt:serverTimestamp(),createdBy:adminUid
       });
       return {displayName,username,password};
@@ -443,6 +424,9 @@ async function createOneDancerAccount(displayName,adminUid){
     }
   }
   throw new Error("Impossible de trouver un identifiant disponible pour "+displayName+".");
+}
+async function createOneDancerAccount(displayName,adminUid){
+  return createOneMemberAccount(displayName,["danseur"],adminUid);
 }
 window.dmaCreateDancerAccountsBatch=async function(names){
   if(!estAdmin())throw new Error("Action réservée aux administrateurs.");
