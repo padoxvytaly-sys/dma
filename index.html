@@ -513,6 +513,8 @@
 <form id="createUserForm" class="admin-form">
   <input id="newUserName" maxlength="80" placeholder="Nom et prénom du membre" autocomplete="name" required>
   <p class="status-message">L’identifiant et le mot de passe provisoire seront générés automatiquement après validation.</p>
+  <label for="newUserDanceGroup">Groupe de danse (facultatif)</label>
+  <select id="newUserDanceGroup"><option value="">Aucun groupe</option></select>
   <fieldset class="role-picker">
     <legend>Rôles du membre (plusieurs choix possibles)</legend>
     <label><input type="checkbox" name="newUserRoles" value="danseur" checked> Danseur / danseuse</label>
@@ -612,7 +614,7 @@
       }
     }
   </script>
-  <script type="module" src="app.js?v=20261228-dance-groups"></script>
+  <script type="module" src="app.js?v=20261228-existing-group"></script>
   <script type="module" src="studio.js?v=20261228-manual-dancers-placements"></script>
   <script type="module" src="cloud-ui.js?v=20261226a"></script>
   <script type="module" src="assistant.js?v=20261228-batch-assistant"></script>
