@@ -32,7 +32,7 @@ root.innerHTML=`
 <section id="dmaAssistantPanel" aria-label="DMA Assistant" aria-live="polite">
  <header class="dma-ai-head"><div><strong>✦ DMA Assistant</strong><small>Danse · Studio · Organisation</small></div><button class="dma-ai-close" id="dmaAiClose" aria-label="Fermer">×</button></header>
  <div id="dmaAssistantMessages"><div class="dma-ai-bubble assistant">Bonjour ! Je peux t'aider dans le studio, la messagerie et les gestions DMA. Je peux préparer des brouillons et proposer certaines actions à confirmer.</div></div>
- <form id="dmaAssistantForm" class="dma-ai-compose"><textarea id="dmaAssistantInput" maxlength="2500" placeholder="Écris ta demande…" required></textarea><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="dmaAssistantSend" type="submit">Envoyer</button><button id="dmaAssistantExcel" type="button" style="background:#0f766e">Créer un fichier Excel</button></div><div class="dma-ai-note">Ne partage pas d'informations privées. Les actions nécessitent une confirmation.</div></form>
+ <form id="dmaAssistantForm" class="dma-ai-compose"><textarea id="dmaAssistantInput" maxlength="2500" placeholder="Écris ta demande…" required></textarea><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="dmaAssistantSend" type="submit">Envoyer</button><button id="dmaAssistantExcel" type="button" style="background:#0f766e">Créer un fichier Excel</button><button id="dmaAssistantRules" type="button" style="background:#b45309">Vérifier Firestore</button></div><div class="dma-ai-note">Ne partage pas d'informations privées. Les actions nécessitent une confirmation.</div></form>
 </section>`;
 document.body.append(root);
 const panel=$("dmaAssistantPanel"), launcher=$("dmaAssistantLauncher"), messages=$("dmaAssistantMessages"), input=$("dmaAssistantInput"), send=$("dmaAssistantSend");
@@ -42,6 +42,17 @@ function showDraft(text,holder){const card=document.createElement("div");card.cl
 function showPending(action,holder){pending=action;const card=document.createElement("div");card.className="dma-ai-actions";const title=document.createElement("strong");title.textContent="Action proposée : créer un brouillon de chorégraphie";const name=document.createElement("input");name.value=action.title||"Nouvelle chorégraphie";name.maxLength=100;name.style.cssText="width:100%;margin-top:8px;padding:9px;border-radius:8px";const desc=document.createElement("textarea");desc.value=action.description||"";desc.maxLength=1500;const confirm=document.createElement("button");confirm.textContent="Confirmer la création";const cancel=document.createElement("button");cancel.textContent="Annuler";cancel.className="secondary";cancel.onclick=()=>{pending=null;card.remove();bubble("Action annulée.");};confirm.onclick=async()=>{if(!profile||!profile.roles.some(r=>r==="admin"||r==="coach")){bubble("La création de chorégraphies est réservée aux coachs et administrateurs.");return;}confirm.disabled=true;try{const ref=await addDoc(collection(db,"choreographies"),{title:name.value.trim()||"Nouvelle chorégraphie",ownerId:auth.currentUser.uid,description:desc.value.trim(),dancers:[],frames:[],steps:[],published:false,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});card.remove();pending=null;bubble("Brouillon créé dans le studio DMA. Tu peux l'ouvrir dans la liste des chorégraphies. Référence : "+ref.id);}catch(error){console.error(error);bubble("Création refusée par les règles DMA ("+(error.code||"erreur")+"). Vérifie que ton compte a le rôle coach ou administrateur.");}finally{confirm.disabled=false;}};card.append(title,name,desc,confirm,cancel);holder.append(card);}
 launcher.onclick=()=>{panel.classList.toggle("open");launcher.setAttribute("aria-expanded",String(panel.classList.contains("open")));if(panel.classList.contains("open"))input.focus();};
 $("dmaAiClose").onclick=()=>{panel.classList.remove("open");launcher.setAttribute("aria-expanded","false");};
+function showRulesReview(review,holder){
+ const card=document.createElement("div");card.className="dma-ai-actions";
+ const title=document.createElement("strong");title.textContent="Audit des règles Firestore";
+ const summary=document.createElement("p");summary.textContent=review.summary||"Analyse terminée.";
+ const findings=document.createElement("div");
+ (Array.isArray(review.findings)?review.findings:[]).slice(0,12).forEach(item=>{const p=document.createElement("p");p.textContent="• "+String(item.severity||"À vérifier").toUpperCase()+" — "+String(item.issue||"Point à vérifier")+(item.recommendation?" : "+item.recommendation:"");findings.append(p);});
+ const label=document.createElement("p");label.textContent="Proposition complète — vérifie-la dans le simulateur de règles Firebase avant publication.";
+ const area=document.createElement("textarea");area.value=String(review.proposedRules||"");area.style.minHeight="220px";area.maxLength=30000;
+ const copy=document.createElement("button");copy.textContent="Copier les règles proposées";copy.onclick=async()=>{try{await navigator.clipboard.writeText(area.value);copy.textContent="Copié";}catch{bubble("Copie indisponible : sélectionne le texte des règles.");}};
+ card.append(title,summary,findings,label,area,copy);holder.append(card);
+}
 function parseBatchAccountNames(message){
  const lines=message.split(/\r?\n/);
  const first=lines[0]||"";
@@ -92,7 +103,7 @@ function showBatchAccountPreview(names,holder){
 }
 async function askAssistant(mode="chat"){
  if(busy)return;
- const message=input.value.trim();if(!message)return;
+ const message=input.value.trim()||(mode==="rules_review"?"Analyse les règles Firestore actuelles de DMA et propose une version renforcée.":"");if(!message)return;
  if(!auth.currentUser||!profile){bubble("Connecte-toi à ton compte DMA pour utiliser l'assistant.");return;}
  if(!profile.roles.some(r=>r==="admin"||r==="coach")){bubble("Accès réservé aux coachs et administrateurs.");return;}
  if(mode==="chat"){
@@ -107,11 +118,13 @@ async function askAssistant(mode="chat"){
    showBatchAccountPreview(batchNames,holder);messages.scrollTop=messages.scrollHeight;return;
   }
  }
- busy=true;send.disabled=true;$("dmaAssistantExcel").disabled=true;input.disabled=true;
+ if(mode==="rules_review"&&!profile.roles.includes("admin")){bubble("L’audit des règles Firestore est réservé aux administrateurs.");return;}
+ busy=true;send.disabled=true;$("dmaAssistantExcel").disabled=true;$("dmaAssistantRules").disabled=true;input.disabled=true;
  bubble(message,"user");input.value="";
- const wait=bubble(mode==="excel"?"Je prépare ton classeur Excel…":"Je prépare une réponse…");
+ const wait=bubble(mode==="excel"?"Je prépare ton classeur Excel…":mode==="rules_review"?"Je récupère et analyse les règles Firestore de DMA…":"Je prépare une réponse…");
  try{
-  const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+await auth.currentUser.getIdToken()},body:JSON.stringify({message,history,page:currentPage(),mode})});
+  let rulesText="";if(mode==="rules_review"){const rulesResponse=await fetch("https://raw.githubusercontent.com/padoxvytaly-sys/dma/main/firestore.rules",{cache:"no-store"});if(!rulesResponse.ok)throw new Error("Impossible de récupérer firestore.rules depuis GitHub.");rulesText=await rulesResponse.text();if(!rulesText.includes("service cloud.firestore"))throw new Error("Le fichier Firestore récupéré semble invalide.");}
+  const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+await auth.currentUser.getIdToken()},body:JSON.stringify({message,history,page:currentPage(),mode,rulesText})});
   const data=await response.json();wait.remove();if(!response.ok)throw new Error(data.error||"Erreur de connexion");
   if(mode==="excel"){
    const book=data.workbook;if(!book||!Array.isArray(book.columns)||!Array.isArray(book.rows))throw new Error("Le tableau Excel généré est incomplet. Reformule la demande.");
@@ -123,13 +136,17 @@ async function askAssistant(mode="chat"){
    const filename=String(book.filename||"DMA-tableau.xlsx").replace(/[^a-zA-Z0-9._-]/g,"_");
    XLSX.writeFile(wb,filename.endsWith(".xlsx")?filename:filename+".xlsx");
    bubble("Fichier Excel créé et téléchargé : "+filename);
+  }else if(mode==="rules_review"){
+   if(!data.rulesReview||typeof data.rulesReview.proposedRules!=="string")throw new Error("Le rapport d’audit est incomplet.");
+   const reply=bubble("Analyse Firestore terminée. Voici les points relevés et la proposition de règles.");showRulesReview(data.rulesReview,reply);
   }else{
    const reply=bubble(data.text||"");history.push({role:"user",content:message},{role:"assistant",content:data.text||""});history=history.slice(-8);
    if(data.pendingAction)showPending(data.pendingAction,reply);if(data.draftMessage)showDraft(data.draftMessage,reply);
   }
  }catch(error){wait.remove();console.error("DMA Assistant",error);bubble(error.message||"DMA Assistant est indisponible.");}
- finally{busy=false;send.disabled=false;$("dmaAssistantExcel").disabled=false;input.disabled=false;input.focus();}
+ finally{busy=false;send.disabled=false;$("dmaAssistantExcel").disabled=false;$("dmaAssistantRules").disabled=false;input.disabled=false;input.focus();}
 }
 $("dmaAssistantForm").addEventListener("submit",e=>{e.preventDefault();askAssistant("chat");});
 $("dmaAssistantExcel").addEventListener("click",()=>askAssistant("excel"));
+$("dmaAssistantRules").addEventListener("click",()=>askAssistant("rules_review"));
 onAuthStateChanged(auth,async user=>{profile=null;launcher.style.display="none";panel.classList.remove("open");launcher.setAttribute("aria-expanded","false");if(!user){history=[];return;}try{const snap=await getDoc(doc(db,"users",user.uid));if(!snap.exists())return;const p=snap.data();if(p.active!==true)return;const roles=Array.isArray(p.roles)?p.roles:(typeof p.roles==="string"?[p.roles]:(p.role?[p.role]:[]));if(p.role)roles.push(p.role);const normalized=[...new Set(roles.map(x=>String(x).toLowerCase()))];if(!normalized.some(role=>role==="admin"||role==="coach"))return;profile={roles:normalized};launcher.style.display="block";}catch(error){console.warn("DMA Assistant profile",error);launcher.style.display="none";}});
