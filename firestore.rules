@@ -124,7 +124,7 @@ service cloud.firestore {
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
         && request.resource.data.text.size() <= 1500
-        && !request.resource.data.text.matches("(?i).*\\b(connard|connasse|conne|encule|enculee|encules|enculees|fdp|pute|putain|salope|batard|batarde|ntm|tg)\\b.*");
+        && !request.resource.data.text.matches("(?i).*(\\\\b(connard|connasse|conne|encule|enculee|encules|enculees|fdp|pute|putain|salope|batard|batarde|ntm|tg|merdeux|merdeuse|ordure|dechet|vermine|sous-merde|trouduc|trou du cul|nique ta mere|nique ta race|ferme ta gueule|ta gueule|va te faire foutre|va crever|suicide-toi|sale (noir|arabe|blanc|juif|musulman|chretien|gitan|rom|pd|pede|gouine|handicape))\\\\b|\\\\b(je vais|on va) te (tuer|crever|tabasser|frapper|defoncer)\\\\b|\\\\b(je vais|on va) (te faire la peau|te casser la gueule)\\\\b|\\\\b(raciste|antisemite|homophobe|transphobe) de merde\\\\b).*");
       allow update: if false;
       allow delete: if estAdmin() || (participantConversation() && resource.data.senderId == request.auth.uid);
     }
