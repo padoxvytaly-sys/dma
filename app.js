@@ -79,7 +79,7 @@ function ouvrirConversation(c){
  conversationActive=c;$("activeChatTitle").textContent=nomConversation(c);
  $("activeChatSubtitle").textContent=c.type==="group"?(c.participants||[]).length+" membres":"Conversation privée";
  $("activeChatPanel").classList.remove("hidden");$("conversationListPanel").classList.add("mobile-chat-open");
- $("messageText").disabled=false;$("sendMessageButton").disabled=false;renderConversationList();
+ $("messageText").disabled=false;$("sendMessageButton").disabled=false;if($("chatMediaButton"))$("chatMediaButton").disabled=false;renderConversationList();
  const q=query(collection(db,"conversations",c.id,"messages"),orderBy("createdAt","asc"));
  annulerMessagesChat=onSnapshot(q,s=>{messagesChatCourants=s.docs.map(d=>({id:d.id,...d.data()}));renderChatMessages(messagesChatCourants);},err=>status("messageStatus","Lecture impossible ("+err.code+"). Vérifie les règles Firestore.",true));
 }
@@ -239,7 +239,7 @@ $("messageForm")?.addEventListener("submit",async e=>{
  if(file){
   const image=file.type.startsWith("image/"),video=file.type.startsWith("video/");
   if(!image&&!video){status("messageStatus","Seules les photos et vidéos sont acceptées.",true);return;}
-  if((image&&file.size>12*1024*1024)||(video&&file.size>50*1024*1024)){status("messageStatus,image?"Photo trop volumineuse (12 Mo maximum).":"Vidéo trop volumineuse (50 Mo maximum).",true);return;}
+  if((image&&file.size>12*1024*1024)||(video&&file.size>50*1024*1024)){status("messageStatus",image?"Photo trop volumineuse (12 Mo maximum).":"Vidéo trop volumineuse (50 Mo maximum).",true);return;}
  }
  const btn=$("sendMessageButton"),mediaBtn=$("chatMediaButton");btn.disabled=true;if(mediaBtn)mediaBtn.disabled=true;
  let storagePath="";
@@ -247,7 +247,7 @@ $("messageForm")?.addEventListener("submit",async e=>{
   let mediaUrl="",mediaType="";
   if(file){
    status("messageStatus","Envoi du média…");const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-   storagePath="membres/chat/"+conversationActive.id+"/"+profilConnecte.uid+"/"+Date.now()+"_"+safe;
+   storagePath="chatMedia/"+conversationActive.id+"/"+profilConnecte.uid+"/"+Date.now()+"_"+safe;
    const storageRef=ref(storage,storagePath);
    await uploadBytes(storageRef,file,{contentType:file.type});
    mediaUrl=await getDownloadURL(storageRef);mediaType=file.type.startsWith("video/")?"video":"image";
