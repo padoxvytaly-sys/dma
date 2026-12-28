@@ -741,3 +741,11 @@ button:disabled {
 .chat-message-menu button:hover{background:#35425d}
 .message-bubble{touch-action:pan-y}
 .message-bubble{touch-action:pan-y}
+
+/* Photos associées aux actualités */
+.news-card{margin-bottom:18px;}
+.news-image-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0;}
+.news-image-grid a{display:block;overflow:hidden;border-radius:12px;background:#111827;min-height:120px;}
+.news-image-grid img{display:block;width:100%;height:220px;object-fit:cover;transition:transform .2s ease;}
+.news-image-grid a:hover img{transform:scale(1.03);}
+@media(max-width:600px){.news-image-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;}.news-image-grid img{height:150px;}}
