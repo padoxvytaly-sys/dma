@@ -734,12 +734,10 @@ button:disabled {
 @media(max-width:620px){.studio-placement-grid{gap:7px}.studio-placement-card{padding:8px 6px}.placement-art{height:55px}}
 
 
-/* Messagerie : médias et actions contextuelles */
-.chat-media{display:block;width:min(100%,520px);max-height:420px;object-fit:contain;border-radius:10px;margin-top:8px;background:#080d18}
-.chat-compose-actions{display:flex;align-items:center;gap:10px}
+/* Messagerie : menu contextuel des messages */
 .chat-message-menu{position:fixed;z-index:9999;min-width:145px;padding:5px;background:#182238;border:1px solid var(--border);border-radius:10px;box-shadow:0 12px 32px #0008}
 .chat-message-menu[hidden]{display:none}
 .chat-message-menu button{display:block;width:100%;padding:10px 12px;text-align:left;background:transparent;color:white;border:0;border-radius:7px}
 .chat-message-menu button:hover{background:#35425d}
 .message-bubble{touch-action:pan-y}
-@media(max-width:600px){.chat-compose-actions{width:100%;justify-content:space-between}.chat-media{max-height:320px}}
+.message-bubble{touch-action:pan-y}
