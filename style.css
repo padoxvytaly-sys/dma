@@ -749,3 +749,12 @@ button:disabled {
 .news-image-grid img{display:block;width:100%;height:220px;object-fit:cover;transition:transform .2s ease;}
 .news-image-grid a:hover img{transform:scale(1.03);}
 @media(max-width:600px){.news-image-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;}.news-image-grid img{height:150px;}}
+
+/* Lecteur musical et lecture synchronisée du studio de test */
+.studio-music-panel{margin:12px 0;padding:13px;border:1px solid var(--border);border-radius:12px;background:#101729;display:grid;gap:9px;min-width:0}
+.studio-music-panel input[type=file]{width:100%;max-width:100%;color:var(--text)}
+.studio-music-panel audio{display:block;width:100%;max-width:100%;min-width:0}
+.studio-music-timing{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.studio-music-timing input{flex:1;min-width:40px}
+.studio-playback-actions{display:flex;flex-wrap:wrap;gap:7px}
+.studio-playback-actions button{flex:1 1 145px;min-width:0}
