@@ -1,0 +1,635 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111827">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json?v=251225u">
+  <link rel="icon" type="image/svg+xml" href="assets/dma-logo.svg?v=20261228-logo">
+  <link rel="apple-touch-icon" href="assets/dma-logo.svg?v=20261228-logo">
+  <meta name="description" content="DMA - Danse Moderne Academy">
+  <title>Studio DMA — espace de test</title>
+  <link rel="stylesheet" href="style.css?v=20261228-fullwidth-banner">
+  <style>
+    .partners-section { margin:28px 0; text-align:center; }
+    .partners-section h2 { margin:8px 0; letter-spacing:.06em; }
+    .partners-section > p { color:#a7b1c5; margin:0 0 22px; }
+    .partner-logo-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(115px,1fr)); gap:14px; align-items:center; }
+    .partner-logo-trigger { min-height:118px; display:grid; place-items:center; padding:12px; border:1px solid rgba(255,255,255,.12); border-radius:14px; background:#fff; cursor:zoom-in; transition:transform .18s ease,box-shadow .18s ease; }
+    .partner-logo-trigger:hover { transform:scale(1.04); box-shadow:0 8px 24px #0005; }
+    .partner-logo-trigger img { display:block; width:100%; max-width:135px; height:95px; object-fit:contain; }
+    .partner-zoom-dialog { width:min(620px,92vw); max-width:92vw; padding:18px; border:1px solid #39445b; border-radius:18px; background:#fff; color:#111827; text-align:right; }
+    .partner-zoom-dialog::backdrop { background:rgba(0,0,0,.82); }
+    .partner-zoom-dialog img { display:block; width:100%; max-height:78vh; object-fit:contain; }
+    .partner-zoom-close { padding:5px 12px; margin-bottom:8px; border:0; border-radius:8px; background:#e5e7eb; color:#111827; font-size:22px; cursor:pointer; }
+    .header {
+      position:relative; width:100%; min-height:284px; box-sizing:border-box;
+      display:flex; align-items:center; justify-content:center;
+      padding:14px 5%; overflow:hidden;
+      background:#000;
+    }
+    .header .logo {
+      width:100%; min-width:0; display:flex; align-items:center;
+      justify-content:center; gap:0;
+    }
+    .header .logo-image {
+      display:block; width:min(704px,88vw); height:284px;
+      max-height:none; object-fit:contain; object-position:center;
+    }
+    .header .logo > div { display:none; }
+    .header .header-actions {
+      position:absolute; right:3%; top:16px; transform:none;
+      z-index:2;
+    }
+    .logo { display:flex; align-items:center; gap:12px; }
+    .logo-mark {
+      display:grid; place-items:center; width:54px; height:54px;
+      border-radius:15px; color:white; font-weight:900;
+      background:linear-gradient(135deg,#8b5cf6,#ec4899);
+    }
+    .container { width:min(1120px,92%); margin:30px auto 60px; }
+    .page { display:none; }
+    .page.active { display:block; }
+    .memberPage { display:none; }
+    .memberPage.active { display:block; }
+    .memberNavigation { display:flex; flex-wrap:wrap; gap:8px; margin:20px 0; }
+    .memberNavigation button, .navigation button {
+      padding:10px 14px; border-radius:10px; cursor:pointer;
+    }
+    .content-card {
+      background:#141b2d; border:1px solid rgba(255,255,255,.1);
+      border-radius:16px; padding:20px; margin:18px 0;
+    }
+    .spectacle-live-container {
+      width:100%; margin-top:20px; overflow:hidden;
+      border-radius:12px; background:white;
+    }
+    .spectacle-live-container iframe {
+      display:block; width:100%; height:850px; border:0;
+    }
+    .status-message { color:#a7b1c5; }
+    .error-message { color:#ff7777; min-height:22px; }
+    dialog {
+      width:min(430px,calc(100% - 30px)); border:1px solid #39445b;
+      border-radius:20px; padding:25px; background:#141b2d; color:white;
+    }
+    dialog::backdrop { background:rgba(0,0,0,.75); }
+    dialog label { display:block; margin-top:14px; }
+    dialog input {
+      width:100%; box-sizing:border-box; padding:12px; margin-top:6px;
+      border-radius:9px; border:1px solid #39445b;
+      background:#0b1120; color:white;
+    }
+    dialog button { margin-top:14px; padding:11px 15px; }
+    .primary-button {
+      background:#8b5cf6; color:white; border:0; border-radius:10px;
+      padding:11px 16px;
+    }
+    .secondary-button {
+      background:#26324a; color:white; border:1px solid #39445b;
+      border-radius:10px; padding:11px 16px;
+    }
+    .navigation { display:flex; flex-wrap:wrap; gap:8px; }
+    .header-actions { display:flex; gap:8px; align-items:center; }
+    .hidden { display:none !important; }
+    @media(max-width:600px) {
+      .spectacle-live-container iframe { height:700px; }
+      .header { min-height:180px; padding:8px 2%; }
+      .header .logo-image { width:96vw; height:180px; }
+      .header .header-actions { right:8px; top:8px; transform:none; }
+      .header .header-actions button { padding:7px 9px; font-size:12px; }
+    }
+  \n    .cloud-scope-buttons,.cloud-toolbar,.cloud-file-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.cloud-folder-list{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.cloud-folder{max-width:100%}.cloud-file-actions{margin:0}.cloud-file-actions button{white-space:nowrap}\n  </style>
+<style id="studio-test-only">
+body{background:#0b1120}
+.header{min-height:110px!important;padding:8px 3%!important}
+.header .logo-image{height:100px!important;width:min(380px,65vw)!important}
+.navigation,.memberNavigation{display:none!important}
+.page:not(#espaceMembre){display:none!important}
+#espaceMembre.page{display:block!important}
+#espaceMembre>.page-heading{display:none!important}
+.memberPage:not(#studio){display:none!important}
+#studio.memberPage{display:block!important;margin-top:8px}
+#studio .content-card{margin-top:8px}
+.studio-shell{max-width:1500px;margin-left:auto;margin-right:auto}
+.studio-heading:before{content:"ENVIRONNEMENT DE TEST — séparé de l’application publique";display:block;color:#fbbf24;font-size:12px;font-weight:800;letter-spacing:.08em;margin-bottom:8px}
+</style></head>
+
+<body>
+  <header class="header">
+    <div class="logo">
+      <img class="logo-image" src="assets/dma-banner.webp" alt="DMA - Danse Moderne Academy">
+      <div>
+        <strong>Danse Moderne Academy</strong>
+        <small>La danse, notre passion</small>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button id="loginButton" class="primary-button">Connexion</button>
+      <button id="logoutButton" class="secondary-button hidden">Déconnexion</button>
+    </div>
+  </header>
+
+  <nav class="navigation" aria-label="Navigation principale">
+    <button data-page="accueil">Accueil</button>
+    <button data-page="actualites">Actualités</button>
+    <button data-page="photos">Nos photos</button>
+    <button data-page="equipe">Notre équipe</button>
+    <button data-page="horaires">Horaires</button>
+    <button data-page="spectaclesPublic">Spectacles</button>
+    <a class="secondary-button" href="./telechargement/">Télécharger DMA</a>
+    <a class="secondary-button" href="https://www.dansemoderneacademy.com/" target="_blank" rel="noopener noreferrer">Site officiel</a>
+  </nav>
+
+  <main class="container">
+    <!-- ACCUEIL PUBLIC -->
+    <section id="accueil" class="page active">
+      <div class="hero">
+        <span class="eyebrow">DANSE MODERNE ACADEMY</span>
+        <h1>Bienvenue à la DMA</h1>
+        <p>Retrouvez les informations, les actualités et la vie de votre école de danse.</p>
+        <button class="primary-button" id="homeLoginButton">Accéder à mon espace</button>
+      </div>
+
+  <div class="section-grid">
+        <article class="info-card">
+          <h2>Actualités</h2>
+          <p>Les dernières informations de la DMA.</p>
+          <button data-page="actualites">Voir les actualités</button>
+        </article>
+        <article class="info-card">
+          <h2>Horaires</h2>
+          <p>Retrouvez les horaires des groupes.</p>
+          <button data-page="horaires">Voir les horaires</button>
+        </article>
+        <article class="info-card">
+          <h2>Notre équipe</h2>
+          <p>Découvrez les coachs, leurs disciplines et ce qui les anime.</p>
+          <button data-page="equipe">Découvrir les coachs</button>
+        </article>
+        <article class="info-card">
+          <h2>Espace membre</h2>
+          <p>Un espace réservé aux danseurs, coachs et administrateurs.</p>
+          <button id="memberLoginButton">Se connecter</button>
+        </article>
+      </div>
+      <section class="content-card partners-section" aria-labelledby="partnersTitle">
+        <span class="eyebrow">ENSEMBLE, POUR LA DANSE</span>
+        <h2 id="partnersTitle">NOS PARTENAIRES</h2>
+        <p>Merci aux structures et aux institutions qui nous soutiennent depuis tant d'années.</p>
+        <div class="partner-logo-grid">
+        <button type="button" class="partner-logo-trigger" data-partner-image="https://static.wixstatic.com/media/cb2d17_08f7135ee7654e09977f6e9e6f63bbd0~mv2.png/v1/fill/w_252,h_251,q_90,enc_avif,quality_auto/cb2d17_08f7135ee7654e09977f6e9e6f63bbd0~mv2.png" aria-label="Agrandir le logo partenaire 1"><img src="https://static.wixstatic.com/media/cb2d17_08f7135ee7654e09977f6e9e6f63bbd0~mv2.png/v1/fill/w_252,h_251,q_90,enc_avif,quality_auto/cb2d17_08f7135ee7654e09977f6e9e6f63bbd0~mv2.png" alt="Logo partenaire 1" loading="lazy"></button>
+        <button type="button" class="partner-logo-trigger" data-partner-image="https://static.wixstatic.com/media/cb2d17_d8c48409558c48f085610f4cb3f8c8eb~mv2.png/v1/fill/w_282%2Ch_282%2Cq_90%2Cenc_avif%2Cquality_auto/cb2d17_d8c48409558c48f085610f4cb3f8c8eb~mv2.png" aria-label="Agrandir le logo partenaire 2"><img src="https://static.wixstatic.com/media/cb2d17_d8c48409558c48f085610f4cb3f8c8eb~mv2.png/v1/fill/w_282%2Ch_282%2Cq_90%2Cenc_avif%2Cquality_auto/cb2d17_d8c48409558c48f085610f4cb3f8c8eb~mv2.png" alt="Logo partenaire 2" loading="lazy"></button>
+        <button type="button" class="partner-logo-trigger" data-partner-image="https://static.wixstatic.com/media/cb2d17_ec3f4e8e6c65441085eb61779748e0df~mv2.png/v1/fill/w_282%2Ch_282%2Cq_90%2Cenc_avif%2Cquality_auto/cb2d17_ec3f4e8e6c65441085eb61779748e0df~mv2.png" aria-label="Agrandir le logo partenaire 3"><img src="https://static.wixstatic.com/media/cb2d17_ec3f4e8e6c65441085eb61779748e0df~mv2.png/v1/fill/w_282%2Ch_282%2Cq_90%2Cenc_avif%2Cquality_auto/cb2d17_ec3f4e8e6c65441085eb61779748e0df~mv2.png" alt="Logo partenaire 3" loading="lazy"></button>
+        <button type="button" class="partner-logo-trigger" data-partner-image="https://static.wixstatic.com/media/cb2d17_2d8af9fb93fc4b218d64efe2a3c2a461~mv2.png/v1/fill/w_282%2Ch_282%2Cq_90%2Cenc_avif%2Cquality_auto/cb2d17_2d8af9fb93fc4b218d64efe2a3c2a461~mv2.png" aria-label="Agrandir le logo partenaire 4"><img src="https://static.wixstatic.com/media/cb2d17_2d8af9fb93fc4b218d64efe2a3c2a461~mv2.png/v1/fill/w_282%2Ch_282%2Cq_90%2Cenc_avif%2Cquality_auto/cb2d17_2d8af9fb93fc4b218d64efe2a3c2a461~mv2.png" alt="Logo partenaire 4" loading="lazy"></button>
+        <button type="button" class="partner-logo-trigger" data-partner-image="https://static.wixstatic.com/media/cb2d17_1fc07796cc764df2ae3acc24a5fc24aa~mv2.jpg/v1/fill/w_282%2Ch_282%2Cq_90%2Cenc_avif%2Cquality_auto/cb2d17_1fc07796cc764df2ae3acc24a5fc24aa~mv2.jpg" aria-label="Agrandir le logo partenaire 5"><img src="https://static.wixstatic.com/media/cb2d17_1fc07796cc764df2ae3acc24a5fc24aa~mv2.jpg/v1/fill/w_282%2Ch_282%2Cq_90%2Cenc_avif%2Cquality_auto/cb2d17_1fc07796cc764df2ae3acc24a5fc24aa~mv2.jpg" alt="Logo partenaire 5" loading="lazy"></button>
+        <button type="button" class="partner-logo-trigger" data-partner-image="https://static.wixstatic.com/media/cb2d17_9cd6a783ee6f4c0c834df80ff5fec56e~mv2.png/v1/fill/w_282%2Ch_282%2Cq_90%2Cenc_avif%2Cquality_auto/cb2d17_9cd6a783ee6f4c0c834df80ff5fec56e~mv2.png" aria-label="Agrandir le logo partenaire 6"><img src="https://static.wixstatic.com/media/cb2d17_9cd6a783ee6f4c0c834df80ff5fec56e~mv2.png/v1/fill/w_282%2Ch_282%2Cq_90%2Cenc_avif%2Cquality_auto/cb2d17_9cd6a783ee6f4c0c834df80ff5fec56e~mv2.png" alt="Logo partenaire 6" loading="lazy"></button>
+        <button type="button" class="partner-logo-trigger" data-partner-image="https://static.wixstatic.com/media/cb2d17_1884e174b88543f6ba984c48d809c44a~mv2.png/v1/fill/w_282%2Ch_282%2Cq_90%2Cenc_avif%2Cquality_auto/cb2d17_1884e174b88543f6ba984c48d809c44a~mv2.png" aria-label="Agrandir le logo partenaire 7"><img src="https://static.wixstatic.com/media/cb2d17_1884e174b88543f6ba984c48d809c44a~mv2.png/v1/fill/w_282%2Ch_282%2Cq_90%2Cenc_avif%2Cquality_auto/cb2d17_1884e174b88543f6ba984c48d809c44a~mv2.png" alt="Logo partenaire 7" loading="lazy"></button>
+        <button type="button" class="partner-logo-trigger" data-partner-image="https://static.wixstatic.com/media/cb2d17_44f992fbfe22416c9894f4a1af4d84e8~mv2.png/v1/fill/w_282%2Ch_282%2Cq_90%2Cenc_avif%2Cquality_auto/cb2d17_44f992fbfe22416c9894f4a1af4d84e8~mv2.png" aria-label="Agrandir le logo partenaire 8"><img src="https://static.wixstatic.com/media/cb2d17_44f992fbfe22416c9894f4a1af4d84e8~mv2.png/v1/fill/w_282%2Ch_282%2Cq_90%2Cenc_avif%2Cquality_auto/cb2d17_44f992fbfe22416c9894f4a1af4d84e8~mv2.png" alt="Logo partenaire 8" loading="lazy"></button>
+        <button type="button" class="partner-logo-trigger" data-partner-image="https://static.wixstatic.com/media/cb2d17_2ed56502c0e24b8d864392eb19a832f6~mv2.png/v1/fill/w_282%2Ch_282%2Cq_90%2Cenc_avif%2Cquality_auto/cb2d17_2ed56502c0e24b8d864392eb19a832f6~mv2.png" aria-label="Agrandir le logo partenaire 9"><img src="https://static.wixstatic.com/media/cb2d17_2ed56502c0e24b8d864392eb19a832f6~mv2.png/v1/fill/w_282%2Ch_282%2Cq_90%2Cenc_avif%2Cquality_auto/cb2d17_2ed56502c0e24b8d864392eb19a832f6~mv2.png" alt="Logo partenaire 9" loading="lazy"></button>
+        <button type="button" class="partner-logo-trigger" data-partner-image="https://static.wixstatic.com/media/cb2d17_9ab5ed77ba2746b29081dddb1b21eeeb~mv2.png/v1/fill/w_282%2Ch_282%2Cq_90%2Cenc_avif%2Cquality_auto/cb2d17_9ab5ed77ba2746b29081dddb1b21eeeb~mv2.png" aria-label="Agrandir le logo partenaire 10"><img src="https://static.wixstatic.com/media/cb2d17_9ab5ed77ba2746b29081dddb1b21eeeb~mv2.png/v1/fill/w_282%2Ch_282%2Cq_90%2Cenc_avif%2Cquality_auto/cb2d17_9ab5ed77ba2746b29081dddb1b21eeeb~mv2.png" alt="Logo partenaire 10" loading="lazy"></button>
+        <button type="button" class="partner-logo-trigger" data-partner-image="https://static.wixstatic.com/media/cb2d17_98ef4c752e5b44dd978e438152735d7e~mv2.png/v1/fill/w_282%2Ch_282%2Cq_90%2Cenc_avif%2Cquality_auto/cb2d17_98ef4c752e5b44dd978e438152735d7e~mv2.png" aria-label="Agrandir le logo partenaire 11"><img src="https://static.wixstatic.com/media/cb2d17_98ef4c752e5b44dd978e438152735d7e~mv2.png/v1/fill/w_282%2Ch_282%2Cq_90%2Cenc_avif%2Cquality_auto/cb2d17_98ef4c752e5b44dd978e438152735d7e~mv2.png" alt="Logo partenaire 11" loading="lazy"></button>
+        </div>
+      </section>
+    </section>
+
+    <!-- ACTUALITÉS -->
+    <section id="actualites" class="page">
+      <div class="page-heading">
+        <span class="eyebrow">DMA</span>
+        <h1>Actualités</h1>
+        <p>Les informations de l'école seront affichées ici.</p>
+      </div>
+      <div id="newsList" class="content-card"><p class="status-message">Chargement des actualités…</p></div>
+    </section>
+
+    <!-- NOS PHOTOS -->
+    <section id="photos" class="page">
+      <div class="page-heading">
+        <span class="eyebrow">DMA</span>
+        <h1>Nos photos</h1>
+        <p>Les souvenirs des cours, répétitions, spectacles et événements de la DMA.</p>
+      </div>
+      <div id="photoGallery" class="photo-gallery content-card"><p class="status-message">Chargement des photos…</p></div>
+    </section>
+
+    <!-- SPECTACLES PUBLICS -->
+    <section id="spectaclesPublic" class="page">
+      <div class="page-heading">
+        <span class="eyebrow">DANSE MODERNE ACADEMY</span>
+        <h1>Nos spectacles</h1>
+        <p>Retrouvez les programmes des spectacles et suivez leur déroulement en direct.</p>
+      </div>
+      <div class="content-card">
+        <h2>Programmes des spectacles</h2>
+        <div id="publicShowList"><p class="status-message">Chargement des programmes…</p></div>
+      </div>
+      <div class="content-card">
+        <h2>Spectacle en direct</h2>
+        <p>Suivez le déroulement du spectacle DMA en direct.</p>
+        <div class="spectacle-live-container">
+          <iframe src="https://script.google.com/macros/s/AKfycbyhnS9XummzQ6rVCT4jFLEtNM8xbEFuPivCGvWFnvtl6Jh6UTk_jyxEYfcO8gdvDXVUOw/exec" title="Spectacle en direct DMA" loading="lazy" allowfullscreen></iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- NOTRE ÉQUIPE -->
+    <section id="equipe" class="page">
+      <div class="page-heading">
+        <span class="eyebrow">DANSE MODERNE ACADEMY</span>
+        <h1>Rencontre avec notre équipe</h1>
+        <p>Des parcours différents, une même envie : transmettre la passion de la danse et faire progresser chaque élève.</p>
+      </div>
+      <div class="coach-grid">
+        <article class="coach-card president-card">
+          <img class="president-portrait" src="./assets/daniel.webp" alt="Portrait de Daniel N’Dao, président de la Danse Moderne Academy" loading="eager" decoding="sync" fetchpriority="high">
+          <div class="coach-card-body">
+            <h2>DANIEL N’DAO</h2>
+            <p class="coach-disciplines">Président de la Danse Moderne Academy</p>
+            <p class="coach-audience">Présidence de l’association</p>
+          </div>
+        </article>
+
+        <article class="coach-card">
+          <img src="https://static.wixstatic.com/media/cb2d17_a1f5211b2c154b129900bb5576f81609~mv2.jpg/v1/fill/w_720,h_900,al_c,q_85,enc_avif,quality_auto/DMA%20-3997.jpg" alt="Photo de EMILY" loading="lazy">
+          <div class="coach-card-body">
+            <h2>EMILY</h2>
+            <p class="coach-disciplines">Lyrical · Moderne</p>
+            <p class="coach-audience">Adultes et ados</p>
+            <div class="coach-quote">
+              <span>LEUR PARCOURS &amp; LEUR MOT</span>
+              <p>La danse est pour elle un langage pour partager les émotions. Elle souhaite que chacun puisse danser librement, avec sincérité et passion.</p>
+            </div>
+          </div>
+        </article>
+        <article class="coach-card">
+          <img src="https://static.wixstatic.com/media/cb2d17_7e3036ee43c74560ade865473c2bed4e~mv2.jpg/v1/fill/w_720,h_900,al_c,q_85,enc_avif,quality_auto/Madison-5079.jpg" alt="Photo de MADISON" loading="lazy">
+          <div class="coach-card-body">
+            <h2>MADISON</h2>
+            <p class="coach-disciplines">Éveil à la danse · Moderne</p>
+            <p class="coach-audience">Enfants</p>
+            <div class="coach-quote">
+              <span>LEUR PARCOURS &amp; LEUR MOT</span>
+              <p>Son parcours mêle danses de couple, danses sportives et styles urbains. Elle accompagne les plus jeunes dans la découverte du mouvement et de la confiance en soi.</p>
+            </div>
+          </div>
+        </article>
+        <article class="coach-card">
+          <img src="https://static.wixstatic.com/media/cb2d17_8da26f70d490409988cebd31693d67a5~mv2.jpg/v1/fill/w_720,h_900,al_c,q_85,enc_avif,quality_auto/DMA%20-3960.jpg" alt="Photo de MÉLANIE" loading="lazy">
+          <div class="coach-card-body">
+            <h2>MÉLANIE</h2>
+            <p class="coach-disciplines">Moderne</p>
+            <p class="coach-audience">Enfants et ados</p>
+            <div class="coach-quote">
+              <span>LEUR PARCOURS &amp; LEUR MOT</span>
+              <p>Elle aime créer des chorégraphies qui racontent des histoires et offrent aux jeunes un espace pour s'exprimer et prendre confiance.</p>
+            </div>
+          </div>
+        </article>
+        <article class="coach-card">
+          <img src="https://static.wixstatic.com/media/cb2d17_2ca25126ee114636a83a4f425aa7ef12~mv2.jpg/v1/fill/w_720,h_900,al_c,q_85,enc_avif,quality_auto/DMA%20-4226.jpg" alt="Photo de TESSA" loading="lazy">
+          <div class="coach-card-body">
+            <h2>TESSA</h2>
+            <p class="coach-disciplines">Street girly</p>
+            <p class="coach-audience">Ados</p>
+            <div class="coach-quote">
+              <span>LEUR PARCOURS &amp; LEUR MOT</span>
+              <p>Passionnée par le hip-hop et le break, elle transmet l'énergie du street girly et voit la danse comme un moyen de s'exprimer et de partager.</p>
+            </div>
+          </div>
+        </article>
+        <article class="coach-card">
+          <img src="https://static.wixstatic.com/media/cb2d17_e08a5ede5aca474db6eb7d02b03c102e~mv2.jpg/v1/fill/w_720,h_900,al_c,q_85,enc_avif,quality_auto/DMA%20-4247.jpg" alt="Photo de LUNA" loading="lazy">
+          <div class="coach-card-body">
+            <h2>LUNA</h2>
+            <p class="coach-disciplines">K-pop</p>
+            <p class="coach-audience">Ados</p>
+            <div class="coach-quote">
+              <span>LEUR PARCOURS &amp; LEUR MOT</span>
+              <p>Ancienne élève de la DMA, elle transmet sa passion pour la K-pop et souhaite évoluer avec ses élèves vers la création chorégraphique.</p>
+            </div>
+          </div>
+        </article>
+        <article class="coach-card">
+          <img src="https://static.wixstatic.com/media/cb2d17_76f6f7b93ca24162b400534a4b09bc15~mv2.jpg/v1/fill/w_720,h_900,al_c,q_85,enc_avif,quality_auto/DMA%20-4169.jpg" alt="Photo de ELENA" loading="lazy">
+          <div class="coach-card-body">
+            <h2>ELENA</h2>
+            <p class="coach-disciplines">Lyrical</p>
+            <p class="coach-audience">Adultes et ados</p>
+            <div class="coach-quote">
+              <span>LEUR PARCOURS &amp; LEUR MOT</span>
+              <p>La danse l'accompagne depuis l'enfance. Son parcours est marqué par les spectacles, les concours et l'envie de transmettre le lyrical avec bienveillance.</p>
+            </div>
+          </div>
+        </article>
+        <article class="coach-card">
+          <img src="https://static.wixstatic.com/media/cb2d17_2268e1a77a684724ba01c34f5337f4fd~mv2.jpg/v1/fill/w_720,h_900,al_c,q_85,enc_avif,quality_auto/DMA%20-3937.jpg" alt="Photo de JOANNE" loading="lazy">
+          <div class="coach-card-body">
+            <h2>JOANNE</h2>
+            <p class="coach-disciplines">Street jazz heels · Street dance</p>
+            <p class="coach-audience">Adultes et ados</p>
+            <div class="coach-quote">
+              <span>LEUR PARCOURS &amp; LEUR MOT</span>
+              <p>Elle aime créer des chorégraphies pleines d'énergie et aider chacun à prendre confiance, à se lâcher et à danser sans jugement.</p>
+            </div>
+          </div>
+        </article>
+        <article class="coach-card">
+          <img src="https://static.wixstatic.com/media/cb2d17_305e413f459b4f3aa1abc71cf5c33fd8~mv2.jpg/v1/fill/w_720,h_900,al_c,q_85,enc_avif,quality_auto/DMA%20-4289.jpg" alt="Photo de PIERRE" loading="lazy">
+          <div class="coach-card-body">
+            <h2>PIERRE</h2>
+            <p class="coach-disciplines">Hip-hop · Street dance · Breaking</p>
+            <p class="coach-audience">Enfants, ados et adultes</p>
+            <div class="coach-quote">
+              <span>LEUR PARCOURS &amp; LEUR MOT</span>
+              <p>Danseur et chorégraphe spécialisé en breaking, il met l'accent sur la créativité, la progression et la confiance en soi.</p>
+            </div>
+          </div>
+        </article>
+      </div>
+      
+    </section>
+
+    <!-- HORAIRES -->
+    <section id="horaires" class="page">
+      <div class="page-heading">
+        <span class="eyebrow">DMA</span>
+        <h1>Horaires des groupes</h1>
+      </div>
+      <div id="scheduleList" class="content-card"><p class="status-message">Chargement des horaires…</p></div>
+    </section>
+
+    <!-- ESPACE MEMBRE -->
+    <section id="espaceMembre" class="page">
+      <div class="page-heading">
+        <span class="eyebrow">ESPACE PRIVÉ</span>
+        <h1>Mon espace DMA</h1>
+        <p id="userInfo" class="status-message">Chargement du profil...</p>
+      </div>
+
+      <nav class="memberNavigation" aria-label="Navigation membre">
+        <button data-member-page="tableauBord">Tableau de bord</button>
+        <button data-member-page="messages">Messagerie</button>
+        <button data-member-page="fichiers">Cloud DMA</button>
+        <button data-member-page="studio">Studio chorégraphique</button>
+        <button data-member-page="spectacles">Spectacles</button>
+        <button data-member-page="monCompte">Mon compte</button>
+        <button data-member-page="gestion" id="gestionTab" class="hidden">Gestion</button>
+      </nav>
+
+      <section id="monCompte" class="memberPage"><div class="content-card"><h2>Mon compte</h2><p class="status-message">Gère ton mot de passe et tes coordonnées de récupération.</p><form id="changePasswordForm" class="admin-form"><h3>Modifier mon mot de passe</h3><label for="currentAccountPassword">Mot de passe actuel</label><input id="currentAccountPassword" type="password" autocomplete="current-password" required><label for="newAccountPassword">Nouveau mot de passe</label><input id="newAccountPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" required><label for="confirmAccountPassword">Confirmer le nouveau mot de passe</label><input id="confirmAccountPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" required><button class="primary-button" type="submit">Modifier mon mot de passe</button><p id="passwordChangeStatus" class="status-message" role="status"></p></form><hr><form id="recoveryDetailsForm" class="admin-form"><h3>Coordonnées de récupération</h3><label for="recoveryEmail">Adresse e-mail personnelle</label><input id="recoveryEmail" type="email" maxlength="254" autocomplete="email" placeholder="exemple@mail.com"><label for="recoveryPhone">Numéro de téléphone</label><input id="recoveryPhone" type="tel" maxlength="25" autocomplete="tel" placeholder="+33 6 00 00 00 00"><p class="status-message">Ces coordonnées servent à te contacter pour récupérer ton compte. Elles ne déclenchent pas encore une réinitialisation automatique.</p><button class="primary-button" type="submit">Enregistrer mes coordonnées</button><p id="recoveryDetailsStatus" class="status-message" role="status"></p></form></div></section>
+<section id="tableauBord" class="memberPage active">
+        <div class="content-card">
+          <h2>Tableau de bord</h2>
+          <p id="dashboardInfo">Bienvenue dans ton espace DMA.</p><div class="stats-grid"><div class="stat-card"><strong id="statNews">—</strong><span>Actualités</span></div><div class="stat-card"><strong id="statMessages">—</strong><span>Messages</span></div><div class="stat-card"><strong id="statFiles">—</strong><span>Documents</span></div></div><p id="dashboardStatus" class="status-message">Les informations de ton espace apparaîtront ici.</p>
+        </div>
+      </section>
+
+      <section id="messages" class="memberPage">
+<div class="content-card messenger-page">
+ <div class="messenger-heading"><div><h2>Messagerie DMA</h2><p class="status-message">Tes discussions privées et tes groupes.</p></div></div>
+ <div class="messenger-layout">
+  <aside id="conversationListPanel" class="messenger-sidebar">
+   <div class="messenger-sidebar-header"><h3>Discussions</h3><button type="button" id="newConversationButton" class="primary-button">+ Nouveau</button></div>
+   <div id="conversationList" class="conversation-list" aria-live="polite"><p class="messenger-empty">Chargement des discussions…</p></div>
+   <div id="newConversationPanel" class="new-conversation-panel hidden">
+    <h3>Nouvelle discussion</h3><p class="status-message">Sélectionne un membre pour une discussion privée, ou plusieurs pour un groupe.</p>
+    <form id="newConversationForm"><div id="memberChoices" class="member-choices"></div>
+     <label for="newGroupName">Nom du groupe (pour créer un groupe)</label><input id="newGroupName" maxlength="60" placeholder="Ex. Groupe Hip-Hop">
+     <div class="new-chat-actions"><button type="submit" class="secondary-button" data-create-chat="direct">Discussion privée</button><button type="submit" class="primary-button" data-create-chat="group">Créer le groupe</button></div>
+    </form><p id="conversationStatus" class="status-message" role="status"></p>
+   </div>
+  </aside>
+  <section id="activeChatPanel" class="messenger-chat hidden">
+   <header class="chat-header"><button type="button" id="backToConversations" class="secondary-button back-chat-button">← Discussions</button><div class="chat-heading-text"><h3 id="activeChatTitle">Choisis une discussion</h3><p id="activeChatSubtitle">Tes messages apparaîtront ici.</p></div></header>
+   <div id="messageList" class="message-list" aria-live="polite"><p class="messenger-empty">Sélectionne une discussion dans la liste.</p></div>
+   <div id="chatMessageMenu" class="chat-message-menu" hidden></div>
+   <form id="messageForm" class="message-form"><label for="messageText">Écrire un message</label><textarea id="messageText" rows="2" maxlength="1500" placeholder="Ton message…" disabled></textarea><div class="message-form-footer"><button id="sendMessageButton" class="primary-button" type="submit" disabled>Envoyer</button></div><p id="messageStatus" class="status-message" role="status"></p></form>
+  </section>
+ </div>
+</div></section>
+
+      <section id="fichiers" class="memberPage"><div class="content-card"><h2>Cloud DMA</h2><p class="status-message">Stockage privé par coach et espace commun de l’équipe.</p><div id="cloudControls" class="hidden"><div class="cloud-scope-buttons"><button id="cloudPrivateButton" type="button" class="primary-button">Mon espace privé</button><button id="cloudSharedButton" type="button" class="secondary-button">Espace commun</button></div><p id="cloudCurrentPath" class="status-message">Mon espace privé</p><div class="cloud-toolbar"><button id="cloudUpButton" type="button" class="secondary-button">↑ Dossier parent</button><button id="cloudNewFolder" type="button" class="secondary-button">+ Nouveau dossier</button></div><form id="fileForm" class="inline-form"><label for="cloudFile">Ajouter un fichier (20 Mo maximum)</label><input id="cloudFile" type="file" required><button class="primary-button" type="submit">Envoyer le fichier</button></form><p id="fileStatus" class="status-message" role="status"></p><h3>Dossiers</h3><div id="cloudFolderList" class="resource-list"></div><h3>Fichiers</h3><div id="fileList" class="resource-list"></div></div><p id="cloudAccessMessage" class="status-message">Le Cloud DMA est réservé aux coachs et administrateurs.</p></div></section>
+
+      <section id="studio" class="memberPage">
+        <div class="content-card studio-shell">
+          <div class="studio-heading"><div><h2>Studio chorégraphique DMA</h2><p class="status-message">Crée, synchronise et partage tes chorégraphies en 2D et 3D.</p></div><span id="studioRole" class="studio-role">Lecture</span></div>
+          <div class="studio-toolbar">
+            <input id="studioTitle" maxlength="90" placeholder="Nom de la chorégraphie" aria-label="Nom de la chorégraphie">
+            <button id="studioNew" type="button" class="secondary-button">Nouveau</button>
+            <button id="studioSave" type="button" class="primary-button">Enregistrer</button>
+            <button id="studioPublish" type="button" class="secondary-button">Publier</button>
+          </div>
+          <div class="studio-layout">
+            <aside class="studio-sidebar">
+              <h3>Chorégraphies</h3><div id="studioProjects" class="studio-projects">Chargement…</div>
+              <div id="studioCoachTools" class="hidden">
+                <h3>Effectif et placements</h3>
+                <p class="status-message">Choisis le nombre de danseurs : le studio crée automatiquement les personnages et les répartit sur la scène. Tu peux ensuite déplacer chacun librement.</p>
+                <div class="studio-add-dancer">
+                  <label for="studioDancerCount">Nombre de danseurs</label>
+                  <input id="studioDancerCount" type="number" min="1" max="60" value="8" inputmode="numeric">
+                  <button id="studioApplyDancerCount" type="button" class="primary-button">Appliquer l’effectif</button>
+                </div>
+                <div class="studio-manual-dancer">
+                  <h4>Ajouter un danseur</h4>
+                  <label for="studioManualDancerName">Nom du danseur</label>
+                  <input id="studioManualDancerName" type="text" maxlength="32" placeholder="Ex. Emma">
+                  <div class="studio-color-row">
+                    <label for="studioManualDancerColor">Couleur de la pastille</label>
+                    <input id="studioManualDancerColor" type="color" value="#8b5cf6">
+                  </div>
+                  <button id="studioAddManualDancer" type="button" class="primary-button">+ Ajouter ce danseur</button>
+                </div>
+                <div class="studio-placement-library">
+                  <h4>Bibliothèque de placements</h4>
+                  <p class="status-message">Choisis une formation : les danseurs se placent automatiquement. Tu peux ensuite déplacer chaque pastille.</p>
+                  <div class="studio-placement-grid">
+                    <button type="button" class="studio-placement-card" data-placement="line"><span class="placement-art line"><i></i><i></i><i></i><i></i><i></i></span><strong>En ligne</strong><small>Alignement</small></button>
+                    <button type="button" class="studio-placement-card" data-placement="v"><span class="placement-art v"><i></i><i></i><i></i><i></i><i></i></span><strong>En V</strong><small>Ouverture centrale</small></button>
+                    <button type="button" class="studio-placement-card" data-placement="triangle"><span class="placement-art triangle"><i></i><i></i><i></i><i></i><i></i><i></i></span><strong>Triangle</strong><small>Formation compacte</small></button>
+                    <button type="button" class="studio-placement-card" data-placement="circle"><span class="placement-art circle"><i></i><i></i><i></i><i></i><i></i><i></i></span><strong>Cercle</strong><small>En ronde</small></button>
+                    <button type="button" class="studio-placement-card" data-placement="diagonal"><span class="placement-art diagonal"><i></i><i></i><i></i><i></i><i></i></span><strong>Diagonale</strong><small>Ligne oblique</small></button>
+                    <button type="button" class="studio-placement-card" data-placement="two-lines"><span class="placement-art two-lines"><i></i><i></i><i></i><i></i><i></i><i></i></span><strong>Deux lignes</strong><small>Deux rangées</small></button>
+                    <button type="button" class="studio-placement-card" data-placement="diamond"><span class="placement-art diamond"><i></i><i></i><i></i><i></i><i></i><i></i></span><strong>Losange</strong><small>Contour en losange</small></button>
+                    <button type="button" class="studio-placement-card" data-placement="arc"><span class="placement-art arc"><i></i><i></i><i></i><i></i><i></i></span><strong>En arc</strong><small>Courbe ouverte</small></button>
+                  </div>
+                </div>
+                <div id="studioDancers" class="studio-dancers"></div>
+                <h3>Personnages 3D DMA</h3>
+                <label for="studioBuiltInCharacter">Apparence des personnages</label>
+                <select id="studioBuiltInCharacter">
+                  <option value="woman-average">Femme</option>
+                  <option value="man-average">Homme</option>
+                </select>
+                <p id="studioCharacterStatus" class="status-message">Les personnages représentent les placements choisis sur la scène.</p>
+
+              </div>
+            </aside>
+            <div class="studio-workspace">
+              <div class="studio-viewbar"><button id="studio2D" type="button" class="primary-button">Vue 2D</button><button id="studio3D" type="button" class="secondary-button">Vue 3D</button><span id="studioViewHelp">Déplace les personnages sur la scène.</span></div>
+              <div id="studioStage2D" class="studio-stage-2d"><div class="studio-stage-label">SCÈNE DMA</div></div>
+              <div id="studioStage3D" class="studio-stage-3d hidden"><div id="studioThreeMount"></div></div>
+              <div class="studio-timeline">
+                <h3>Positions enregistrées</h3>
+                <p class="status-message">Déplace les danseurs sur la scène, puis enregistre chaque formation pour la retrouver.</p>
+                <div class="studio-actions"><button id="studioAddKeyframe" type="button" class="primary-button">+ Enregistrer ce placement</button></div>
+                <div id="studioKeyframes" class="studio-keyframes"></div>
+              </div>
+              <p id="studioStatus" class="status-message" role="status">Connecte-toi pour ouvrir le studio DMA.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="spectacles" class="memberPage">
+        <div class="content-card">
+          <h2>Programmes des spectacles</h2>
+          <div id="showList">
+            Les programmes réservés aux membres seront affichés ici.
+          </div>
+        </div>
+
+        <div class="content-card">
+          <h2>🎭 Spectacle en direct</h2>
+          <p>Retrouvez le déroulement du spectacle DMA en direct.</p>
+          <div class="spectacle-live-container">
+            <iframe
+              src="https://script.google.com/macros/s/AKfycbyhnS9XummzQ6rVCT4jFLEtNM8xbEFuPivCGvWFnvtl6Jh6UTk_jyxEYfcO8gdvDXVUOw/exec"
+              title="Spectacle en direct DMA"
+              loading="lazy"
+              allowfullscreen>
+            </iframe>
+          </div>
+        </div>
+      </section>
+
+      <section id="gestion" class="memberPage"><div class="content-card"><h2>Gestion DMA</h2><p id="accountManagement">Outils de gestion réservés aux administrateurs et coachs.</p><div id="adminNewsPanel" class="admin-panel"><h3>Publier une actualité</h3><form id="newsForm" class="admin-form"><input id="newsTitle" maxlength="100" placeholder="Titre de l’actualité" required><textarea id="newsBody" rows="3" maxlength="2000" placeholder="Contenu…" required></textarea><label for="newsPhotos">Ajouter des photos à cette actualité (JPG, PNG ou WebP — 8 Mo maximum par photo, 10 photos maximum)</label><input id="newsPhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple><p id="newsPhotoStatus" class="status-message" role="status"></p><button class="primary-button" type="submit">Publier l’actualité</button></form></div><div id="adminPhotosPanel" class="admin-panel"><h3>Ajouter des photos à la galerie</h3><form id="photoForm" class="admin-form"><label for="photoFiles">Choisir une ou plusieurs photos (JPG, PNG ou WebP — 8 Mo maximum par photo)</label><input id="photoFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple required><input id="photoCaption" maxlength="120" placeholder="Légende commune (facultatif)"><button class="primary-button" type="submit">Ajouter à Nos photos</button><p id="photoStatus" class="status-message" role="status"></p></form></div><div id="adminSchedulePanel" class="admin-panel"><h3>Gérer les horaires existants</h3><p class="status-message">Les horaires déjà publiés sont conservés. Sélectionne Modifier pour changer un horaire, ou Supprimer pour le retirer.</p><form id="scheduleForm" class="admin-form"><input id="scheduleEditId" type="hidden"><input id="scheduleGroup" maxlength="80" placeholder="Nom du groupe" required><select id="scheduleDay" required><option value="">Choisir un jour</option><option value="Lundi">Lundi</option><option value="Mardi">Mardi</option><option value="Mercredi">Mercredi</option><option value="Jeudi">Jeudi</option><option value="Vendredi">Vendredi</option><option value="Samedi">Samedi</option></select><select id="scheduleTime" required><option value="">Choisir un créneau</option><option value="10h00–11h00">10h00–11h00</option><option value="11h00–12h00">11h00–12h00</option><option value="13h00–14h00">13h00–14h00</option><option value="14h00–15h00">14h00–15h00</option><option value="15h00–16h00">15h00–16h00</option><option value="16h00–17h00">16h00–17h00</option><option value="17h00–18h00">17h00–18h00</option><option value="17h30–18h30">17h30–18h30</option><option value="18h00–19h00">18h00–19h00</option><option value="18h30–19h30">18h30–19h30</option><option value="18h45–19h45">18h45–19h45</option><option value="19h00–20h00">19h00–20h00</option><option value="19h30–20h30">19h30–20h30</option><option value="19h30–21h00">19h30–21h00</option><option value="20h00–21h00">20h00–21h00</option><option value="20h00–21h15">20h00–21h15</option><option value="20h00–21h30">20h00–21h30</option><option value="20h30–21h30">20h30–21h30</option><option value="21h15–22h30">21h15–22h30</option></select><input id="schedulePlace" maxlength="100" placeholder="Salle / lieu"><div class="schedule-form-actions"><button id="scheduleSubmitButton" class="primary-button" type="submit">Ajouter l’horaire</button><button id="scheduleCancelEdit" class="secondary-button hidden" type="button">Annuler la modification</button></div><p id="scheduleFormStatus" class="status-message" role="status"></p></form><details class="admin-schedule-dropdown"><summary><span>Horaires enregistrés</span><span class="schedule-dropdown-hint">Afficher / masquer la liste</span></summary><div id="adminScheduleList" class="resource-list"><p class="status-message">Chargement des horaires…</p></div></details></div><div id="adminMessageReportsPanel" class="admin-panel"><h3>Signalements de la messagerie</h3><p class="status-message">Les messages signalés apparaissent ici pour vérification par un administrateur.</p><div id="messageReportsList" class="resource-list"><p class="status-message">Chargement des signalements…</p></div></div><div id="adminUsersPanel" class="admin-panel"><h3>Créer un compte membre</h3>
+<div class="content-card" id="batchDancerCreation">
+  <h3>Créer plusieurs comptes danseurs</h3>
+  <p class="status-message">Réservé aux administrateurs. Inscris un nom complet par ligne (25 personnes maximum). Les identifiants et mots de passe seront générés automatiquement et affichés une seule fois.</p>
+  <form id="batchDancerForm" class="admin-form">
+    <label for="batchDanceGroup">Nom du groupe de danse DMA</label>
+    <input id="batchDanceGroup" maxlength="80" placeholder="Ex. Hip-hop 12–17 ans">
+    <label for="batchDancerNames">Liste des danseurs</label>
+    <textarea id="batchDancerNames" rows="7" maxlength="2200" placeholder="Léa Martin&#10;Noah Bernard&#10;Emma Petit" required></textarea>
+    <button class="primary-button" type="submit">Préparer et créer les comptes</button>
+  </form>
+  <p id="batchDancerStatus" class="status-message" role="status"></p>
+  <div id="batchDancerResults" class="resource-list"></div>
+  <button type="button" id="copyBatchCredentials" class="secondary-button hidden">Copier les identifiants et mots de passe</button>
+</div>
+<form id="createUserForm" class="admin-form">
+  <input id="newUserName" maxlength="80" placeholder="Nom et prénom du membre" autocomplete="name" required>
+  <p class="status-message">L’identifiant et le mot de passe provisoire seront générés automatiquement après validation.</p>
+  <label for="newUserDanceGroup">Groupe de danse (facultatif)</label>
+  <select id="newUserDanceGroup"><option value="">Aucun groupe</option></select>
+  <fieldset class="role-picker">
+    <legend>Rôles du membre (plusieurs choix possibles)</legend>
+    <label><input type="checkbox" name="newUserRoles" value="danseur" checked> Danseur / danseuse</label>
+    <label><input type="checkbox" name="newUserRoles" value="coach"> Coach</label>
+    <label><input type="checkbox" name="newUserRoles" value="admin"> Administrateur</label>
+  </fieldset>
+  <button class="primary-button" type="submit">Créer le compte</button>
+</form>
+<p id="accountStatus" class="status-message" role="status"></p>
+<hr>
+<p class="status-message">Comptes existants : recherche, ouverture du profil, gestion des rôles multiples et activation.</p><label for="userSearch">Rechercher un profil</label><input id="userSearch" type="search" placeholder="Nom, identifiant ou rôle…"><div id="userList" class="resource-list"></div></div><p id="adminStatus" class="status-message" role="status"></p></div></section>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <strong>DMA – Danse Moderne Academy</strong>
+    <p>Application DMA · <a href="https://www.dansemoderneacademy.com/" target="_blank" rel="noopener noreferrer">Visiter le site officiel de la DMA</a></p>
+  </footer>
+
+  <dialog id="partnerZoomDialog" class="partner-zoom-dialog" aria-label="Logo partenaire agrandi">
+    <form method="dialog"><button class="partner-zoom-close" aria-label="Fermer">×</button></form>
+    <img id="partnerZoomImage" src="" alt="Logo partenaire agrandi">
+  </dialog>
+
+  <!-- FENÊTRE DE CONNEXION -->
+  <dialog id="loginDialog" class="login-dialog">
+    <form id="loginForm">
+      <div class="dialog-header">
+        <h2>Connexion DMA</h2>
+        <button type="button" id="closeLogin" class="close-button" aria-label="Fermer">×</button>
+      </div>
+
+      <label for="username">Identifiant</label>
+      <input id="username" type="text" autocomplete="username" required>
+
+      <label for="password">Mot de passe</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+
+      <button type="submit" class="primary-button full-width">Se connecter</button>
+      <p id="loginError" class="error-message" role="alert"></p><button type="button" id="forgotPasswordButton" class="text-button">Mot de passe oublié ?</button><p id="forgotPasswordInfo" class="status-message" role="status"></p>
+      <p class="dialog-note">L'accès est réservé aux membres autorisés de la DMA.</p>
+    </form>
+  </dialog>
+
+  
+  <script>
+    // Affiche les horaires officiels même si Firebase ou le module principal ne répond pas.
+    (function afficherHorairesAutonomes() {
+      const root = document.getElementById("scheduleList");
+      const data = window.DMA_HORAIRES;
+      if (!root || !Array.isArray(data)) return;
+      const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+      const ordered = [...data].sort((a,b) => ["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"].indexOf(a.day)-["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"].indexOf(b.day) || String(a.time).localeCompare(String(b.time)));
+      root.innerHTML = ordered.map(s => '<article class="resource-card schedule-card"><h3>'+escapeHtml(s.group)+'</h3><p><strong>'+escapeHtml(s.day)+'</strong> · '+escapeHtml(s.time)+'</p><small>'+escapeHtml(s.place)+(s.coach?' · Avec '+escapeHtml(s.coach):'')+'</small></article>').join("");
+    })();
+    document.addEventListener("click", function(event) {
+      const trigger = event.target.closest(".partner-logo-trigger");
+      if (!trigger) return;
+      const dialog = document.getElementById("partnerZoomDialog");
+      const image = document.getElementById("partnerZoomImage");
+      if (!dialog || !image) return;
+      image.src = trigger.dataset.partnerImage;
+      image.alt = trigger.querySelector("img")?.alt || "Logo partenaire agrandi";
+      if (!dialog.open) dialog.showModal();
+    });
+    const partnerZoomDialog = document.getElementById("partnerZoomDialog");
+    if (partnerZoomDialog) partnerZoomDialog.addEventListener("click", function(event) { if (event.target === partnerZoomDialog) partnerZoomDialog.close(); });
+    // Navigation publique et ouverture de la connexion indépendantes du module principal.
+    document.addEventListener("click", function(event) {
+      const button = event.target.closest("[data-page]");
+      if (button) {
+        const pageId = button.getAttribute("data-page");
+        const page = document.getElementById(pageId);
+        if (page && page.classList.contains("page")) {
+          document.querySelectorAll(".page").forEach(function(item) {
+            item.classList.toggle("active", item === page);
+          });
+          event.preventDefault();
+          return;
+        }
+      }
+      if (event.target.closest("#loginButton, #homeLoginButton, #memberLoginButton")) {
+        const dialog = document.getElementById("loginDialog");
+        if (dialog && !dialog.open) dialog.showModal();
+      }
+      if (event.target.closest("#closeLogin")) {
+        const dialog = document.getElementById("loginDialog");
+        if (dialog && dialog.open) dialog.close();
+      }
+    }, true);
+  </script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="studio-test-app.js?v=1"></script>
+  <script type="module" src="studio-test.js?v=1"></script>
+  
+  
+</body>
+</html>
