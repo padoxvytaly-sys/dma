@@ -483,33 +483,73 @@ const STEP_DANCE_CLIPS={
  "afro-rebond":"Dance Bounce","afro-lateral":"Dance Side Step","epaule":"Dance Sway","kpop-sync":"Dance Groove","kpop-arms":"Dance Point"
 };
 
-function buildHumanoidRig(model){
- const bones=[];model.traverse(n=>{if(n.isBone)bones.push(n);});
- const find=(re)=>bones.find(b=>re.test((b.name||"").toLowerCase()))||null;
- const pelvis=find(/^(hips|pelvis|mixamorig:hips|root)$/i)||bones.find(b=>/hips|pelvis/i.test(b.name||""));
- const spine=find(/spine1|spine_1|chest|upper.?spine/i)||find(/spine/i);
- const chest=find(/chest|spine2|upperchest/i)||spine;
- const head=find(/head/i);
- const makeLimb=(side,kind)=>{
-  const left=side==="left",s=left?"left":"right",cap=left?"Left":"Right";
-  if(kind==="arm"){
-   const upper=find(new RegExp("(upperarm|arm).*"+s+"|"+cap+"Arm","i"));
-   const lower=find(new RegExp("(forearm|lowerarm).*"+s+"|"+cap+"ForeArm","i"));
-   const hand=find(new RegExp("hand.*"+s+"|"+cap+"Hand","i"));
-   return upper?Object.assign(upper,{userData:{...(upper.userData||{}),elbow:lower||upper,hand:hand||lower||upper}}):null;
-  }
-  const upper=find(new RegExp("(upleg|thigh).*"+s+"|"+cap+"UpLeg","i"));
-  const lower=find(new RegExp("(leg|calf|shin).*"+s+"|"+cap+"Leg","i"));
-  const foot=find(new RegExp("foot.*"+s+"|"+cap+"Foot","i"));
-  return upper?Object.assign(upper,{userData:{...(upper.userData||{}),knee:lower||upper,ankle:foot||lower||upper}}):null;
+const DANCE_STEP_REFERENCE_URLS={
+ "running-man":"https://www.youtube.com/watch?v=iHnoKwWj0Ps",
+ "cabbage-patch":"https://www.youtube.com/watch?v=N4STZCPuhf0",
+ "heel-toe":"https://www.youtube.com/watch?v=TN7TEDOg0fE",
+ "v-step":"https://www.youtube.com/watch?v=KCLBlpaGSxY"
+};
+function findDanceClipForStep(step){
+ const normalise=value=>String(value||"").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+ const aliases={
+  "running-man":["runningman","running man"],"top-rock":["toprock","top rock"],
+  "v-step":["vstep","v step"],"step-touch":["steptouch","step touch"],
+  "cabbage-patch":["cabbagepatch","cabbage patch"],"heel-toe":["heeltoe","heel toe"],
+  "body-wave":["bodywave","body wave","bodyroll","body roll"],"kpop-arms":["kpoparms","k-pop arms"]
  };
- const arms=[makeLimb("left","arm"),makeLimb("right","arm")];
- const legs=[makeLimb("left","leg"),makeLimb("right","leg")];
- if(!pelvis||!spine||arms.some(x=>!x)||legs.some(x=>!x))return null;
- const root=model;
- return {root,pelvis,spine,chest,head:head||spine,arms,legs,base:new Map(bones.map(b=>[b,{q:b.quaternion.clone(),p:b.position.clone()}]))};
+ const keys=[step?.motionKey,step?.baseId,step?.id,step?.name,...(aliases[step?.motionKey||step?.baseId||step?.id]||[])].map(normalise).filter(Boolean);
+ const clips=state.characterAnimations||[];
+ const exact=clips.find(clip=>keys.includes(normalise(clip.name)));
+ if(exact)return exact;
+ const partial=clips.find(clip=>keys.some(key=>key.length>4&&(normalise(clip.name).includes(key)||key.includes(normalise(clip.name)))));
+ if(partial)return partial;
+ const wanted=STEP_DANCE_CLIPS[step?.motionKey||step?.baseId||step?.id];
+ return clips.find(clip=>normalise(clip.name)===normalise(wanted))
+  ||clips.find(clip=>/^dance/i.test(clip.name||""))
+  ||clips.find(clip=>/idle/i.test(clip.name||""))
+  ||clips[0]||null;
 }
-
+function buildHumanoidRig(model){
+ const bones=[];model.traverse(node=>{if(node.isBone)bones.push(node);});
+ const norm=value=>String(value||"").toLowerCase().replace(/^mixamorig[:_]?/,"").replace(/[^a-z0-9]/g,"");
+ const sideMatch=(bone,side)=>{
+  const raw=String(bone.name||"").toLowerCase();
+  const compact=norm(raw);
+  if(side==="left")return /(^|[^a-z])left([^a-z]|$)/.test(raw)||compact.startsWith("left")||compact.endsWith("left")||compact.startsWith("l")&&/(arm|hand|leg|foot|thigh|calf)/.test(compact)||/(arm|hand|leg|foot|thigh|calf)l$/.test(compact);
+  return /(^|[^a-z])right([^a-z]|$)/.test(raw)||compact.startsWith("right")||compact.endsWith("right")||compact.startsWith("r")&&/(arm|hand|leg|foot|thigh|calf)/.test(compact)||/(arm|hand|leg|foot|thigh|calf)r$/.test(compact);
+ };
+ const choose=(side,patterns,exclude=[])=>{
+  const candidates=bones.filter(b=>sideMatch(b,side));
+  for(const pattern of patterns){
+   const found=candidates.find(b=>pattern.test(norm(b.name))&&!exclude.includes(b));
+   if(found)return found;
+  }
+  return null;
+ };
+ const pelvis=bones.find(b=>/^(hips|pelvis)$/.test(norm(b.name)))||bones.find(b=>/hips|pelvis/.test(norm(b.name)))||bones.find(b=>norm(b.name)==="root");
+ const spine=bones.find(b=>/^(spine1|spine)$/.test(norm(b.name)))||bones.find(b=>/spine/.test(norm(b.name)));
+ const chest=bones.find(b=>/^(spine2|spine3|chest|upperchest)$/.test(norm(b.name)))||bones.find(b=>/chest|upperchest/.test(norm(b.name)))||spine;
+ const head=bones.find(b=>/^head$/.test(norm(b.name)))||bones.find(b=>/head/.test(norm(b.name)));
+ if(!pelvis||!spine)return null;
+ const arms=["left","right"].map(side=>{
+  const upper=choose(side,[/upperarm/,/^arm$/,/arm/]);
+  const lower=choose(side,[/forearm/,/lowerarm/,/elbow/],[upper]);
+  const hand=choose(side,[/^hand/,/wrist/],[upper,lower]);
+  if(!upper||!lower)return null;
+  upper.userData={...(upper.userData||{}),elbow:lower,hand:hand||lower};
+  return upper;
+ });
+ const legs=["left","right"].map(side=>{
+  const upper=choose(side,[/upleg/,/thigh/,/^leg$/,/upperleg/]);
+  const lower=choose(side,[/lowerleg/,/calf/,/shin/,/^leg/],[upper]);
+  const foot=choose(side,[/^foot/,/ankle/],[upper,lower]);
+  if(!upper||!lower)return null;
+  upper.userData={...(upper.userData||{}),knee:lower,ankle:foot||lower};
+  return upper;
+ });
+ if(arms.some(x=>!x)||legs.some(x=>!x))return null;
+ return {root:model,pelvis,spine,chest,head:head||chest,arms,legs,base:new Map(bones.map(b=>[b,{q:b.quaternion.clone(),p:b.position.clone()}]))};
+}
 function update3DPose(t){
  const activeStep=state.steps
   .filter(s=>t>=Number(s.startTime||0)&&t<Number(s.startTime||0)+Number(s.duration||0))
@@ -518,11 +558,8 @@ function update3DPose(t){
   if(avatar?.mixer&&!avatar?.rig){
    const isVirtualLift=activeStep?.category==="Portés & figures";
    const participates=!isVirtualLift||index<Math.max(2,Number(activeStep.participantCount)||2);
-   const wanted=activeStep?(participates?(STEP_DANCE_CLIPS[activeStep.motionKey||activeStep.baseId]||"Dance Groove"):"Idle"):"Idle";
-   const clip=state.characterAnimations.find(c=>(c.name||"").toLowerCase()===wanted.toLowerCase())
-    ||(activeStep?state.characterAnimations.find(c=>/^dance/i.test(c.name||"")):null)
-    ||state.characterAnimations.find(c=>/idle/i.test(c.name||""))
-    ||state.characterAnimations[0];
+   const clip=activeStep&&participates?findDanceClipForStep(activeStep)
+    :(state.characterAnimations.find(c=>/idle/i.test(c.name||""))||state.characterAnimations[0]||null);
    if(clip){
     if(avatar.activeClipName!==clip.name){
      avatar.mixer.stopAllAction();
@@ -999,7 +1036,12 @@ function renderStepLibrary(){
   const name=document.createElement("strong");name.textContent=step.name;
   const meta=document.createElement("small");meta.textContent=step.category+" · "+step.level+" · "+step.duration+" s";
   const desc=document.createElement("p");desc.textContent=step.description;
-  info.append(name,meta,desc);
+  const reference=document.createElement("a");
+  reference.className="studio-step-reference";
+  reference.target="_blank";reference.rel="noopener noreferrer";
+  reference.href=DANCE_STEP_REFERENCE_URLS[step.id]||("https://www.youtube.com/results?search_query="+encodeURIComponent(step.name+" "+step.category+" dance tutorial"));
+  reference.textContent=DANCE_STEP_REFERENCE_URLS[step.id]?"Voir la vidéo de référence":"Rechercher une vidéo de démonstration";
+  info.append(name,meta,desc,reference);
   const actions=document.createElement("div");actions.className="studio-step-actions";
   const demo=document.createElement("button");demo.type="button";demo.className="secondary-button";demo.textContent="Aperçu";demo.addEventListener("click",()=>{preview.classList.remove("is-previewing");void preview.offsetWidth;preview.classList.add("is-previewing");});
   const duration=document.createElement("input");duration.type="number";duration.min="1";duration.max="30";duration.step="1";duration.value=step.duration;duration.className="studio-step-duration";duration.setAttribute("aria-label","Durée en secondes pour "+step.name);
