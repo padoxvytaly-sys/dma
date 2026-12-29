@@ -1097,6 +1097,7 @@ function addBaseStep(step,durationValue=step.duration,participantCountValue=null
  const participantCount=step.category==="Portés & figures"?Math.max(2,Math.min(state.dancers.length||2,Number(participantCountValue)||2)):null;
  const stepItem={id:crypto.randomUUID(),baseId:step.id,motionKey:step.motionKey||step.id,name:step.name,category:step.category,level:step.level,description:step.description,startTime:start,duration,...(participantCount?{participantCount}: {})};
  state.steps.push(stepItem);
+ renderAddedSteps();
  if(state.dancers.length){
   if(step.motionKey==="domino-wave"){
    const sorted=[...state.dancers].sort((a,b)=>a.y-b.y);
