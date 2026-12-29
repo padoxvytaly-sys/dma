@@ -570,11 +570,22 @@ function update3DPose(t){
     arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.35+Math.max(0,i===0?wave:alt)*.48);a.userData.elbow.rotation.z=(i===0?-1:1)*.18;});
     rig.pelvis.rotation.y=wave*.08;break;
    case "marche-rythmee":
-   case "kpop-sync":
     left.rotation.x=wave*.38;right.rotation.x=alt*.38;
     left.userData.knee.rotation.x=Math.max(0,-wave)*.42;right.userData.knee.rotation.x=Math.max(0,-alt)*.42;
     arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.18+(i===0?alt:wave)*.38);a.rotation.x=(i===0?1:-1)*.12;});
     rig.root.position.y=Math.abs(wave)*.035;break;
+   case "kpop-sync":{
+    const beatSlot=(progress*8)%8,hit=Math.floor(beatSlot),u=beatSlot-hit;
+    const accent=u<.18?1-u/.18:Math.max(0,(u-.82)/.18);
+    left.rotation.x=hit%2===0?.12:-.12;
+    right.rotation.x=-left.rotation.x;
+    left.userData.knee.rotation.x=.12+Math.max(0,left.rotation.x)*.5;
+    right.userData.knee.rotation.x=.12+Math.max(0,right.rotation.x)*.5;
+    rig.root.position.y=.018+accent*.025;
+    rig.chest.rotation.z=(hit%4<2?1:-1)*.04*accent;
+    arms.forEach((a,i)=>{const side=i===0?-1:1;a.rotation.z=side*(.22+(hit%4===i? .62:.12)*accent);a.rotation.x=(i===0?1:-1)*.08;a.userData.elbow.rotation.x=.16+.18*accent;});
+    break;
+   }
    case "pas-chasse":
     left.rotation.x=Math.max(0,wave)*.28;right.rotation.x=Math.max(0,alt)*.28;
     left.rotation.z=wave*.22;right.rotation.z=alt*.22;
@@ -669,20 +680,52 @@ function update3DPose(t){
     rig.pelvis.rotation.y=wave*.22;rig.spine.rotation.y=-wave*.12;
     arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*.38;});break;
    case "body-wave":
-   case "ondulation":
-   case "pas-glisse":
-    rig.pelvis.rotation.x=wave*.08;rig.spine.rotation.x=wave*.16;
-    rig.chest.rotation.x=alt*.18;rig.head.rotation.x=wave*.08;
-    left.rotation.x=wave*.14;right.rotation.x=alt*.14;
-    arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.42+wave*.16);a.rotation.x=wave*.12;});
-    if(id==="pas-glisse"){left.rotation.z=wave*.2;right.rotation.z=alt*.2;}
+   case "ondulation":{
+    const flow=(progress*4)%1;
+    const pulse=Math.sin(flow*Math.PI*2);
+    rig.pelvis.rotation.x=-.10*pulse;
+    rig.spine.rotation.x=.22*Math.sin(flow*Math.PI*2-Math.PI*.55);
+    rig.chest.rotation.x=.24*Math.sin(flow*Math.PI*2-Math.PI*1.05);
+    rig.head.rotation.x=.10*Math.sin(flow*Math.PI*2-Math.PI*1.45);
+    arms.forEach((a,i)=>{const side=i===0?-1:1;a.rotation.z=side*.42;a.rotation.x=.08*pulse;a.userData.elbow.rotation.x=.18+.12*pulse;});
+    left.rotation.x=.04*pulse;right.rotation.x=-.04*pulse;
     break;
-   case "pivot":
-   case "tour":
-    rig.root.rotation.y=progress*Math.PI*2;
-    left.rotation.x=.12+Math.max(0,wave)*.2;right.rotation.x=.12+Math.max(0,alt)*.2;
-    arms.forEach(a=>{a.rotation.z=(arms.indexOf(a)===0?-1:1)*.72;});
-    rig.spine.rotation.z=wave*.045;break;
+   }
+   case "pas-glisse":{
+    const glide=Math.sin(progress*Math.PI*2);
+    const side=activeStep?.motionDirection||1;
+    rig.root.position.x=side*.16*Math.sin(progress*Math.PI);
+    rig.pelvis.rotation.y=side*.08;
+    left.rotation.z=side*(.10+Math.max(0,glide)*.12);
+    right.rotation.z=-side*(.10+Math.max(0,-glide)*.12);
+    left.rotation.x=.04+Math.max(0,glide)*.12;
+    right.rotation.x=.04+Math.max(0,-glide)*.12;
+    arms.forEach((a,i)=>{const sign=i===0?-1:1;a.rotation.z=sign*.38;a.rotation.x=side*.10;});
+    break;
+   }
+   case "pivot":{
+    const turn=Math.PI*(activeStep?.name?.toLowerCase().includes("demi")?1:2);
+    const turnProgress=Math.min(1,progress/.72);
+    const eased=turnProgress*turnProgress*(3-2*turnProgress);
+    rig.root.rotation.y=turn*eased;
+    left.rotation.x=.08+Math.max(0,wave)*.16;right.rotation.x=.08+Math.max(0,alt)*.16;
+    arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*.58;a.userData.elbow.rotation.x=.20;});
+    if(progress>.72)rig.root.rotation.y=turn;
+    rig.spine.rotation.z=wave*.025;
+    break;
+   }
+   case "tour":{
+    const prep=Math.min(1,progress/.18),turnProgress=Math.max(0,Math.min(1,(progress-.18)/.58));
+    const finish=Math.max(0,(progress-.76)/.24);
+    rig.root.rotation.y=Math.PI*2*(turnProgress*turnProgress*(3-2*turnProgress));
+    rig.root.rotation.y+=Math.sin(prep*Math.PI)*.06;
+    left.rotation.x=.10+Math.max(0,wave)*.18;
+    right.rotation.x=.10+Math.max(0,alt)*.18;
+    arms.forEach((a,i)=>{const side=i===0?-1:1;a.rotation.z=side*(.62+finish*.12);a.rotation.x=(i===0?1:-1)*.12;});
+    if(progress>.76)rig.root.rotation.y=Math.PI*2;
+    rig.spine.rotation.z=wave*.025;
+    break;
+   }
    case "epaule":
     rig.chest.rotation.z=wave*.13;rig.spine.rotation.z=alt*.09;
     arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*.24;a.rotation.x=(i===0?wave:alt)*.18;});
@@ -750,6 +793,23 @@ function update3DPose(t){
     rig.chest.rotation.z=(index%2?-1:1)*Math.sin(phase)*.12;
    }
    if(role<0){rig.root.position.y=0;rig.arms.forEach(a=>a.rotation.z*=.25);}
+  }
+  const variant=activeStep?.motionVariant||"";
+  const direction=Number(activeStep?.motionDirection)||0;
+  if(variant==="avec bras ouverts")arms.forEach((a,i)=>{const side=i===0?-1:1;a.rotation.z=side*Math.max(.55,Math.abs(a.rotation.z));});
+  if(variant==="avec changement de niveau"){
+   const level=Math.max(0,Math.sin(progress*Math.PI*2));
+   rig.root.position.y-=level*.055;
+   rig.pelvis.rotation.x+=level*.10;
+   left.userData.knee.rotation.x+=level*.16;
+   right.userData.knee.rotation.x+=level*.16;
+  }
+  if(variant==="à gauche"||variant==="à droite"){
+   rig.root.position.x+=direction*.12*Math.sin(progress*Math.PI);
+   rig.pelvis.rotation.y+=direction*.06;
+  }
+  if(variant==="en déplacement"){
+   rig.root.position.z+=-.12*Math.sin(progress*Math.PI);
   }
   const customFootwork=["running-man","top-rock","v-step","bounce","afro-rebond"].includes(id);
   if(!customFootwork)arms.forEach((a,i)=>{const side=i===0?-1:1,phase=i===0?wave:alt;a.rotation.x+=Math.sin(beat+index*.2+i*Math.PI)*.22;a.rotation.y+=Math.cos(beat*.5+i*Math.PI)*.09;a.rotation.z+=side*(.08+phase*.16);a.userData.elbow.rotation.x=.18+Math.max(0,phase)*.62;a.userData.elbow.rotation.z=side*(.045+Math.abs(phase)*.09);a.userData.hand.rotation.x=Math.sin(beat+i*Math.PI)*.16;a.userData.hand.rotation.z=side*Math.sin(beat*.5+i)*.08;});
@@ -915,7 +975,7 @@ const EXTRA_STYLE_STEPS=(()=>{
     const id="extra-"+catIndex+"-"+ti+"-"+vi;
     const dir=variant.sign;
     const adjusted=[dir?Math.abs(move[0])*dir:move[0],variant.label==="en déplacement"?(move[1]||-.025):move[1]];
-    result.push({id,name:label+" — "+variant.label,category,level,duration:4,description:description+" "+variant.desc,move:adjusted,symbol:["↔","↕","⟳","〰","✦"][vi],motionKey});
+    result.push({id,name:label+" — "+variant.label,category,level,duration:4,description:description+" "+variant.desc,move:adjusted,symbol:["↔","↕","⟳","〰","✦"][vi],motionKey,motionVariant:variant.label,motionDirection:dir});
     made++;
    });
   });
