@@ -117,7 +117,21 @@ body{background:#0b1120}
 #studio .content-card{margin-top:8px}
 .studio-shell{max-width:1500px;margin-left:auto;margin-right:auto}
 .studio-heading:before{content:"ENVIRONNEMENT DE TEST — séparé de l’application publique";display:block;color:#fbbf24;font-size:12px;font-weight:800;letter-spacing:.08em;margin-bottom:8px}
-</style></head>
+</style><style>
+.studio-dance-steps-panel{margin-top:24px;padding:18px;border:1px solid rgba(148,163,184,.25);border-radius:16px;background:rgba(15,23,42,.45)}
+.studio-dance-steps-panel h3,.studio-dance-steps-panel h4{margin:8px 0 12px}
+.studio-dance-steps-panel select{width:100%;margin:8px 0 14px;padding:11px;border-radius:10px}
+.studio-step-library{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.studio-step-card{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid rgba(148,163,184,.22);border-radius:12px;background:rgba(30,41,59,.55);min-width:0}
+.studio-step-preview{display:grid;place-items:center;min-width:48px;height:48px;border-radius:12px;background:rgba(139,92,246,.2);font-size:25px}
+.studio-step-info{flex:1;min-width:0}.studio-step-info strong,.studio-step-info small{display:block}.studio-step-info p{margin:5px 0;font-size:.88rem}
+.studio-step-actions{display:flex;flex-direction:column;gap:7px}.studio-step-duration{width:64px;max-width:100%;padding:6px;border-radius:8px}
+.studio-added-steps{display:grid;gap:8px}.studio-added-step{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:9px;border-radius:9px;background:rgba(51,65,85,.5)}
+.studio-added-step-open{flex:1;text-align:left;background:transparent;border:0;color:inherit;padding:8px}
+.studio-step-reference{font-size:.8rem}
+@media(max-width:600px){.studio-step-card{align-items:flex-start}.studio-step-actions{min-width:72px}}
+</style>
+</head>
 
 <body>
   <header class="header">
@@ -461,6 +475,22 @@ body{background:#0b1120}
                   </div>
                 </div>
                 <div id="studioDancers" class="studio-dancers"></div>
+<div class="studio-dance-steps-panel">
+  <h3>Bibliothèque de pas de danse</h3>
+  <p class="status-message">Choisis un pas pour l’ajouter à la chorégraphie. Les pas sont classés par style et peuvent être placés dans la séquence.</p>
+  <label for="studioStepCategory">Style de danse</label>
+  <select id="studioStepCategory">
+    <option value="Tous">Tous les styles</option>
+    <option value="Débutants">Débutants</option>
+    <option value="Hip-hop / Street">Hip-hop / Street</option>
+    <option value="Moderne / Lyrical">Moderne / Lyrical</option>
+    <option value="Afro">Afro</option>
+    <option value="K-pop">K-pop</option>
+  </select>
+  <div id="studioStepLibrary" class="studio-step-library"></div>
+  <h4>Pas dans ma chorégraphie</h4>
+  <div id="studioAddedSteps" class="studio-added-steps">Aucun pas ajouté pour le moment.</div>
+</div>
                 <h3>Personnages 3D DMA</h3>
                 <label for="studioBuiltInCharacter">Apparence des personnages</label>
                 <select id="studioBuiltInCharacter">
@@ -628,7 +658,7 @@ body{background:#0b1120}
     }
   </script>
   <script type="module" src="studio-test-app.js?v=1"></script>
-  <script type="module" src="studio-test.js?v=1"></script>
+  <script type="module" src="studio-test.js?v=2-dance-library"></script>
   
   
 </body>
