@@ -562,16 +562,31 @@ function update3DPose(t){
   rig.spine.rotation.z=wave*.018;
   rig.head.rotation.y=soft*.045;
   switch(id){
-   case "step-touch":
-   case "pas-cote":
-   case "afro-lateral":
-    rig.root.position.x=Math.sin(beat*.5)*.045;
-    left.rotation.z=.20+Math.max(0,wave)*.24;
-    right.rotation.z=-.20-Math.max(0,-wave)*.24;
-    left.rotation.x=Math.max(0,wave)*.18;
-    right.rotation.x=Math.max(0,-wave)*.18;
-    arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.35+Math.max(0,i===0?wave:alt)*.48);a.userData.elbow.rotation.z=(i===0?-1:1)*.18;});
-    rig.pelvis.rotation.y=wave*.08;break;
+   case "step-touch":{
+    const side=Math.sin(beat*.5),lift=Math.max(0,Math.sin(beat));
+    rig.root.position.x=side*.075;rig.pelvis.rotation.y=side*.12;
+    left.rotation.z=.12+lift*.28;right.rotation.z=-.12-Math.max(0,-Math.sin(beat))*.28;
+    left.rotation.x=lift*.12;right.rotation.x=Math.max(0,-Math.sin(beat))*.12;
+    arms.forEach((a,i)=>{const sign=i===0?-1:1;a.rotation.z=sign*(.28+lift*.30);a.userData.elbow.rotation.z=sign*.14;});
+    break;
+   }
+   case "pas-cote":{
+    const side=Math.sin(beat*.5);
+    rig.root.position.x=side*.12;rig.pelvis.rotation.y=side*.16;rig.spine.rotation.z=-side*.045;
+    left.rotation.z=.18+Math.max(0,side)*.16;right.rotation.z=-.18-Math.max(0,-side)*.16;
+    left.rotation.x=Math.max(0,side)*.10;right.rotation.x=Math.max(0,-side)*.10;
+    arms.forEach((a,i)=>{const sign=i===0?-1:1;a.rotation.z=sign*(.42+Math.abs(side)*.12);a.rotation.x=(i===0?1:-1)*side*.08;});
+    break;
+   }
+   case "afro-lateral":{
+    const side=Math.sin(beat*.5),pulse=(1-Math.cos(beat*2))*.5;
+    rig.root.position.x=side*.10;rig.root.position.y=pulse*.035;
+    rig.pelvis.rotation.y=side*.18;rig.chest.rotation.z=-side*.07;
+    left.rotation.z=.16+Math.max(0,side)*.18;right.rotation.z=-.16-Math.max(0,-side)*.18;
+    left.userData.knee.rotation.x=.12+pulse*.12;right.userData.knee.rotation.x=.12+pulse*.12;
+    arms.forEach((a,i)=>{const sign=i===0?-1:1;a.rotation.z=sign*(.32+Math.abs(side)*.22);a.userData.elbow.rotation.x=.18+pulse*.12;});
+    break;
+   }
    case "marche-rythmee":
     left.rotation.x=wave*.38;right.rotation.x=alt*.38;
     left.userData.knee.rotation.x=Math.max(0,-wave)*.42;right.userData.knee.rotation.x=Math.max(0,-alt)*.42;
@@ -610,17 +625,23 @@ function update3DPose(t){
     arms.forEach((a,i)=>{const side=i===0?-1:1;a.rotation.z=side*.38;a.rotation.x=(i===0?1:-1)*.12;});
     break;
    }
-   case "bounce":
-   case "afro-rebond":{
-    const pulse=(1-Math.cos(beat*2))/2;
-    const squat=.10+pulse*.22;
-    rig.root.position.y=.015+pulse*.045;
-    rig.pelvis.rotation.x=.035+pulse*.055;
-    left.rotation.x=-.04-pulse*.10;right.rotation.x=-.04-pulse*.10;
+   case "bounce":{
+    const pulse=(1-Math.cos(beat*2))*.5;
+    const squat=.10+pulse*.24;
+    rig.root.position.y=.02+pulse*.045;rig.pelvis.rotation.x=.04+pulse*.06;
     left.userData.knee.rotation.x=squat;right.userData.knee.rotation.x=squat;
-    left.userData.ankle.rotation.x=-squat*.22;right.userData.ankle.rotation.x=-squat*.22;
-    rig.chest.rotation.z=Math.sin(beat)*.025;
-    arms.forEach((a,i)=>{const side=i===0?-1:1;a.rotation.z=side*(.42+pulse*.08);a.userData.elbow.rotation.z=side*(.22+pulse*.12);});
+    left.rotation.x=-.06;right.rotation.x=-.06;
+    arms.forEach((a,i)=>{const sign=i===0?-1:1;a.rotation.z=sign*(.34+pulse*.10);a.userData.elbow.rotation.z=sign*(.20+pulse*.14);});
+    break;
+   }
+   case "afro-rebond":{
+    const pulse=(1-Math.cos(beat*2))*.5,alternate=Math.sin(beat);
+    rig.root.position.y=.025+pulse*.055;rig.pelvis.rotation.x=.07+pulse*.08;
+    rig.pelvis.rotation.y=alternate*.07;rig.chest.rotation.z=alternate*.055;
+    left.userData.knee.rotation.x=.16+pulse*.25+Math.max(0,alternate)*.08;
+    right.userData.knee.rotation.x=.16+pulse*.25+Math.max(0,-alternate)*.08;
+    left.rotation.x=-.08-pulse*.08;right.rotation.x=-.08-pulse*.08;
+    arms.forEach((a,i)=>{const sign=i===0?-1:1;a.rotation.z=sign*(.48+pulse*.12);a.rotation.x=alternate*.10;a.userData.elbow.rotation.z=sign*.24;});
     break;
    }
    case "running-man":{
@@ -665,13 +686,30 @@ function update3DPose(t){
     });
     break;
    }
-   case "patty-duck":
-   case "bart-simpson":
-   case "kpop-arms":
-    rig.root.position.y=Math.abs(wave)*.035;
-    rig.chest.rotation.y=wave*.16;
-    arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.35+(i===0?wave:alt)*.6);a.userData.elbow.rotation.z=(i===0?-1:1)*(.2+Math.max(0,i===0?wave:alt)*.35);a.userData.hand.rotation.y=wave*.25;});
-    left.rotation.x=wave*.16;right.rotation.x=alt*.16;break;
+   case "patty-duck":{
+    const groove=Math.sin(beat*.5),dip=(1-Math.cos(beat))*.5;
+    rig.root.position.y=.02+dip*.035;rig.pelvis.rotation.y=groove*.18;
+    rig.chest.rotation.y=-groove*.22;rig.chest.rotation.z=groove*.07;
+    left.rotation.x=.12+dip*.12;right.rotation.x=.12+dip*.12;
+    arms.forEach((a,i)=>{const sign=i===0?-1:1;a.rotation.z=sign*(.48+groove*.12);a.rotation.x=(i===0?1:-1)*.18;a.userData.elbow.rotation.z=sign*(.42+dip*.12);a.userData.hand.rotation.y=-groove*.18;});
+    break;
+   }
+   case "bart-simpson":{
+    const point=Math.sin(beat*.5),switchSide=Math.sin(beat*1.5);
+    rig.root.position.x=point*.045;rig.pelvis.rotation.y=point*.12;rig.chest.rotation.y=-point*.14;
+    left.rotation.x=.08+Math.max(0,switchSide)*.12;right.rotation.x=.08+Math.max(0,-switchSide)*.12;
+    arms.forEach((a,i)=>{const sign=i===0?-1:1;a.rotation.z=sign*(.18+(i===0?Math.max(0,point):Math.max(0,-point))*.22);a.rotation.x=(i===0?1:-1)*(.12+Math.max(0,i===0?switchSide:-switchSide)*.22);a.userData.elbow.rotation.x=.20;a.userData.hand.rotation.x=.12;});
+    break;
+   }
+   case "kpop-arms":{
+    const slot=(progress*8)%8,hit=Math.floor(slot),accent=Math.pow(Math.max(0,Math.sin((slot-hit)*Math.PI)),2);
+    const poses=[[.25,.25],[.85,.15],[.15,.85],[.72,.72],[.25,.25],[.15,.85],[.85,.15],[.25,.25]];
+    const pose=poses[hit%poses.length];
+    arms.forEach((a,i)=>{const sign=i===0?-1:1;a.rotation.z=sign*(.18+pose[i]*.78*accent);a.rotation.x=(i===0?1:-1)*(.08+pose[1-i]*.18);a.userData.elbow.rotation.x=.18+pose[i]*.42;a.userData.elbow.rotation.z=sign*.12;});
+    rig.chest.rotation.z=Math.sin(slot*Math.PI/2)*.045;
+    left.rotation.x=.06;right.rotation.x=.06;
+    break;
+   }
    case "cabbage-patch":
     rig.root.position.y=.025+Math.abs(wave)*.035;
     rig.chest.rotation.y=wave*.2;
@@ -817,7 +855,7 @@ function update3DPose(t){
   const customFootwork=["running-man","top-rock","v-step","bounce","afro-rebond"].includes(id);
   if(!customFootwork)arms.forEach((a,i)=>{const side=i===0?-1:1,phase=i===0?wave:alt;a.rotation.x+=Math.sin(beat+index*.2+i*Math.PI)*.22;a.rotation.y+=Math.cos(beat*.5+i*Math.PI)*.09;a.rotation.z+=side*(.08+phase*.16);a.userData.elbow.rotation.x=.18+Math.max(0,phase)*.62;a.userData.elbow.rotation.z=side*(.045+Math.abs(phase)*.09);a.userData.hand.rotation.x=Math.sin(beat+i*Math.PI)*.16;a.userData.hand.rotation.z=side*Math.sin(beat*.5+i)*.08;});
   // Interpolation douce des articulations : évite les changements brusques entre deux pas.
-  const blend=.24;
+  const blend=1; // Pose calculée directement depuis le temps musical : lecture déterministe, sans retard cumulatif.
   poseNodes.forEach((node,i)=>{const old=previousPose[i];node.position.lerp(old.position,1-blend);node.rotation.set(old.rotation.x+(node.rotation.x-old.rotation.x)*blend,old.rotation.y+(node.rotation.y-old.rotation.y)*blend,old.rotation.z+(node.rotation.z-old.rotation.z)*blend);});
  });
 }
@@ -1024,33 +1062,26 @@ function renderStepLibrary(){
  const root=$("studioStepLibrary");if(!root)return;
  const filter=$("studioStepCategory")?.value||"Tous";
  root.innerHTML="";
- const counts={};BASE_STEPS.forEach(s=>counts[s.category]=(counts[s.category]||0)+1);
- const count=document.createElement("p");count.className="status-message";count.textContent=(filter==="Tous"?Object.values(counts).reduce((a,b)=>a+b,0):counts[filter]||0)+" pas disponibles"+(filter==="Tous"?" au total":" dans "+filter);root.appendChild(count);
- const styleBox=document.createElement("div");styleBox.className="studio-step-style-reference";
- styleBox.style.cssText="padding:12px;margin:8px 0 14px;border:1px solid rgba(148,163,184,.25);border-radius:12px;background:rgba(30,41,59,.45)";
- const styleKeys=filter==="Tous"?Object.keys(DANCE_STYLE_REFERENCES):[filter];
- styleKeys.forEach(key=>{const ref=DANCE_STYLE_REFERENCES[key];if(!ref)return;const line=document.createElement("p");line.style.margin="6px 0";const link=document.createElement("a");link.href=ref.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=key+" — "+ref.title;const note=document.createElement("small");note.style.display="block";note.textContent=ref.note;line.append(link,note);styleBox.appendChild(line);});root.appendChild(styleBox);
- BASE_STEPS.filter(s=>filter==="Tous"||s.category===filter).forEach(step=>{
+ const counts={};BASE_STEPS.forEach(step=>counts[step.category]=(counts[step.category]||0)+1);
+ const total=Object.values(counts).reduce((a,b)=>a+b,0);
+ const count=document.createElement("p");count.className="status-message";
+ count.textContent=(filter==="Tous"?total:counts[filter]||0)+" pas de danse avec animation 3D";
+ root.appendChild(count);
+ BASE_STEPS.filter(step=>filter==="Tous"||step.category===filter).forEach(step=>{
   const card=document.createElement("article");card.className="studio-step-card";
-  const preview=document.createElement("div");preview.className="studio-step-preview";preview.textContent=step.symbol;preview.title="Aperçu symbolique du pas";
+  const preview=document.createElement("div");preview.className="studio-step-preview";preview.textContent=step.symbol;preview.title="Aperçu du mouvement 3D";
   const info=document.createElement("div");info.className="studio-step-info";
   const name=document.createElement("strong");name.textContent=step.name;
   const meta=document.createElement("small");meta.textContent=step.category+" · "+step.level+" · "+step.duration+" s";
   const desc=document.createElement("p");desc.textContent=step.description;
-  const referenceData=DANCE_STEP_REFERENCES[step.id]||{url:"https://www.youtube.com/results?search_query="+encodeURIComponent(step.name+" "+step.category+" dance tutorial"),note:"Référence à vérifier avant de reconstruire l’animation."};
-  const reference=document.createElement("a");reference.className="studio-step-reference";reference.href=referenceData.url;reference.target="_blank";reference.rel="noopener noreferrer";reference.textContent="Voir la référence vidéo du pas";
-  const referenceNote=document.createElement("small");referenceNote.className="studio-step-reference-note";referenceNote.style.display="block";referenceNote.style.marginTop="5px";referenceNote.textContent=referenceData.note;
-  info.append(name,meta,desc,reference,referenceNote);
+  const motion=document.createElement("small");motion.className="studio-step-motion-status";motion.textContent="Animation articulée : jambes, bras, buste et appuis";
+  info.append(name,meta,desc,motion);
   const actions=document.createElement("div");actions.className="studio-step-actions";
-  const demo=document.createElement("button");demo.type="button";demo.className="secondary-button";demo.textContent="Aperçu";demo.addEventListener("click",()=>{preview.classList.remove("is-previewing");void preview.offsetWidth;preview.classList.add("is-previewing");});
+  const demo=document.createElement("button");demo.type="button";demo.className="secondary-button";demo.textContent="Aperçu 3D";
+  demo.addEventListener("click",async()=>{await init3D();const audio=$("studioAudio");if(audio)audio.pause();const temporary={id:crypto.randomUUID(),baseId:step.id,motionKey:step.id,name:step.name,category:step.category,startTime:Number(audio?.currentTime)||0,duration:step.duration};state.steps.push(temporary);if(audio)audio.currentTime=temporary.startTime;setView("3d");state.previewing=true;state.previewStartTime=temporary.startTime;state.previewStartedAt=performance.now();status("Aperçu 3D : "+step.name+".");});
   const duration=document.createElement("input");duration.type="number";duration.min="1";duration.max="30";duration.step="1";duration.value=step.duration;duration.className="studio-step-duration";duration.setAttribute("aria-label","Durée en secondes pour "+step.name);
-  let participantCount=null;
-  if(step.category==="Portés & figures"){
-   participantCount=document.createElement("input");participantCount.type="number";participantCount.min="2";participantCount.max=String(Math.max(2,state.dancers.length||2));participantCount.value=String(Math.min(Math.max(2,state.dancers.length||2),4));participantCount.className="studio-step-duration";participantCount.setAttribute("aria-label","Nombre de danseurs concernés par "+step.name);participantCount.title="Nombre d'avatars concernés (simulation 3D)";
-   participantCount.disabled=!state.dancers.length;
-  }
-  const add=document.createElement("button");add.type="button";add.className="primary-button";add.textContent="Ajouter";add.disabled=!state.editable;add.addEventListener("click",()=>addBaseStep(step,duration.value,participantCount?.value));
-  actions.append(demo,duration);if(participantCount)actions.append(participantCount);actions.append(add);card.append(preview,info,actions);root.appendChild(card);
+  const add=document.createElement("button");add.type="button";add.className="primary-button";add.textContent="Ajouter à la chorégraphie";add.disabled=!state.editable;add.addEventListener("click",()=>addBaseStep(step,duration.value));
+  actions.append(demo,duration,add);card.append(preview,info,actions);root.appendChild(card);
  });
  if(!root.children.length)root.textContent="Aucun pas dans cette catégorie.";
 }
