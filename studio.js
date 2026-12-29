@@ -511,12 +511,12 @@ function findDanceClipForStep(step){
 }
 function buildHumanoidRig(model){
  const bones=[];model.traverse(node=>{if(node.isBone)bones.push(node);});
- const norm=value=>String(value||"").toLowerCase().replace(/^mixamorig[:_]?/,"").replace(/[^a-z0-9]/g,"");
+ const norm=value=>String(value||"").toLowerCase().replace(/^mixamorig[:_]?/,"").replace(/^mixamorig/,"").replace(/[^a-z0-9]/g,"");
  const sideMatch=(bone,side)=>{
   const raw=String(bone.name||"").toLowerCase();
   const compact=norm(raw);
-  if(side==="left")return /(^|[^a-z])left([^a-z]|$)/.test(raw)||compact.startsWith("left")||compact.endsWith("left")||compact.startsWith("l")&&/(arm|hand|leg|foot|thigh|calf)/.test(compact)||/(arm|hand|leg|foot|thigh|calf)l$/.test(compact);
-  return /(^|[^a-z])right([^a-z]|$)/.test(raw)||compact.startsWith("right")||compact.endsWith("right")||compact.startsWith("r")&&/(arm|hand|leg|foot|thigh|calf)/.test(compact)||/(arm|hand|leg|foot|thigh|calf)r$/.test(compact);
+  if(side==="left")return /(^|[^a-z])left([^a-z]|$)/.test(raw)||compact.includes("left")||compact.startsWith("l")&&/(arm|hand|leg|foot|thigh|calf)/.test(compact)||/(arm|hand|leg|foot|thigh|calf)l$/.test(compact);
+  return /(^|[^a-z])right([^a-z]|$)/.test(raw)||compact.includes("right")||compact.startsWith("r")&&/(arm|hand|leg|foot|thigh|calf)/.test(compact)||/(arm|hand|leg|foot|thigh|calf)r$/.test(compact);
  };
  const choose=(side,patterns,exclude=[])=>{
   const candidates=bones.filter(b=>sideMatch(b,side));
