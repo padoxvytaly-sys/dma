@@ -502,6 +502,19 @@ body{background:#0b1120}
               </div>
             </aside>
             <div class="studio-workspace">
+              <div class="studio-music-panel">
+                <h3>Musique et lecture de la chorégraphie</h3>
+                <label for="studioMusic">Ajouter une musique (MP3, WAV, OGG ou M4A)</label>
+                <input id="studioMusic" type="file" accept="audio/*">
+                <audio id="studioAudio" controls preload="metadata"></audio>
+                <div class="studio-music-timing"><span id="studioCurrentTime">00:00</span><input id="studioSeek" type="range" min="0" max="0" value="0" step="1" aria-label="Position dans la musique"><span id="studioDuration">00:00</span></div>
+                <div class="studio-actions studio-playback-actions">
+                  <button id="studioPreviewRender" type="button" class="primary-button">▶ Tester la chorégraphie en 3D</button>
+                  <button id="studioRecord" type="button" class="secondary-button">● Enregistrer les déplacements</button>
+                  <button id="studioStopRecord" type="button" class="secondary-button" disabled>■ Arrêter l’enregistrement</button>
+                </div>
+                <p class="status-message">La musique est chargée depuis ton appareil pour cette session. Utilise le lecteur ou le bouton de test pour lancer la lecture synchronisée.</p>
+              </div>
               <div class="studio-viewbar"><button id="studio2D" type="button" class="primary-button">Vue 2D</button><button id="studio3D" type="button" class="secondary-button">Vue 3D</button><span id="studioViewHelp">Déplace les personnages sur la scène.</span></div>
               <div id="studioStage2D" class="studio-stage-2d"><div class="studio-stage-label">SCÈNE DMA</div></div>
               <div id="studioStage3D" class="studio-stage-3d hidden"><div id="studioThreeMount"></div></div>
