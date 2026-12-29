@@ -989,12 +989,47 @@ BASE_STEPS.push(...EXTRA_STYLE_STEPS);
 
 
 
+const DANCE_STYLE_REFERENCES={
+ "Débutants":{title:"Bases de danse — pas simples et transferts d’appui",url:"https://www.youtube.com/watch?v=DiVI-T17nL0",note:"Step-touch : transfert latéral, touch sans transfert de poids et rebond souple."},
+ "Hip-hop / Street":{title:"Dictionnaire de pas Hip-hop — fondations et grooves",url:"https://dancedeets.com/tutorials/isaacatap-hip-hop-dance-tutorials",note:"Comparer séparément les appuis, rebonds, isolations du buste et trajectoires des bras."},
+ "Moderne / Lyrical":{title:"Technique contemporaine et lyrical — fluidité, tours et extensions",url:"https://www.youtube.com/watch?v=QmA4DZC_qwY",note:"Observer la préparation, le transfert d’appui, la continuité du mouvement et la réception des tours."},
+ "Afro":{title:"Afro dance — pas de plusieurs styles et travail du corps",url:"https://www.notbroken.io/videos/four-afro-dance-moves-izzy-odigie/",note:"Distinguer les grooves, les rebonds, le jeu des genoux, les déplacements et les mouvements du haut du corps."},
+ "K-pop":{title:"K-pop — bases de footwork et précision des bras",url:"https://www.youtube.com/watch?v=Cn3S2qomEcE",note:"Travailler les angles nets, les changements d’appuis, les arrêts précis et la synchronisation."}
+};
+const DANCE_STEP_REFERENCES={
+ "step-touch":{url:"https://www.youtube.com/watch?v=DiVI-T17nL0",note:"Pas latéral puis touch sans transférer le poids sur le pied qui touche."},
+ "marche-rythmee":{url:"https://www.youtube.com/results?search_query=beginner+dance+marching+in+place+rhythm+tutorial",note:"Alternance droite-gauche, déroulé du pied et balancement opposé des bras."},
+ "pas-chasse":{url:"https://www.youtube.com/watch?v=CGqHTqIGqLI",note:"Séquence côté-rapproche-côté, avec transfert du poids à chaque appui."},
+ "pas-cote":{url:"https://www.youtube.com/watch?v=DiVI-T17nL0",note:"Déplacement latéral, fermeture contrôlée et changement d’appui."},
+ "bounce":{url:"https://www.youtube.com/watch?v=4BRd2E8vBic",note:"Groove bas du corps : flexion-extension rythmique et rebond continu, sans saut forcé."},
+ "running-man":{url:"https://www.youtube.com/watch?v=egOxJWE6c14&t=593s",note:"Alternance genou levé et pied qui recule, avec coordination des bras opposés."},
+ "v-step":{url:"https://www.youtube.com/watch?v=nHUpmmHRZr8&t=602s",note:"Ouvrir les pieds en V puis les refermer, en gardant le rythme et l’équilibre."},
+ "top-rock":{url:"https://www.youtube.com/results?search_query=breaking+toprock+basic+steps+tutorial",note:"Jeu de pas debout, croisements et changements de direction avant le passage au sol."},
+ "patty-duck":{url:"https://www.youtube.com/results?search_query=hip+hop+party+duke+patty+duke+dance+step+tutorial",note:"Nom à confirmer : les références trouvées emploient aussi « Patty Duke » ou « Party Duke »."},
+ "bart-simpson":{url:"https://www.youtube.com/results?search_query=Bart+Simpson+hip+hop+dance+step+tutorial",note:"Isoler le motif des bras et le transfert des appuis ; la forme exacte varie selon les versions."},
+ "cabbage-patch":{url:"https://www.youtube.com/watch?v=egOxJWE6c14&t=232s",note:"Cercles des bras associés à un transfert de poids et à un rebond régulier."},
+ "heel-toe":{url:"https://www.youtube.com/results?search_query=hip+hop+heel+toe+footwork+tutorial",note:"Alterner talon et pointe, pivoter les appuis et coordonner les deux pieds."},
+ "body-wave":{url:"https://www.youtube.com/results?search_query=hip+hop+body+wave+isolation+tutorial",note:"Onde séquentielle du torse : poitrine, abdomen, bassin, avec contrôle des articulations."},
+ "pas-glisse":{url:"https://www.youtube.com/watch?v=L-2oXNe5Nwc",note:"Glisser un pied pendant que l’autre porte le poids, puis inverser sans à-coup."},
+ "pivot":{url:"https://www.youtube.com/watch?v=QmA4DZC_qwY",note:"Préparer l’axe, transférer le poids, tourner sur l’appui puis stabiliser la sortie."},
+ "tour":{url:"https://www.youtube.com/watch?v=QmA4DZC_qwY",note:"Préparation, impulsion contrôlée, rotation et réception équilibrée."},
+ "ondulation":{url:"https://www.youtube.com/watch?v=uaV1yiy0UAY",note:"Laisser le mouvement circuler du bassin au buste puis aux épaules, avec une continuité fluide."},
+ "afro-rebond":{url:"https://www.notbroken.io/videos/four-afro-dance-moves-izzy-odigie/",note:"Observer les rebonds et variations de jambes, en conservant le groove du bassin et du torse."},
+ "afro-lateral":{url:"https://www.notbroken.io/videos/four-afro-dance-moves-izzy-odigie/",note:"Déplacements latéraux et diagonaux, transfert de poids et coordination bras-jambes."},
+ "epaule":{url:"https://www.notbroken.io/videos/five-easy-afro-dance-moves-beginners/",note:"Isolations des épaules et du thorax, coordonnées avec les pas et le rythme."},
+ "kpop-sync":{url:"https://www.youtube.com/watch?v=TZA5ajIjxFk",note:"Observer les comptes, les accents, les arrêts et la précision collective des positions."},
+ "kpop-arms":{url:"https://www.youtube.com/watch?v=GV-3luZoyck",note:"Positions à angles nets, mouvements de poignets, bras ondulés et transitions propres."}
+};
 function renderStepLibrary(){
  const root=$("studioStepLibrary");if(!root)return;
  const filter=$("studioStepCategory")?.value||"Tous";
  root.innerHTML="";
  const counts={};BASE_STEPS.forEach(s=>counts[s.category]=(counts[s.category]||0)+1);
  const count=document.createElement("p");count.className="status-message";count.textContent=(filter==="Tous"?Object.values(counts).reduce((a,b)=>a+b,0):counts[filter]||0)+" pas disponibles"+(filter==="Tous"?" au total":" dans "+filter);root.appendChild(count);
+ const styleBox=document.createElement("div");styleBox.className="studio-step-style-reference";
+ styleBox.style.cssText="padding:12px;margin:8px 0 14px;border:1px solid rgba(148,163,184,.25);border-radius:12px;background:rgba(30,41,59,.45)";
+ const styleKeys=filter==="Tous"?Object.keys(DANCE_STYLE_REFERENCES):[filter];
+ styleKeys.forEach(key=>{const ref=DANCE_STYLE_REFERENCES[key];if(!ref)return;const line=document.createElement("p");line.style.margin="6px 0";const link=document.createElement("a");link.href=ref.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=key+" — "+ref.title;const note=document.createElement("small");note.style.display="block";note.textContent=ref.note;line.append(link,note);styleBox.appendChild(line);});root.appendChild(styleBox);
  BASE_STEPS.filter(s=>filter==="Tous"||s.category===filter).forEach(step=>{
   const card=document.createElement("article");card.className="studio-step-card";
   const preview=document.createElement("div");preview.className="studio-step-preview";preview.textContent=step.symbol;preview.title="Aperçu symbolique du pas";
@@ -1002,8 +1037,10 @@ function renderStepLibrary(){
   const name=document.createElement("strong");name.textContent=step.name;
   const meta=document.createElement("small");meta.textContent=step.category+" · "+step.level+" · "+step.duration+" s";
   const desc=document.createElement("p");desc.textContent=step.description;
-  const reference=document.createElement("a");reference.className="studio-step-reference";reference.href="https://www.youtube.com/results?search_query="+encodeURIComponent(step.name+" "+step.category+" dance tutorial");reference.target="_blank";reference.rel="noopener noreferrer";reference.textContent="Voir des démonstrations vidéo";
-  info.append(name,meta,desc,reference);
+  const referenceData=DANCE_STEP_REFERENCES[step.id]||{url:"https://www.youtube.com/results?search_query="+encodeURIComponent(step.name+" "+step.category+" dance tutorial"),note:"Référence à vérifier avant de reconstruire l’animation."};
+  const reference=document.createElement("a");reference.className="studio-step-reference";reference.href=referenceData.url;reference.target="_blank";reference.rel="noopener noreferrer";reference.textContent="Voir la référence vidéo du pas";
+  const referenceNote=document.createElement("small");referenceNote.className="studio-step-reference-note";referenceNote.style.display="block";referenceNote.style.marginTop="5px";referenceNote.textContent=referenceData.note;
+  info.append(name,meta,desc,reference,referenceNote);
   const actions=document.createElement("div");actions.className="studio-step-actions";
   const demo=document.createElement("button");demo.type="button";demo.className="secondary-button";demo.textContent="Aperçu";demo.addEventListener("click",()=>{preview.classList.remove("is-previewing");void preview.offsetWidth;preview.classList.add("is-previewing");});
   const duration=document.createElement("input");duration.type="number";duration.min="1";duration.max="30";duration.step="1";duration.value=step.duration;duration.className="studio-step-duration";duration.setAttribute("aria-label","Durée en secondes pour "+step.name);
