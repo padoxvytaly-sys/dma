@@ -12,9 +12,7 @@ const status=(msg,bad=false)=>{const el=$("studioStatus");if(el){el.textContent=
 function setEditable(v){state.editable=!!v;["studioCoachTools","studioSave","studioPublish","studioNew"].forEach(id=>$(id)?.classList.toggle("hidden",!state.editable));const role=$("studioRole");if(role)role.textContent=state.editable?"Création admin / coach":"Consultation danseur";document.querySelectorAll("#studioTitle,#studioMusic,#studioDancerCount,#studioApplyDancerCount,#studioManualDancerName,#studioManualDancerColor,#studioAddManualDancer,#studioAddKeyframe,#studioRecord").forEach(el=>{if(el)el.disabled=!state.editable;});}
 function projectData(){return {title:state.title||"Chorégraphie sans titre",ownerId:state.user.uid,description:"",dancers:state.dancers,frames:state.frames,steps:state.steps,published:state.published,videoCloudPath:state.videoCloudPath||null,updatedAt:serverTimestamp()};}
 function drawDancers(){const stage=$("studioStage2D");stage.querySelectorAll(".studio-avatar").forEach(n=>n.remove());$("studioDancers").innerHTML="";state.dancers.forEach((d,i)=>{const el=document.createElement("div");el.className="studio-avatar";el.textContent=d.name.slice(0,2).toUpperCase();el.title=d.name;el.style.background=d.color;el.style.left=(d.x*100)+"%";el.style.top=(d.y*100)+"%";el.style.transform="translate(-50%,-50%)";el.dataset.id=d.id;el.addEventListener("pointerdown",startDrag);stage.appendChild(el);const row=document.createElement("div");row.className="studio-dancer-item";row.innerHTML='<span class="studio-dot" style="background:'+escapeHTML(d.color)+'"></span><span>'+escapeHTML(d.name)+'</span>';if(state.editable){const del=document.createElement("button");del.type="button";del.textContent="×";del.className="secondary-button";del.style.marginLeft="auto";del.addEventListener("click",()=>{state.dancers=state.dancers.filter(x=>x.id!==d.id);drawDancers();render3D();});row.appendChild(del);} $("studioDancers").appendChild(row);});renderClothingTarget();
-renderStepLibrary();
-renderAddedSteps();
-$("studioStepCategory")?.addEventListener("change",renderStepLibrary);render3D();}
+render3D();}
 let drag=null;
 function startDrag(e){if(!state.editable||state.view!=="2d")return;e.preventDefault();const node=e.currentTarget,d=state.dancers.find(x=>x.id===node.dataset.id);if(!d)return;drag={node,d};node.setPointerCapture(e.pointerId);node.addEventListener("pointermove",moveDrag);node.addEventListener("pointerup",endDrag,{once:true});}
 function moveDrag(e){if(!drag)return;const rect=$("studioStage2D").getBoundingClientRect();drag.d.x=Math.max(.04,Math.min(.96,(e.clientX-rect.left)/rect.width));drag.d.y=Math.max(.08,Math.min(.92,(e.clientY-rect.top)/rect.height));drag.node.style.left=(drag.d.x*100)+"%";drag.node.style.top=(drag.d.y*100)+"%";render3D();}
@@ -1242,6 +1240,9 @@ $("studioDanceAnimation")?.addEventListener("change",e=>selectDanceAnimation(e.t
 $("studioClothingTarget")?.addEventListener("change",()=>{const d=state.dancers.find(x=>x.id===$("studioClothingTarget").value);document.querySelectorAll(".studio-clothing-card").forEach(b=>b.classList.toggle("active",!!d?.outfit&&Object.values(d.outfit).includes(b.dataset.clothing)));});
 $("studioClothingColor")?.addEventListener("change",e=>{const d=state.dancers.find(x=>x.id===$("studioClothingTarget")?.value);if(d?.outfit){d.outfit.color=e.target.value;render3D();}});
 $("studioClothingReset")?.addEventListener("click",resetClothing);
+renderStepLibrary();
+renderAddedSteps();
+$("studioStepCategory")?.addEventListener("change",renderStepLibrary);
 renderClothingTarget();
 document.querySelectorAll(".studio-makeup-card").forEach(button=>button.addEventListener("click",()=>applyMakeup(button.dataset.makeup)));
 $("studioMakeupApply")?.addEventListener("click",()=>applyMakeup("personnalisé",$("studioMakeupColor").value));
