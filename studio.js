@@ -10,7 +10,7 @@ const escapeHTML=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 const timeLabel=s=>{s=Math.max(0,Number(s)||0);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(Math.floor(s%60)).padStart(2,"0");};
 const status=(msg,bad=false)=>{const el=$("studioStatus");if(el){el.textContent=msg;el.style.color=bad?"#fca5a5":"";}};
 function setEditable(v){state.editable=!!v;["studioCoachTools","studioSave","studioPublish","studioNew"].forEach(id=>$(id)?.classList.toggle("hidden",!state.editable));const role=$("studioRole");if(role)role.textContent=state.editable?"Création admin / coach":"Consultation danseur";document.querySelectorAll("#studioTitle,#studioMusic,#studioDancerCount,#studioApplyDancerCount,#studioManualDancerName,#studioManualDancerColor,#studioAddManualDancer,#studioAddKeyframe,#studioRecord").forEach(el=>{if(el)el.disabled=!state.editable;});}
-function projectData(){return {title:state.title||"Chorégraphie sans titre",ownerId:state.user.uid,description:"",dancers:state.dancers,frames:state.frames,steps:[],published:state.published,videoCloudPath:state.videoCloudPath||null,updatedAt:serverTimestamp()};}
+function projectData(){return {title:state.title||"Chorégraphie sans titre",ownerId:state.user.uid,description:"",dancers:state.dancers,frames:state.frames,steps:state.steps,published:state.published,videoCloudPath:state.videoCloudPath||null,updatedAt:serverTimestamp()};}
 function drawDancers(){const stage=$("studioStage2D");stage.querySelectorAll(".studio-avatar").forEach(n=>n.remove());$("studioDancers").innerHTML="";state.dancers.forEach((d,i)=>{const el=document.createElement("div");el.className="studio-avatar";el.textContent=d.name.slice(0,2).toUpperCase();el.title=d.name;el.style.background=d.color;el.style.left=(d.x*100)+"%";el.style.top=(d.y*100)+"%";el.style.transform="translate(-50%,-50%)";el.dataset.id=d.id;el.addEventListener("pointerdown",startDrag);stage.appendChild(el);const row=document.createElement("div");row.className="studio-dancer-item";row.innerHTML='<span class="studio-dot" style="background:'+escapeHTML(d.color)+'"></span><span>'+escapeHTML(d.name)+'</span>';if(state.editable){const del=document.createElement("button");del.type="button";del.textContent="×";del.className="secondary-button";del.style.marginLeft="auto";del.addEventListener("click",()=>{state.dancers=state.dancers.filter(x=>x.id!==d.id);drawDancers();render3D();});row.appendChild(del);} $("studioDancers").appendChild(row);});renderClothingTarget();render3D();}
 let drag=null;
 function startDrag(e){if(!state.editable||state.view!=="2d")return;e.preventDefault();const node=e.currentTarget,d=state.dancers.find(x=>x.id===node.dataset.id);if(!d)return;drag={node,d};node.setPointerCapture(e.pointerId);node.addEventListener("pointermove",moveDrag);node.addEventListener("pointerup",endDrag,{once:true});}
@@ -576,34 +576,81 @@ function update3DPose(t){
     arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.18+(i===0?alt:wave)*.38);a.rotation.x=(i===0?1:-1)*.12;});
     rig.root.position.y=Math.abs(wave)*.035;break;
    case "pas-chasse":
-   case "v-step":
     left.rotation.x=Math.max(0,wave)*.28;right.rotation.x=Math.max(0,alt)*.28;
     left.rotation.z=wave*.22;right.rotation.z=alt*.22;
     left.userData.knee.rotation.x=Math.max(0,-wave)*.22;right.userData.knee.rotation.x=Math.max(0,-alt)*.22;
     arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.25+(i===0?wave:alt)*.35);});
     rig.pelvis.rotation.y=wave*.12;break;
+   case "v-step":{
+    const beatPosition=(progress*8)%4,beatIndex=Math.floor(beatPosition),u=beatPosition-beatIndex;
+    const ease=u*u*(3-2*u);
+    const poses=[[0,0],[-.34,0],[-.34,.34],[0,.34],[0,0]];
+    const from=poses[beatIndex],to=poses[beatIndex+1];
+    left.rotation.z=from[0]+(to[0]-from[0])*ease;
+    right.rotation.z=from[1]+(to[1]-from[1])*ease;
+    left.rotation.x=.07+Math.max(0,Math.sin(beat))*.12;
+    right.rotation.x=.07+Math.max(0,Math.sin(beat+Math.PI))*.12;
+    left.userData.knee.rotation.x=.08;right.userData.knee.rotation.x=.08;
+    rig.pelvis.rotation.y=Math.sin(beatPosition*Math.PI/2)*.08;
+    rig.root.position.y=Math.abs(Math.sin(beatPosition*Math.PI))*-.012;
+    arms.forEach((a,i)=>{const side=i===0?-1:1;a.rotation.z=side*.38;a.rotation.x=(i===0?1:-1)*.12;});
+    break;
+   }
    case "bounce":
-   case "afro-rebond":
-    rig.root.position.y=(.045+Math.max(0,wave)*.075);
-    left.rotation.x=-Math.max(0,wave)*.12;right.rotation.x=-Math.max(0,wave)*.12;
-    left.userData.knee.rotation.x=.18+Math.max(0,-wave)*.22;right.userData.knee.rotation.x=.18+Math.max(0,-wave)*.22;
-    rig.chest.rotation.z=wave*.055;
-    arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.48+wave*.16);a.userData.elbow.rotation.z=(i===0?-1:1)*(.28+Math.max(0,wave)*.18);});
+   case "afro-rebond":{
+    const pulse=(1-Math.cos(beat*2))/2;
+    const squat=.10+pulse*.22;
+    rig.root.position.y=.015+pulse*.045;
+    rig.pelvis.rotation.x=.035+pulse*.055;
+    left.rotation.x=-.04-pulse*.10;right.rotation.x=-.04-pulse*.10;
+    left.userData.knee.rotation.x=squat;right.userData.knee.rotation.x=squat;
+    left.userData.ankle.rotation.x=-squat*.22;right.userData.ankle.rotation.x=-squat*.22;
+    rig.chest.rotation.z=Math.sin(beat)*.025;
+    arms.forEach((a,i)=>{const side=i===0?-1:1;a.rotation.z=side*(.42+pulse*.08);a.userData.elbow.rotation.z=side*(.22+pulse*.12);});
     break;
-   case "running-man":
-    left.rotation.x=wave*.62;right.rotation.x=alt*.62;
-    left.userData.knee.rotation.x=Math.max(0,wave)*.95;right.userData.knee.rotation.x=Math.max(0,alt)*.95;
-    left.userData.ankle.rotation.x=-left.userData.knee.rotation.x*.3;right.userData.ankle.rotation.x=-right.userData.knee.rotation.x*.3;
-    rig.root.position.y=.045+Math.max(0,wave)*.06;
-    arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.2+(i===0?alt:wave)*.55);a.userData.elbow.rotation.z=(i===0?-1:1)*.22;});
+   }
+   case "running-man":{
+    const drive=Math.sin(beat),leftLift=Math.max(0,drive),rightLift=Math.max(0,-drive);
+    const leftBack=Math.max(0,-drive),rightBack=Math.max(0,drive);
+    left.rotation.x=-.12+leftLift*.72-leftBack*.22;
+    right.rotation.x=-.12+rightLift*.72-rightBack*.22;
+    left.userData.knee.rotation.x=.10+leftLift*.92;
+    right.userData.knee.rotation.x=.10+rightLift*.92;
+    left.userData.ankle.rotation.x=-leftLift*.34+leftBack*.18;
+    right.userData.ankle.rotation.x=-rightLift*.34+rightBack*.18;
+    rig.root.position.y=.035+Math.max(leftLift,rightLift)*.075;
+    rig.pelvis.rotation.y=Math.sin(beat)*.045;
+    arms.forEach((a,i)=>{
+      const opposite=i===0?rightLift:leftLift,driveBack=i===0?rightBack:leftBack,side=i===0?-1:1;
+      a.rotation.x=(i===0?1:-1)*(.12+opposite*.36-driveBack*.12);
+      a.rotation.z=side*(.20+opposite*.24);
+      a.userData.elbow.rotation.x=.18+opposite*.48;
+      a.userData.elbow.rotation.z=side*.10;
+    });
     break;
-   case "top-rock":
-    left.rotation.x=wave*.34;right.rotation.x=alt*.34;
-    left.rotation.z=wave*.34;right.rotation.z=alt*.34;
-    left.userData.knee.rotation.x=Math.max(0,-wave)*.3;right.userData.knee.rotation.x=Math.max(0,-alt)*.3;
-    rig.pelvis.rotation.y=wave*.2;rig.spine.rotation.z=wave*.07;
-    arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.5+(i===0?wave:alt)*.35);a.rotation.x=(i===0?1:-1)*.18;});
+   }
+   case "top-rock":{
+    const beatPosition=(progress*8)%4,beatIndex=Math.floor(beatPosition),u=beatPosition-beatIndex;
+    const ease=u*u*(3-2*u);
+    const steps=[[0,0,0],[.22,.10,-.18],[0,0,0],[-.10,-.22,.18],[0,0,0]];
+    const from=steps[beatIndex],to=steps[beatIndex+1];
+    left.rotation.x=from[0]+(to[0]-from[0])*ease;
+    right.rotation.x=from[1]+(to[1]-from[1])*ease;
+    left.rotation.z=from[2]+(to[2]-from[2])*ease;
+    right.rotation.z=-(from[2]+(to[2]-from[2])*ease);
+    left.userData.knee.rotation.x=Math.max(0,left.rotation.x)*.55;
+    right.userData.knee.rotation.x=Math.max(0,right.rotation.x)*.55;
+    rig.pelvis.rotation.y=Math.sin(beatPosition*Math.PI/2)*.16;
+    rig.spine.rotation.z=Math.sin(beatPosition*Math.PI/2)*.055;
+    rig.root.rotation.y=Math.sin(beatPosition*Math.PI/2)*.10;
+    arms.forEach((a,i)=>{
+      const side=i===0?-1:1,accent=Math.sin(beatPosition*Math.PI/2+(i?Math.PI:0));
+      a.rotation.z=side*(.38+accent*.20);
+      a.rotation.x=(i===0?1:-1)*(.16+accent*.08);
+      a.userData.elbow.rotation.z=side*.18;
+    });
     break;
+   }
    case "patty-duck":
    case "bart-simpson":
    case "kpop-arms":
@@ -704,7 +751,8 @@ function update3DPose(t){
    }
    if(role<0){rig.root.position.y=0;rig.arms.forEach(a=>a.rotation.z*=.25);}
   }
-  arms.forEach((a,i)=>{const side=i===0?-1:1,phase=i===0?wave:alt;a.rotation.x+=Math.sin(beat+index*.2+i*Math.PI)*.22;a.rotation.y+=Math.cos(beat*.5+i*Math.PI)*.09;a.rotation.z+=side*(.08+phase*.16);a.userData.elbow.rotation.x=.18+Math.max(0,phase)*.62;a.userData.elbow.rotation.z=side*(.045+Math.abs(phase)*.09);a.userData.hand.rotation.x=Math.sin(beat+i*Math.PI)*.16;a.userData.hand.rotation.z=side*Math.sin(beat*.5+i)*.08;});
+  const customFootwork=["running-man","top-rock","v-step","bounce","afro-rebond"].includes(id);
+  if(!customFootwork)arms.forEach((a,i)=>{const side=i===0?-1:1,phase=i===0?wave:alt;a.rotation.x+=Math.sin(beat+index*.2+i*Math.PI)*.22;a.rotation.y+=Math.cos(beat*.5+i*Math.PI)*.09;a.rotation.z+=side*(.08+phase*.16);a.userData.elbow.rotation.x=.18+Math.max(0,phase)*.62;a.userData.elbow.rotation.z=side*(.045+Math.abs(phase)*.09);a.userData.hand.rotation.x=Math.sin(beat+i*Math.PI)*.16;a.userData.hand.rotation.z=side*Math.sin(beat*.5+i)*.08;});
   // Interpolation douce des articulations : évite les changements brusques entre deux pas.
   const blend=.24;
   poseNodes.forEach((node,i)=>{const old=previousPose[i];node.position.lerp(old.position,1-blend);node.rotation.set(old.rotation.x+(node.rotation.x-old.rotation.x)*blend,old.rotation.y+(node.rotation.y-old.rotation.y)*blend,old.rotation.z+(node.rotation.z-old.rotation.z)*blend);});
@@ -957,7 +1005,7 @@ function renderAddedSteps(){
 }
 function parseDescription(){if(!state.editable)return;const text=$("studioPrompt").value.trim().toLowerCase();if(!text){$("studioPromptStatus").textContent="Décris les mouvements à créer.";return;}if(!state.dancers.length){$("studioPromptStatus").textContent="Ajoute d'abord des personnages.";return;}const start=Number($("studioAudio").currentTime)||0,selected=state.dancers;const actions=[];if(/avance|avancent|avancer/.test(text))actions.push({x:0,y:-.18});if(/recule|reculent|reculer/.test(text))actions.push({x:0,y:.18});if(/gauche/.test(text))actions.push({x:-.2,y:0});if(/droite/.test(text))actions.push({x:.2,y:0});if(/tourne|tournent|rotation/.test(text))actions.push({x:.12,y:-.12});if(/claque|claquant|doigt/.test(text))actions.push({x:0,y:0});if(/bras lev|lèvent les bras|leve les bras/.test(text))actions.push({x:0,y:0});if(!actions.length){$("studioPromptStatus").textContent="Je n'ai pas reconnu de déplacement simple. Essaie : avance, recule, gauche, droite ou tourne.";return;}let offset=0;actions.forEach((a,index)=>{selected.forEach(d=>{d.x=Math.max(.05,Math.min(.95,d.x+a.x));d.y=Math.max(.08,Math.min(.92,d.y+a.y));});const f=makeFrame();f.time=start+(++offset)*1.5;state.frames.push(f);});state.frames.sort((a,b)=>a.time-b.time);drawDancers();renderFrames();$("studioPromptStatus").textContent="Séquence de déplacements créée. Les gestes comme les claquements de doigts ou les bras levés nécessiteront le moteur d'animation des mouvements.";status("Déplacements simples ajoutés à la timeline.");}
 async function loadProjects(){const root=$("studioProjects");root.textContent="Chargement…";try{const q=state.editable?collection(db,"choreographies"):query(collection(db,"choreographies"),where("published","==",true));const snap=await getDocs(q);root.innerHTML="";const docs=snap.docs.sort((a,b)=>(b.data().updatedAt?.seconds||0)-(a.data().updatedAt?.seconds||0));docs.forEach(s=>{const p=s.data();const b=document.createElement("button");b.type="button";b.className="studio-project-button";b.textContent=p.title||"Sans titre";b.addEventListener("click",()=>openProject(s.id,p));root.appendChild(b);});if(!root.children.length)root.textContent="Aucune chorégraphie publiée pour le moment.";}catch(e){root.textContent="Impossible de charger les chorégraphies. Vérifie les règles Firestore.";status("Erreur de lecture ("+(e.code||e.message)+").",true);}}
-async function openProject(id,p){state.projectId=id;state.title=p.title||"";state.published=p.published===true;state.videoCloudPath=p.videoCloudPath||null;state.dancers=Array.isArray(p.dancers)?p.dancers:[];state.frames=Array.isArray(p.frames)?p.frames:[];state.steps=[];if($("studioDancerCount"))$("studioDancerCount").value=state.dancers.length||8;$("studioTitle").value=state.title;$("studioProjects").querySelectorAll("button").forEach(b=>b.classList.remove("active"));[...$("studioProjects").children].find(b=>b.textContent===state.title)?.classList.add("active");drawDancers();renderFrames();if(state.videoUrl){URL.revokeObjectURL(state.videoUrl);state.videoUrl=null;}status(p.published?"Chorégraphie publiée — consultation.":"Chorégraphie chargée.");}
+async function openProject(id,p){state.projectId=id;state.title=p.title||"";state.published=p.published===true;state.videoCloudPath=p.videoCloudPath||null;state.dancers=Array.isArray(p.dancers)?p.dancers:[];state.frames=Array.isArray(p.frames)?p.frames:[];state.steps=Array.isArray(p.steps)?p.steps:[];renderAddedSteps();if($("studioDancerCount"))$("studioDancerCount").value=state.dancers.length||8;$("studioTitle").value=state.title;$("studioProjects").querySelectorAll("button").forEach(b=>b.classList.remove("active"));[...$("studioProjects").children].find(b=>b.textContent===state.title)?.classList.add("active");drawDancers();renderFrames();if(state.videoUrl){URL.revokeObjectURL(state.videoUrl);state.videoUrl=null;}status(p.published?"Chorégraphie publiée — consultation.":"Chorégraphie chargée.");}
 function newProject(){state.projectId=null;state.title="";state.published=false;state.videoCloudPath=null;if(state.videoUrl){URL.revokeObjectURL(state.videoUrl);state.videoUrl=null;} state.dancers=[];state.frames=[];state.steps=[];if($("studioDancerCount"))$("studioDancerCount").value=8;$("studioTitle").value="";drawDancers();renderFrames();status("Nouvelle chorégraphie.");}
 async function saveProject(publish=false){if(!state.editable)return;state.title=$("studioTitle").value.trim()||"Chorégraphie sans titre";const data=projectData();data.published=publish||state.published;try{state.published=data.published;if(state.projectId){await updateDoc(doc(db,"choreographies",state.projectId),data);}else{const ref=await addDoc(collection(db,"choreographies"),data);state.projectId=ref.id;}status(publish?"Chorégraphie publiée pour les danseurs.":"Chorégraphie enregistrée.");await loadProjects();}catch(e){status("Enregistrement impossible ("+(e.code||e.message)+"). Vérifie les règles Firestore publiées.",true);}}
 async function cloudVideoRequest(action,path,options={}){
