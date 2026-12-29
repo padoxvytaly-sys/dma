@@ -66,7 +66,9 @@ async function init3D(){
     state.camera.aspect=w/h;
     state.camera.updateProjectionMatrix();
     state.renderer.setSize(w,h,false);
-    update3DPose(0);
+    const playbackTime=studioPlaybackTime();
+    updateAt(playbackTime);
+    update3DPose(playbackTime);
     state.renderer.render(state.scene,state.camera);
    };
    loop();
@@ -1078,7 +1080,7 @@ function renderStepLibrary(){
   info.append(name,meta,desc,motion);
   const actions=document.createElement("div");actions.className="studio-step-actions";
   const demo=document.createElement("button");demo.type="button";demo.className="secondary-button";demo.textContent="Aperçu 3D";
-  demo.addEventListener("click",async()=>{await init3D();const audio=$("studioAudio");if(audio)audio.pause();const temporary={id:crypto.randomUUID(),baseId:step.id,motionKey:step.id,name:step.name,category:step.category,startTime:Number(audio?.currentTime)||0,duration:step.duration};state.steps.push(temporary);if(audio)audio.currentTime=temporary.startTime;setView("3d");state.previewing=true;state.previewStartTime=temporary.startTime;state.previewStartedAt=performance.now();status("Aperçu 3D : "+step.name+".");});
+  demo.addEventListener("click",async()=>{await init3D();const audio=$("studioAudio");if(audio)audio.pause();const temporary={id:"preview-"+crypto.randomUUID(),baseId:step.id,motionKey:step.id,name:step.name,category:step.category,startTime:Number(audio?.currentTime)||0,duration:step.duration};state.steps=state.steps.filter(item=>!String(item.id).startsWith("preview-"));state.steps.push(temporary);if(audio)audio.currentTime=temporary.startTime;setView("3d");state.previewing=true;state.previewStartTime=temporary.startTime;state.previewStartedAt=performance.now();status("Aperçu 3D : "+step.name+".");window.setTimeout(()=>{state.steps=state.steps.filter(item=>item.id!==temporary.id);state.previewing=false;},step.duration*1000);});
   const duration=document.createElement("input");duration.type="number";duration.min="1";duration.max="30";duration.step="1";duration.value=step.duration;duration.className="studio-step-duration";duration.setAttribute("aria-label","Durée en secondes pour "+step.name);
   const add=document.createElement("button");add.type="button";add.className="primary-button";add.textContent="Ajouter à la chorégraphie";add.disabled=!state.editable;add.addEventListener("click",()=>addBaseStep(step,duration.value));
   actions.append(demo,duration,add);card.append(preview,info,actions);root.appendChild(card);
