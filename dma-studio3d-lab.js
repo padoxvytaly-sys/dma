@@ -146,7 +146,8 @@ const motionInfo={
 let selectedMotion="running",motionPlaying=false,motionPaused=false,motionStart=0,motionClock=0;
 const motionDuration=8,motionSeek=document.getElementById("motionSeek"),motionTime=document.getElementById("motionTime");
 function selectMotion(name){
- selectedMotion=name;motionDescription.textContent=motionInfo[name].description;
+ selectedMotion=name;motionClock=0;motionSeek.value="0";motionTime.textContent="0,0 s";
+ motionDescription.textContent=motionInfo[name].description;
  document.querySelectorAll("[data-step]").forEach(b=>b.classList.toggle("active",b.dataset.step===name));
  setPose("neutral");
 }
@@ -231,7 +232,7 @@ motionSeek.addEventListener("input",()=>{motionClock=Number(motionSeek.value);mo
 document.getElementById("stopMotion").addEventListener("click",()=>{motionPlaying=false;motionPaused=false;motionClock=0;motionSeek.value="0";motionTime.textContent="0,0 s";setPose("neutral");});
 
 let currentPose="neutral";
-function setPose(name){currentPose=name;poses[name]();document.querySelectorAll("[data-pose]").forEach(b=>b.classList.toggle("active",b.dataset.pose===name));if(rigLine.visible)refreshSkeleton();}
+function setPose(name){motionPlaying=false;motionPaused=false;currentPose=name;poses[name]();document.querySelectorAll("[data-pose]").forEach(b=>b.classList.toggle("active",b.dataset.pose===name));if(rigLine.visible)refreshSkeleton();}
 poseNeutral();
 function setView(name){
  const views={front:[0,2.1,6.3],side:[6.3,2.1,0],top:[0,7,.01]};
