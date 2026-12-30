@@ -54,7 +54,7 @@ function buildMannequin(){
  // Root/Hips and torso
  const hips=addBone("Hips",rigRoot,v(0,1.02,0));
  sphere(hips,pantsMat,v(0,0,0),v(.23,.16,.145));
- const spine=addBone("Spine",hips,v(0,.12,0));capsuleBetween(hips,topMat,v(0,0,0),v(0,.31,0),.145);
+ const spine=addBone("Spine",hips,v(0,.12,0));capsuleBetween(hips,topMat,v(0,.12,0),v(0,.43,0),.145);
  const chest=addBone("Chest",spine,v(0,.31,0));sphere(chest,topMat,v(0,.04,0),v(.205,.14,.135));
  const neck=addBone("Neck",chest,v(0,.15,0));capsuleBetween(chest,skin,v(0,0,0),v(0,.15,0),.055);
  const head=addBone("Head",neck,v(0,.13,0));sphere(head,skin,v(0,.065,0),v(.145,.19,.14));
@@ -65,9 +65,10 @@ function buildMannequin(){
   const label=side<0?"Left":"Right";
   const shoulder=addBone(label+"Shoulder",chest,v(side*.19,.07,0));sphere(shoulder,topMat,v(0,0,0),v(.085,.085,.085));
   const upper=addBone(label+"UpperArm",shoulder,v(side*.06,-.015,0));
-  capsuleBetween(shoulder,topMat,v(0,0,0),v(side*.27,-.015,0),.062);
+  capsuleBetween(shoulder,topMat,v(0,0,0),v(side*.06,-.015,0),.062);
+  capsuleBetween(upper,topMat,v(0,0,0),v(side*.27,0,0),.062);
   const fore=addBone(label+"ForeArm",upper,v(side*.27,0,0));
-  capsuleBetween(upper,skin,v(0,0,0),v(side*.24,0,0),.047);
+  capsuleBetween(fore,skin,v(0,0,0),v(side*.24,0,0),.047);
   const hand=addBone(label+"Hand",fore,v(side*.24,0,0));
   sphere(hand,skin,v(side*.055,0,0),v(.075,.04,.027));
  }
