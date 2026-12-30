@@ -137,9 +137,12 @@ const motionDescription=document.getElementById("motionDescription");
 const motionInfo={
  running:{label:"Running Man",description:"Alternance rythmée des genoux et des bras, avec une légère inclinaison du buste. Version procédurale de travail."},
  toprock:{label:"Top Rock",description:"Transfert latéral du poids, ouverture alternée des jambes et coordination des bras. Version procédurale de travail."},
- vstep:{label:"V-Step",description:"Ouverture des pieds en diagonale puis retour au centre, avec mouvement coordonné des bras. Version procédurale de travail."}
+ vstep:{label:"V-Step",description:"Ouverture des pieds en diagonale puis retour au centre, avec mouvement coordonné des bras. Version procédurale de travail."},
+ bart:{label:"Bart Simpson",description:"Déplacement latéral, flexion rythmée et coordination des bras. Version procédurale de travail."},
+ cabbage:{label:"Cabbage Patch",description:"Cercles de bras alternés avec transfert du buste et du poids. Version procédurale de travail."}
 };
-let selectedMotion="running",motionPlaying=false,motionStart=0,motionClock=0;
+let selectedMotion="running",motionPlaying=false,motionPaused=false,motionStart=0,motionClock=0;
+const motionDuration=8,motionSeek=document.getElementById("motionSeek"),motionTime=document.getElementById("motionTime");
 function selectMotion(name){
  selectedMotion=name;motionDescription.textContent=motionInfo[name].description;
  document.querySelectorAll("[data-step]").forEach(b=>b.classList.toggle("active",b.dataset.step===name));
@@ -169,6 +172,20 @@ function applyMotion(t){
   bones.RightForeArm.rotation.z=.25*c;
   bones.Hips.rotation.y=.18*s;
   rigRoot.position.y=.018*(1+c);
+ }else if(selectedMotion==="bart"){
+  bones.LeftUpLeg.rotation.z=.22*s;bones.RightUpLeg.rotation.z=-.22*s;
+  bones.LeftUpLeg.rotation.x=.16*Math.max(0,s);bones.RightUpLeg.rotation.x=.16*Math.max(0,-s);
+  bones.Hips.rotation.y=.22*s;bones.Chest.rotation.y=-.12*s;
+  bones.LeftUpperArm.rotation.z=-.72*c-.12;bones.RightUpperArm.rotation.z=.72*c+.12;
+  bones.LeftForeArm.rotation.z=.38*s;bones.RightForeArm.rotation.z=-.38*s;
+  rigRoot.position.x=.12*s;rigRoot.position.y=.018*(1+c);
+ }else if(selectedMotion==="cabbage"){
+  bones.LeftUpperArm.rotation.x=.48*s;bones.RightUpperArm.rotation.x=-.48*s;
+  bones.LeftUpperArm.rotation.z=-.65*c-.2;bones.RightUpperArm.rotation.z=.65*c+.2;
+  bones.LeftForeArm.rotation.x=-.55*s;bones.RightForeArm.rotation.x=.55*s;
+  bones.LeftForeArm.rotation.z=-.28*c;bones.RightForeArm.rotation.z=.28*c;
+  bones.Chest.rotation.z=.10*s;bones.Hips.rotation.y=.12*s;
+  rigRoot.position.y=.012*(1+c);
  }else{
   bones.LeftUpLeg.rotation.z=.30*Math.max(0,s);
   bones.RightUpLeg.rotation.z=-.30*Math.max(0,-s);
@@ -183,8 +200,10 @@ function applyMotion(t){
  if(rigLine.visible)refreshSkeleton();
 }
 document.querySelectorAll("[data-step]").forEach(b=>b.addEventListener("click",()=>selectMotion(b.dataset.step)));
-document.getElementById("playMotion").addEventListener("click",()=>{setPose("neutral");motionPlaying=true;motionStart=performance.now()/1000-motionClock;});
-document.getElementById("stopMotion").addEventListener("click",()=>{motionPlaying=false;motionClock=0;setPose("neutral");});
+document.getElementById("playMotion").addEventListener("click",()=>{setPose("neutral");if(motionClock>=motionDuration)motionClock=0;motionPlaying=true;motionPaused=false;motionStart=performance.now()/1000-motionClock;});
+document.getElementById("pauseMotion").addEventListener("click",()=>{if(motionPlaying){motionPlaying=false;motionPaused=true;}});
+motionSeek.addEventListener("input",()=>{motionClock=Number(motionSeek.value);motionPlaying=false;motionPaused=true;applyMotion(motionClock*.72);motionTime.textContent=motionClock.toFixed(1).replace(".",",")+" s";});
+document.getElementById("stopMotion").addEventListener("click",()=>{motionPlaying=false;motionPaused=false;motionClock=0;motionSeek.value="0";motionTime.textContent="0,0 s";setPose("neutral");});
 
 let currentPose="neutral";
 function setPose(name){currentPose=name;poses[name]();document.querySelectorAll("[data-pose]").forEach(b=>b.classList.toggle("active",b.dataset.pose===name));if(rigLine.visible)refreshSkeleton();}
@@ -213,7 +232,7 @@ let previousFrame=performance.now();
 function loop(now=previousFrame){
  requestAnimationFrame(loop);
  const dt=Math.min(.05,(now-previousFrame)/1000);previousFrame=now;
- if(motionPlaying){motionClock=now/1000-motionStart;applyMotion(motionClock*0.72);}
+ if(motionPlaying){motionClock=now/1000-motionStart;if(motionClock>=motionDuration){motionClock=0;motionStart=now/1000;}motionSeek.value=String(motionClock);motionTime.textContent=motionClock.toFixed(1).replace(".",",")+" s";applyMotion(motionClock*.72);}
  renderer.render(scene,camera);
 }
 loop();
