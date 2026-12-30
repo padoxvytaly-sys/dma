@@ -645,22 +645,32 @@ function update3DPose(t){
     break;
    }
    case "running-man":{
-    const drive=Math.sin(beat),leftLift=Math.max(0,drive),rightLift=Math.max(0,-drive);
-    const leftBack=Math.max(0,-drive),rightBack=Math.max(0,drive);
-    left.rotation.x=-.12+leftLift*.72-leftBack*.22;
-    right.rotation.x=-.12+rightLift*.72-rightBack*.22;
-    left.userData.knee.rotation.x=.10+leftLift*.92;
-    right.userData.knee.rotation.x=.10+rightLift*.92;
-    left.userData.ankle.rotation.x=-leftLift*.34+leftBack*.18;
-    right.userData.ankle.rotation.x=-rightLift*.34+rightBack*.18;
-    rig.root.position.y=.035+Math.max(leftLift,rightLift)*.075;
-    rig.pelvis.rotation.y=Math.sin(beat)*.045;
+    // Running Man : alternance sur deux demi-temps, genou haut + jambe opposée qui glisse en arrière.
+    const count=(progress*8)%2;
+    const liftLeft=count<1;
+    const lift=Math.sin((count%1)*Math.PI);
+    const settle=Math.cos((count%1)*Math.PI);
+    const raised=liftLeft?left:right, sliding=liftLeft?right:left;
+    const raisedSide=liftLeft?0:1, slidingSide=liftLeft?1:0;
+    raised.rotation.x=.02+.78*lift;
+    raised.userData.knee.rotation.x=.08+.82*lift;
+    raised.userData.ankle.rotation.x=-.08-.24*lift;
+    sliding.rotation.x=-.30*(.5+.5*settle);
+    sliding.userData.knee.rotation.x=.06+.10*(1-lift);
+    sliding.userData.ankle.rotation.x=.06;
+    // Le bassin accompagne le transfert sans faire sauter les deux pieds ensemble.
+    rig.root.position.y=.012+.025*lift;
+    rig.pelvis.rotation.x=.035+.035*lift;
+    rig.pelvis.rotation.y=(liftLeft?1:-1)*.035;
+    rig.root.position.z=(liftLeft?1:-1)*.018*lift;
     arms.forEach((a,i)=>{
-      const opposite=i===0?rightLift:leftLift,driveBack=i===0?rightBack:leftBack,side=i===0?-1:1;
-      a.rotation.x=(i===0?1:-1)*(.12+opposite*.36-driveBack*.12);
-      a.rotation.z=side*(.20+opposite*.24);
-      a.userData.elbow.rotation.x=.18+opposite*.48;
-      a.userData.elbow.rotation.z=side*.10;
+     const opposite=(i===0?1:0)===raisedSide;
+     const swing=opposite?1:-1;
+     a.rotation.x=swing*(.18+.34*lift);
+     a.rotation.z=(i===0?-1:1)*(.18+.08*lift);
+     a.userData.elbow.rotation.x=.16+.28*lift;
+     a.userData.elbow.rotation.z=(i===0?-1:1)*.08;
+     a.userData.hand.rotation.x=-swing*.10;
     });
     break;
    }
@@ -695,10 +705,31 @@ function update3DPose(t){
     break;
    }
    case "bart-simpson":{
-    const point=Math.sin(beat*.5),switchSide=Math.sin(beat*1.5);
-    rig.root.position.x=point*.045;rig.pelvis.rotation.y=point*.12;rig.chest.rotation.y=-point*.14;
-    left.rotation.x=.08+Math.max(0,switchSide)*.12;right.rotation.x=.08+Math.max(0,-switchSide)*.12;
-    arms.forEach((a,i)=>{const sign=i===0?-1:1;a.rotation.z=sign*(.18+(i===0?Math.max(0,point):Math.max(0,-point))*.22);a.rotation.x=(i===0?1:-1)*(.12+Math.max(0,i===0?switchSide:-switchSide)*.22);a.userData.elbow.rotation.x=.20;a.userData.hand.rotation.x=.12;});
+    // Bart Simpson : pas latéral sur 1, rassemblement sur 2 ; genoux et buste pivotent,
+    // les bras balaient en sens opposé au déplacement.
+    const beat8=(progress*8)%4;
+    const phase=Math.floor(beat8),u=beat8-phase,ease=u*u*(3-2*u);
+    const side=phase<2?1:-1;
+    const stepOut=phase%2===0;
+    const travel=stepOut?ease:1-ease;
+    rig.root.position.x=side*.16*travel;
+    rig.pelvis.rotation.y=side*.20*travel;
+    rig.chest.rotation.y=-side*.16*travel;
+    rig.spine.rotation.z=-side*.045*travel;
+    left.rotation.y=side*.22*travel;
+    right.rotation.y=side*.22*travel;
+    left.rotation.x=.04+(stepOut&&side>0?.12:.02)*travel;
+    right.rotation.x=.04+(stepOut&&side<0?.12:.02)*travel;
+    left.userData.knee.rotation.x=.10+.16*travel;
+    right.userData.knee.rotation.x=.10+.16*travel;
+    arms.forEach((a,i)=>{
+     const armSide=i===0?-1:1;
+     a.rotation.y=-side*armSide*(.24+.52*travel);
+     a.rotation.z=armSide*(.22+.12*travel);
+     a.userData.elbow.rotation.x=.20+.18*travel;
+     a.userData.elbow.rotation.z=side*armSide*.14;
+     a.userData.hand.rotation.y=side*.12;
+    });
     break;
    }
    case "kpop-arms":{
@@ -710,11 +741,36 @@ function update3DPose(t){
     left.rotation.x=.06;right.rotation.x=.06;
     break;
    }
-   case "cabbage-patch":
-    rig.root.position.y=.025+Math.abs(wave)*.035;
-    rig.chest.rotation.y=wave*.2;
-    arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*.95;a.rotation.x=wave*.28;a.userData.elbow.rotation.z=(i===0?-1:1)*(.65+wave*.18);});
-    left.rotation.x=wave*.12;right.rotation.x=alt*.12;break;
+   case "cabbage-patch":{
+    // Cabbage Patch : deux poings décrivent des cercles devant le torse ;
+    // épaules, buste et appuis suivent le cercle avec un léger rebond.
+    const circle=progress*Math.PI*4;
+    const c=Math.cos(circle),sn=Math.sin(circle);
+    const lean=Math.sin(circle);
+    rig.root.position.y=.018+Math.abs(sn)*.022;
+    rig.root.position.x=lean*.035;
+    rig.pelvis.rotation.y=lean*.13;
+    rig.pelvis.rotation.z=sn*.045;
+    rig.chest.rotation.y=-lean*.17;
+    rig.chest.rotation.z=sn*.055;
+    left.rotation.x=.05+Math.max(0,lean)*.10;
+    right.rotation.x=.05+Math.max(0,-lean)*.10;
+    left.rotation.z=.05+Math.max(0,lean)*.10;
+    right.rotation.z=-.05-Math.max(0,-lean)*.10;
+    arms.forEach((a,i)=>{
+     const side=i===0?-1:1;
+     // Les bras restent devant le buste pendant que les avant-bras ferment le cercle.
+     a.rotation.x=-.28-.18*sn;
+     a.rotation.y=side*(.10+.12*c);
+     a.rotation.z=side*(.52+.16*c);
+     a.userData.elbow.rotation.x=.52+.28*c;
+     a.userData.elbow.rotation.y=side*(.20+.18*sn);
+     a.userData.elbow.rotation.z=-side*(.24+.12*c);
+     a.userData.hand.rotation.x=-.18*sn;
+     a.userData.hand.rotation.y=side*.12;
+    });
+    break;
+   }
    case "heel-toe":
     left.rotation.z=wave*.42;right.rotation.z=alt*.42;
     left.userData.ankle.rotation.y=wave*.55;right.userData.ankle.rotation.y=alt*.55;
@@ -870,8 +926,8 @@ const BASE_STEPS=[
  {id:"v-step",name:"V-Step",category:"Hip-hop / Street",level:"Débutant",duration:4,description:"Déplacement des pieds en dessinant un V au sol.",move:[.08,0],symbol:"V"},
  {id:"top-rock",name:"Top Rock",category:"Hip-hop / Street",level:"Débutant",duration:4,description:"Pas debout de hip-hop avec changements d’appuis et déplacements.",move:[.08,0],symbol:"↔"},
  {id:"patty-duck",name:"Patty Duck",category:"Hip-hop / Street",level:"À préciser",duration:4,description:"Pas ajouté à la bibliothèque ; le mouvement exact sera ajusté avec ta démonstration.",move:[0,0],symbol:"✦"},
- {id:"bart-simpson",name:"Bart Simpson",category:"Hip-hop / Street",level:"Débutant",duration:4,description:"Pas de hip-hop associant déplacement et mouvement des bras.",move:[.04,0],symbol:"↔"},
- {id:"cabbage-patch",name:"Cabbage Patch",category:"Hip-hop / Street",level:"Débutant",duration:4,description:"Mouvement circulaire des bras accompagné d’un rebond.",move:[0,0],symbol:"⟳"},
+ {id:"bart-simpson",name:"Bart Simpson",category:"Hip-hop / Street",level:"Débutant",duration:4,description:"Pas latéral, genoux orientés dans le sens du pas et bras qui balaient en sens opposé.",move:[.04,0],symbol:"↔"},
+ {id:"cabbage-patch",name:"Cabbage Patch",category:"Hip-hop / Street",level:"Débutant",duration:4,description:"Poings en cercle devant le torse, inclinaison du buste et petits pas latéraux.",move:[0,0],symbol:"⟳"},
 {id:"heel-toe",name:"Heel-toe",category:"Hip-hop / Street",level:"Intermédiaire",duration:4,description:"Jouer avec le talon et la pointe pour pivoter les appuis.",move:[.04,0],symbol:"⟲"},
 {id:"body-wave",name:"Body wave",category:"Hip-hop / Street",level:"Intermédiaire",duration:4,description:"Faire circuler une ondulation du haut vers le bas du corps.",move:[0,0],symbol:"〰"},
 {id:"pas-glisse",name:"Pas glissé",category:"Moderne / Lyrical",level:"Débutant",duration:4,description:"Glisser un pied et transférer le poids en douceur.",move:[.12,-.03],symbol:"➝"},
