@@ -139,7 +139,9 @@ const motionInfo={
  toprock:{label:"Top Rock",description:"Transfert latéral du poids, ouverture alternée des jambes et coordination des bras. Version procédurale de travail."},
  vstep:{label:"V-Step",description:"Ouverture des pieds en diagonale puis retour au centre, avec mouvement coordonné des bras. Version procédurale de travail."},
  bart:{label:"Bart Simpson",description:"Déplacement latéral, flexion rythmée et coordination des bras. Version procédurale de travail."},
- cabbage:{label:"Cabbage Patch",description:"Cercles de bras alternés avec transfert du buste et du poids. Version procédurale de travail."}
+ cabbage:{label:"Cabbage Patch",description:"Cercles de bras alternés avec transfert du buste et du poids. Version procédurale de travail."},
+ dancehall:{label:"Dancehall",description:"Travail rythmique du bassin, des genoux et des épaules. Étude de mouvement générique, pas un pas traditionnel précis."},
+ classique:{label:"Classique",description:"Coordination des bras et ouverture contrôlée des jambes. Exercice de port de bras simplifié, pas une figure technique validée."}
 };
 let selectedMotion="running",motionPlaying=false,motionPaused=false,motionStart=0,motionClock=0;
 const motionDuration=8,motionSeek=document.getElementById("motionSeek"),motionTime=document.getElementById("motionTime");
@@ -186,6 +188,29 @@ function applyMotion(t){
   bones.LeftForeArm.rotation.z=-.28*c;bones.RightForeArm.rotation.z=.28*c;
   bones.Chest.rotation.z=.10*s;bones.Hips.rotation.y=.12*s;
   rigRoot.position.y=.012*(1+c);
+ }else if(selectedMotion==="dancehall"){
+  bones.LeftUpLeg.rotation.x=.18*Math.max(0,s);
+  bones.RightUpLeg.rotation.x=.18*Math.max(0,-s);
+  bones.LeftLeg.rotation.x=-.24*Math.max(0,s);
+  bones.RightLeg.rotation.x=-.24*Math.max(0,-s);
+  bones.Hips.rotation.y=.20*s;
+  bones.Chest.rotation.y=-.12*s;
+  bones.LeftUpperArm.rotation.z=-.42*s-.15;
+  bones.RightUpperArm.rotation.z=.42*s+.15;
+  bones.LeftForeArm.rotation.z=.28*c;
+  bones.RightForeArm.rotation.z=-.28*c;
+  rigRoot.position.y=.025*(1+Math.sin(phase*2));
+ }else if(selectedMotion==="classique"){
+  bones.LeftUpLeg.rotation.z=.12*Math.max(0,s);
+  bones.RightUpLeg.rotation.z=-.12*Math.max(0,-s);
+  bones.LeftUpperArm.rotation.z=-.34-.14*s;
+  bones.RightUpperArm.rotation.z=.34+.14*s;
+  bones.LeftUpperArm.rotation.x=.10*c;
+  bones.RightUpperArm.rotation.x=-.10*c;
+  bones.LeftForeArm.rotation.z=-.20-.08*c;
+  bones.RightForeArm.rotation.z=.20+.08*c;
+  bones.Neck.rotation.z=.035*s;
+  bones.Chest.rotation.z=.035*s;
  }else{
   bones.LeftUpLeg.rotation.z=.30*Math.max(0,s);
   bones.RightUpLeg.rotation.z=-.30*Math.max(0,-s);
