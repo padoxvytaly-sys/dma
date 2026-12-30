@@ -31,7 +31,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 18px 20px;color:var(--muted);fon
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 </head>
 <body>
-<header><h1>DMA Studio 3D — laboratoire du mannequin</h1><p>Prototype isolé · première étape : squelette articulé et contrôle des poses</p></header>
+<header><h1>DMA Studio 3D — laboratoire du mannequin</h1><p>Prototype isolé · squelette articulé et premières animations procédurales</p></header>
 <main>
 <section class="panel">
   <div class="viewer-head"><strong>MANNEQUIN DE RÉFÉRENCE</strong><span id="poseLabel">Pose neutre · rig initialisé</span></div>
@@ -45,6 +45,9 @@ footer{max-width:1180px;margin:0 auto;padding:0 18px 20px;color:var(--muted);fon
       <button data-pose="floor">Au sol</button>
       <button data-pose="inverted">Tête en bas</button>
     </div></div>
+    <div class="group"><h2>ANIMATIONS DE TEST</h2><div class="row">
+      <button data-step="running" class="active">Running Man</button><button data-step="toprock">Top Rock</button><button data-step="vstep">V-Step</button>
+    </div><div class="row"><button id="playMotion">Lire l'animation</button><button id="stopMotion">Arrêter</button></div></div>
     <div class="group"><h2>VUE CAMÉRA</h2><div class="row">
       <button data-view="front" class="active">Face</button><button data-view="side">Profil</button><button data-view="top">Dessus</button>
     </div></div>
@@ -53,10 +56,10 @@ footer{max-width:1180px;margin:0 auto;padding:0 18px 20px;color:var(--muted);fon
     </div></div>
     <div class="readout"><strong>État du mannequin</strong><p id="poseDescription">Pose de référence debout, bras légèrement écartés. Les articulations sont nommées pour préparer le retargeting des animations.</p></div>
     <div class="readout"><strong>Contrôle des articulations</strong><div id="rigAudit" style="margin-top:9px"></div></div>
-    <div class="readout"><strong>Prochaine étape technique</strong><p>Remplacer les volumes de démonstration par un maillage de personnage adapté au même squelette, puis valider les contacts au sol et les animations de référence.</p></div>
+    <div class="readout"><strong>Animation sélectionnée</strong><p id="motionDescription">Running Man : alternance des jambes et coordination des bras. Échantillon technique à valider, pas une exécution finale.</p></div>
   </div>
 </aside>
 </main>
 <footer>Prototype de recherche — les poses au sol et inversées sont des poses de test du squelette, pas encore des animations de danse validées ni des portés.</footer>
-<script type="module" src="./dma-studio3d-lab.js?v=1"></script>
+<script type="module" src="./dma-studio3d-lab.js?v=2"></script>
 </body></html>
