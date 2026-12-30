@@ -133,6 +133,59 @@ function poseInverted(){
  description.textContent="Orientation inversée de contrôle pour vérifier la hiérarchie du squelette. L'équilibre sur les mains et les transitions acrobatiques nécessiteront des animations dédiées.";
 }
 const poses={neutral:poseNeutral,floor:poseFloor,inverted:poseInverted};
+const motionDescription=document.getElementById("motionDescription");
+const motionInfo={
+ running:{label:"Running Man",description:"Alternance rythmée des genoux et des bras, avec une légère inclinaison du buste. Version procédurale de travail."},
+ toprock:{label:"Top Rock",description:"Transfert latéral du poids, ouverture alternée des jambes et coordination des bras. Version procédurale de travail."},
+ vstep:{label:"V-Step",description:"Ouverture des pieds en diagonale puis retour au centre, avec mouvement coordonné des bras. Version procédurale de travail."}
+};
+let selectedMotion="running",motionPlaying=false,motionStart=0,motionClock=0;
+function selectMotion(name){
+ selectedMotion=name;motionDescription.textContent=motionInfo[name].description;
+ document.querySelectorAll("[data-step]").forEach(b=>b.classList.toggle("active",b.dataset.step===name));
+ setPose("neutral");
+}
+function applyMotion(t){
+ resetRig();
+ const phase=t*Math.PI*2, s=Math.sin(phase), c=Math.cos(phase);
+ if(selectedMotion==="running"){
+  bones.LeftUpLeg.rotation.x=.72*Math.max(0,s)-.18*Math.max(0,-s);
+  bones.RightUpLeg.rotation.x=.72*Math.max(0,-s)-.18*Math.max(0,s);
+  bones.LeftLeg.rotation.x=-.82*Math.max(0,s);
+  bones.RightLeg.rotation.x=-.82*Math.max(0,-s);
+  bones.LeftUpperArm.rotation.z=-.42*s-.08;
+  bones.RightUpperArm.rotation.z=.42*s+.08;
+  bones.LeftForeArm.rotation.z=.22*Math.max(0,s);
+  bones.RightForeArm.rotation.z=-.22*Math.max(0,s);
+  rigRoot.position.y=.035*(1+Math.sin(phase*2));
+ }else if(selectedMotion==="toprock"){
+  bones.LeftUpLeg.rotation.z=.22*Math.max(0,s);
+  bones.RightUpLeg.rotation.z=-.22*Math.max(0,-s);
+  bones.LeftUpLeg.rotation.x=.12*s;
+  bones.RightUpLeg.rotation.x=-.12*s;
+  bones.LeftUpperArm.rotation.z=-.55*s-.12;
+  bones.RightUpperArm.rotation.z=.55*s+.12;
+  bones.LeftForeArm.rotation.z=-.25*c;
+  bones.RightForeArm.rotation.z=.25*c;
+  bones.Hips.rotation.y=.18*s;
+  rigRoot.position.y=.018*(1+c);
+ }else{
+  bones.LeftUpLeg.rotation.z=.30*Math.max(0,s);
+  bones.RightUpLeg.rotation.z=-.30*Math.max(0,-s);
+  bones.LeftUpLeg.rotation.x=.08*Math.max(0,s);
+  bones.RightUpLeg.rotation.x=.08*Math.max(0,-s);
+  bones.LeftUpperArm.rotation.z=-.38*s;
+  bones.RightUpperArm.rotation.z=.38*s;
+  bones.LeftForeArm.rotation.z=-.12*c;
+  bones.RightForeArm.rotation.z=.12*c;
+  bones.Hips.rotation.y=.10*s;
+ }
+ if(rigLine.visible)refreshSkeleton();
+}
+document.querySelectorAll("[data-step]").forEach(b=>b.addEventListener("click",()=>selectMotion(b.dataset.step)));
+document.getElementById("playMotion").addEventListener("click",()=>{setPose("neutral");motionPlaying=true;motionStart=performance.now()/1000-motionClock;});
+document.getElementById("stopMotion").addEventListener("click",()=>{motionPlaying=false;motionClock=0;setPose("neutral");});
+
 let currentPose="neutral";
 function setPose(name){currentPose=name;poses[name]();document.querySelectorAll("[data-pose]").forEach(b=>b.classList.toggle("active",b.dataset.pose===name));if(rigLine.visible)refreshSkeleton();}
 poseNeutral();
@@ -156,5 +209,12 @@ renderer.domElement.addEventListener("pointerup",()=>dragging=false);renderer.do
 renderer.domElement.addEventListener("wheel",e=>{e.preventDefault();const dir=camera.position.clone().sub(v(0,1,0)).normalize();const dist=THREE.MathUtils.clamp(camera.position.distanceTo(v(0,1,0))+e.deltaY*.004,2.4,11);camera.position.copy(v(0,1,0).add(dir.multiplyScalar(dist)));camera.lookAt(0,1,0);},{passive:false});
 function resize(){const w=Math.max(1,mount.clientWidth),h=Math.max(1,mount.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
 const observer=new ResizeObserver(resize);observer.observe(mount);resize();
-function loop(){requestAnimationFrame(loop);renderer.render(scene,camera);}loop();
+let previousFrame=performance.now();
+function loop(now=previousFrame){
+ requestAnimationFrame(loop);
+ const dt=Math.min(.05,(now-previousFrame)/1000);previousFrame=now;
+ if(motionPlaying){motionClock=now/1000-motionStart;applyMotion(motionClock*0.72);}
+ renderer.render(scene,camera);
+}
+loop();
 setView("front");
