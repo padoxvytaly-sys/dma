@@ -75,7 +75,6 @@ function buildMannequin(){
  for(const side of [-1,1]){
   const label=side<0?"Left":"Right";
   const thigh=addBone(label+"UpLeg",hips,v(side*.12,-.12,0));
-  capsuleBetween(hips,v(0,0,0),v(side*.12,-.12,0),.0); // replaced below by the thigh shell
   capsuleBetween(thigh,pantsMat,v(0,0,0),v(0,-.43,0),.085);
   const shin=addBone(label+"Leg",thigh,v(0,-.43,0));
   capsuleBetween(shin,pantsMat,v(0,0,0),v(0,-.42,0),.063);
