@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>DMA — Essai physique textile</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1120;color:#eef2ff;font:16px system-ui,sans-serif}
+main{width:min(900px,92%);margin:28px auto 60px}.tag{color:#fbbf24;font-weight:800;letter-spacing:.08em;font-size:12px}
+h1{font-size:clamp(26px,5vw,40px);margin:8px 0}p{line-height:1.55;color:#cbd5e1}
+.card{background:#141e31;border:1px solid #334155;border-radius:16px;padding:18px;margin:16px 0}
+.status{padding:12px;border-radius:10px;background:#1e293b;margin:10px 0}
+.ok{color:#86efac}.warn{color:#fcd34d}.bad{color:#fca5a5}
+a.btn{display:inline-block;background:#8b5cf6;color:white;text-decoration:none;padding:13px 18px;border-radius:10px;font-weight:700;margin:8px 8px 8px 0}
+a.secondary{background:#263449;border:1px solid #475569}
+ul{padding-left:22px;color:#cbd5e1;line-height:1.8}
+small{color:#94a3b8}
+</style>
+</head>
+<body>
+<main>
+<div class="tag">DMA · ENVIRONNEMENT DE TEST SÉPARÉ</div>
+<h1>Essai de physique textile 3D</h1>
+<p>Cette page permet de vérifier le moteur textile three-drape sur ton appareil, sans modifier le Studio DMA principal ni ses fichiers.</p>
+<section class="card">
+<h2>1. Compatibilité de ton navigateur</h2>
+<div id="gpu" class="status">Vérification de WebGPU…</div>
+<p id="details"><small>Le moteur utilise WebGPU. Le mode CPU de secours peut être beaucoup trop lent pour une tenue animée.</small></p>
+</section>
+<section class="card">
+<h2>2. Essai réel du moteur et du vêtement</h2>
+<p>La démonstration officielle contient un personnage riggé portant une robe dont le tissu réagit à l'animation. Tu peux y tester les mouvements, la qualité et le vent.</p>
+<a class="btn" href="https://three-drape.pages.dev/" target="_blank" rel="noopener noreferrer">Ouvrir la démonstration three-drape</a>
+<a class="btn secondary" href="https://github.com/serdarozturk/three-drape" target="_blank" rel="noopener noreferrer">Voir le moteur et son code</a>
+</section>
+<section class="card">
+<h2>3. Ce que cet essai valide — et ne valide pas</h2>
+<ul>
+<li>Validation du chargement du moteur textile et de ses ressources.</li>
+<li>Observation du tissu pendant l'animation du personnage de démonstration.</li>
+<li>Vérification du vent, de la gravité et des contacts avec le corps.</li>
+<li><strong>Pas encore validé :</strong> adaptation d'un vêtement au mannequin DMA à 65 os.</li>
+<li><strong>Pas encore validé :</strong> collisions pendant les portés, les inversions et les mouvements au sol de DMA.</li>
+</ul>
+<p>Le raccordement au mannequin DMA sera une étape séparée : un vêtement doit être préparé, ajusté et attaché au bon squelette avant d'être simulé.</p>
+</section>
+<p><small>Test technique indépendant · aucune modification du Studio principal.</small></p>
+</main>
+<script>
+(async()=>{
+ const el=document.getElementById('gpu');
+ const detail=document.getElementById('details');
+ if(!('gpu' in navigator)){
+  el.className='status bad';el.textContent='WebGPU non détecté dans ce navigateur.';
+  detail.textContent='La démonstration peut ne pas démarrer sur cet appareil. Essaie un navigateur récent compatible WebGPU.';
+  return;
+ }
+ try{
+  const adapter=await navigator.gpu.requestAdapter();
+  if(!adapter)throw new Error('Aucun adaptateur graphique WebGPU disponible.');
+  el.className='status ok';el.textContent='WebGPU détecté : un adaptateur graphique est disponible.';
+  const info=adapter.info||{};
+  detail.textContent=[info.vendor,info.architecture,info.device].filter(Boolean).join(' · ')||'Adaptateur détecté. La démonstration officielle doit encore confirmer que le moteur peut créer son appareil graphique.';
+ }catch(error){
+  el.className='status warn';el.textContent='WebGPU présent, mais aucun adaptateur utilisable : '+error.message;
+  detail.textContent='La simulation GPU risque de ne pas démarrer sur cet appareil.';
+ }
+})();
+</script>
+</body>
+</html>
