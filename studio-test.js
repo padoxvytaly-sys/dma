@@ -5,7 +5,7 @@ import { collection, addDoc, getDocs, doc, getDoc, updateDoc, deleteDoc, serverT
 let THREE=null,GLTFLoaderClass=null,SkeletonUtils=null;
 
 const $=id=>document.getElementById(id);
-const state={user:null,profile:null,editable:false,view:"2d",projectId:null,title:"",published:false,dancers:[],frames:[],steps:[],previewing:false,previewStartedAt:0,previewStartTime:0,recording:false,recordStart:0,recordTimer:null,scene:null,camera:null,renderer:null,avatarGroups:[],avatarParts:[],animation:null,videoUrl:null,musicUrl:null,videoCloudPath:null,characterTemplate:null,characterAnimations:[],characterModelUrl:null,mixers:[],avatarAnimationControllers:[],init3DPromise:null,last3DWidth:0,last3DHeight:0,selectedDanceIndex:0,makeupPreset:"",makeupColor:"#c85a78",makeupOriginalMaterials:new WeakMap()};
+const state={user:null,profile:null,editable:false,view:"2d",projectId:null,title:"",published:false,dancers:[],frames:[],steps:[],previewing:false,previewStartedAt:0,previewStartTime:0,recording:false,recordStart:0,recordTimer:null,scene:null,camera:null,renderer:null,avatarGroups:[],avatarParts:[],animation:null,videoUrl:null,musicUrl:null,videoCloudPath:null,characterTemplate:null,characterAnimations:[],characterModelUrl:null,mixers:[],avatarAnimationControllers:[],init3DPromise:null,renderLoop:null,webglLost:false,last3DWidth:0,last3DHeight:0,selectedDanceIndex:0,makeupPreset:"",makeupColor:"#c85a78",makeupOriginalMaterials:new WeakMap()};
 const escapeHTML=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const timeLabel=s=>{s=Math.max(0,Number(s)||0);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(Math.floor(s%60)).padStart(2,"0");};
 const status=(msg,bad=false)=>{const el=$("studioStatus");if(el){el.textContent=msg;el.style.color=bad?"#fca5a5":"";}};
@@ -52,13 +52,13 @@ async function init3D(){
    }catch(contextError){console.warn("WebGL2 indisponible :",contextError);}
    if(!gl)throw new Error("Ce navigateur ou cet appareil ne fournit pas de contexte WebGL 2. Essaie un navigateur à jour avec l’accélération graphique activée.");
    state.renderer=new THREE.WebGLRenderer({canvas,context:gl,antialias:false,alpha:false,powerPreference:"low-power"});
-   state.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));
+   state.renderer.setPixelRatio(1);
    state.renderer.outputColorSpace=THREE.SRGBColorSpace;
    state.renderer.toneMapping=THREE.ACESFilmicToneMapping;
    state.renderer.toneMappingExposure=1.05;
    state.renderer.info.autoReset=true;
-   canvas.addEventListener("webglcontextlost",event=>{event.preventDefault();if(state.animation)cancelAnimationFrame(state.animation);state.animation=null;status("La connexion graphique 3D a été interrompue. Reviens en 2D puis réessaie la vue 3D.",true);});
-   canvas.addEventListener("webglcontextrestored",()=>{status("Contexte graphique rétabli. Réessaie la vue 3D.");});
+   canvas.addEventListener("webglcontextlost",event=>{event.preventDefault();state.webglLost=true;if(state.animation)cancelAnimationFrame(state.animation);state.animation=null;status("Le navigateur a momentanément perdu le contexte graphique 3D. Attente de sa restauration…",true);});
+   canvas.addEventListener("webglcontextrestored",()=>{state.webglLost=false;state.last3DWidth=0;state.last3DHeight=0;status("Contexte graphique rétabli. Reprise de la vue 3D.");if(state.view==="3d")state.renderLoop?.();});
    mount.replaceChildren(state.renderer.domElement);
    state.scene.add(new THREE.HemisphereLight(0xffffff,0x405070,2));
    const light=new THREE.DirectionalLight(0xffffff,2);
@@ -72,9 +72,9 @@ async function init3D(){
    grid.position.y=-.02;
    state.scene.add(grid);
    const loop=()=>{
-    if(!state.renderer||!state.scene||!state.camera)return;
+    if(!state.renderer||!state.scene||!state.camera||state.webglLost||state.view!=="3d"){state.animation=null;return;}
     state.animation=requestAnimationFrame(loop);
-    const w=Math.max(1,Math.floor(mount.clientWidth||640)),h=Math.max(1,Math.floor(mount.clientHeight||400));
+    const w=Math.min(720,Math.max(1,Math.floor(mount.clientWidth||640))),h=Math.min(480,Math.max(1,Math.floor(mount.clientHeight||400)));
     // Ne redimensionne le canvas que si sa taille change : setSize à chaque frame
     // provoquait des réallocations répétées et des blocages sur certains téléphones.
     if(state.last3DWidth!==w||state.last3DHeight!==h){
@@ -88,6 +88,7 @@ async function init3D(){
     update3DPose(playbackTime);
     state.renderer.render(state.scene,state.camera);
    };
+   state.renderLoop=loop;
    loop();
    render3D();
    status("Moteur 3D démarré. Chargement du personnage humain riggé…");
@@ -1054,7 +1055,7 @@ function update3DPose(t){
   poseNodes.forEach((node,i)=>{const old=previousPose[i];node.position.lerp(old.position,1-blend);node.rotation.set(old.rotation.x+(node.rotation.x-old.rotation.x)*blend,old.rotation.y+(node.rotation.y-old.rotation.y)*blend,old.rotation.z+(node.rotation.z-old.rotation.z)*blend);});
  });
 }
-function setView(v){state.view=v;$("studioStage2D").classList.toggle("hidden",v!=="2d");$("studioStage3D").classList.toggle("hidden",v!=="3d");$("studio2D").className=v==="2d"?"primary-button":"secondary-button";$("studio3D").className=v==="3d"?"primary-button":"secondary-button";$("studioViewHelp").textContent=v==="2d"?"Déplace les personnages sur la scène.":"Aperçu 3D des personnages et formations.";if(v==="3d"){state.last3DWidth=0;state.last3DHeight=0;init3D();}}
+function setView(v){state.view=v;$("studioStage2D").classList.toggle("hidden",v!=="2d");$("studioStage3D").classList.toggle("hidden",v!=="3d");$("studio2D").className=v==="2d"?"primary-button":"secondary-button";$("studio3D").className=v==="3d"?"primary-button":"secondary-button";$("studioViewHelp").textContent=v==="2d"?"Déplace les personnages sur la scène.":"Aperçu 3D des personnages et formations.";if(v==="3d"){state.last3DWidth=0;state.last3DHeight=0;if(state.renderer&&!state.webglLost)state.renderLoop?.();else if(!state.renderer)init3D();}}
 const BASE_STEPS=[
 {id:"step-touch",name:"Step-touch",category:"Débutants",level:"Débutant",duration:4,description:"Pas de côté puis rassemble le pied.",move:[.08,0],symbol:"↔"},
 {id:"marche-rythmee",name:"Marche rythmée",category:"Débutants",level:"Débutant",duration:4,description:"Marche sur place en suivant le rythme.",move:[0,0],symbol:"⇅"},
