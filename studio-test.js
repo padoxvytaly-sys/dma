@@ -523,6 +523,11 @@ function update3DPose(t){
   .filter(s=>t>=Number(s.startTime||0)&&t<Number(s.startTime||0)+Number(s.duration||0))
   .sort((a,b)=>Number(b.startTime||0)-Number(a.startTime||0))[0]||null;
  state.avatarParts.forEach((avatar,index)=>{
+  // Anime les faibles ondulations des matières souples à partir du temps de lecture.
+  (avatar?.clothingMeshes||[]).forEach(mesh=>{
+   const shader=mesh.material?.userData?.dmaShader;
+   if(shader?.uniforms?.uDmaClothTime)shader.uniforms.uDmaClothTime.value=t;
+  });
   if(avatar?.mixer&&!avatar?.rig){
    // Aucun clip générique ne doit remplacer un pas demandé.
    // Un personnage sans rig pilotable ne joue un pas que si un clip dédié
