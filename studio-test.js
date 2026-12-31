@@ -495,7 +495,10 @@ const STEP_DANCE_CLIPS={
  "dancehall-wine":"Dance Sway",
  "break-six-step":"Dance Shuffle",
  "break-coffee":"Dance Groove",
- "jazz-grapevine":"Dance Side Step"
+ "jazz-grapevine":"Dance Side Step",
+ "ballet-echappe":"Dance Bounce","ballet-developpe":"Dance Sway",
+ "dancehall-rockaway":"Dance Groove","dancehall-gully-creep":"Dance Groove",
+ "jazz-square":"Dance Side Step","jazz-kick-ball-change":"Dance Shuffle"
 };
 
 function buildHumanoidRig(model){
@@ -851,6 +854,56 @@ function update3DPose(t){
    case "break-six-step":{const phase=(progress*6)%6,slot=Math.floor(phase),u=phase-slot;rig.root.position.y=-.12;rig.pelvis.rotation.x=.55;rig.spine.rotation.x=.32;arms.forEach(a=>a.rotation.z=.85);left.rotation.x=(slot%2?-.35:.55)+u*.12;right.rotation.x=(slot%2?.55:-.35)-u*.12;left.rotation.z=Math.sin(phase*Math.PI/3)*.35;right.rotation.z=-Math.sin(phase*Math.PI/3)*.35;break;}
    case "break-coffee":{rig.root.position.y=-.10;rig.pelvis.rotation.x=.38;rig.spine.rotation.x=.20;arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*.72;a.userData.elbow.rotation.x=.28;});left.rotation.x=wave*.42;right.rotation.x=alt*.42;break;}
    case "jazz-grapevine":{const side=Math.sin(beat*.5);rig.root.position.x=side*.10;rig.pelvis.rotation.y=side*.10;left.rotation.x=wave*.22;right.rotation.x=alt*.22;left.rotation.z=wave*.14;right.rotation.z=alt*.14;arms.forEach((a,i)=>a.rotation.z=(i===0?-1:1)*(.38+Math.abs(side)*.12));break;}
+   case "ballet-echappe":{
+    const pulse=(1-Math.cos(beat*2))*.5;
+    left.rotation.z=-.34*pulse;right.rotation.z=.34*pulse;
+    left.rotation.x=.025;right.rotation.x=.025;
+    left.userData.knee.rotation.x=.04;right.userData.knee.rotation.x=.04;
+    rig.pelvis.rotation.x=.025;rig.root.position.y=.008*Math.sin(beat);
+    arms.forEach((a,i)=>{const sign=i===0?-1:1;a.rotation.z=sign*(.30+.12*pulse);a.userData.elbow.rotation.x=.12;});
+    break;
+   }
+   case "ballet-developpe":{
+    const raise=(1-Math.cos(beat*.5))*.5;
+    left.rotation.x=-.08-.75*raise;left.userData.knee.rotation.x=.10*(1-raise);
+    right.rotation.x=.04;rig.pelvis.rotation.x=.025;rig.spine.rotation.x=-.035;
+    arms.forEach((a,i)=>{const sign=i===0?-1:1;a.rotation.z=sign*(.30+.20*raise);a.userData.elbow.rotation.x=.08;});
+    break;
+   }
+   case "dancehall-rockaway":{
+    const sway=Math.sin(beat*.5),pulse=(1-Math.cos(beat*2))*.5;
+    rig.root.position.x=sway*.055;rig.root.position.y=.018+pulse*.025;
+    rig.pelvis.rotation.y=sway*.20;rig.pelvis.rotation.x=.07+pulse*.05;rig.chest.rotation.z=-sway*.08;
+    left.userData.knee.rotation.x=.16+pulse*.12;right.userData.knee.rotation.x=.16+pulse*.12;
+    arms.forEach((a,i)=>{const sign=i===0?-1:1;a.rotation.z=sign*(.36+Math.abs(sway)*.12);a.userData.elbow.rotation.x=.22;});
+    break;
+   }
+   case "dancehall-gully-creep":{
+    const lift=Math.max(0,Math.sin(beat));
+    rig.root.position.z=-.08*progress;rig.root.position.y=.012+lift*.025;
+    left.rotation.x=.12+.42*lift;left.userData.knee.rotation.x=.12+.25*lift;
+    right.rotation.x=-.12;right.userData.knee.rotation.x=.10;
+    rig.pelvis.rotation.y=Math.sin(beat*.5)*.09;rig.chest.rotation.z=Math.sin(beat*.5)*.05;
+    arms.forEach((a,i)=>{const sign=i===0?-1:1;a.rotation.z=sign*.38;a.userData.elbow.rotation.x=.24;});
+    break;
+   }
+   case "jazz-square":{
+    const q=(progress*4)%4,phase=Math.floor(q),u=q-phase,e=u*u*(3-2*u);
+    const poses=[[0,0],[.28,-.22],[-.18,-.22],[-.18,.22],[0,0]];
+    const a=poses[phase],b=poses[phase+1];
+    left.rotation.x=a[0]+(b[0]-a[0])*e;right.rotation.x=a[1]+(b[1]-a[1])*e;
+    rig.pelvis.rotation.y=Math.sin(q*Math.PI/2)*.12;rig.root.rotation.y=Math.sin(q*Math.PI/2)*.06;
+    arms.forEach((a,i)=>{const sign=i===0?-1:1;a.rotation.z=sign*.40;});
+    break;
+   }
+   case "jazz-kick-ball-change":{
+    const kick=Math.max(0,Math.sin(beat));
+    left.rotation.x=-.08-.62*kick;left.userData.knee.rotation.x=.08+.18*kick;
+    right.rotation.x=.06*Math.sin(beat);right.userData.knee.rotation.x=.10;
+    rig.root.position.y=.012+.02*kick;rig.pelvis.rotation.y=Math.sin(beat)*.07;
+    arms.forEach((a,i)=>{const sign=i===0?-1:1;a.rotation.z=sign*(.34+.16*kick);a.userData.elbow.rotation.x=.18;});
+    break;
+   }
    default:
     rig.root.position.y=Math.abs(wave)*.025;
     rig.pelvis.rotation.y=soft*.06;
@@ -974,7 +1027,13 @@ const BASE_STEPS=[
 {id:"dancehall-wine",name:"Waistline groove",category:"Dancehall",level:"Intermédiaire",duration:4,description:"Dessiner un mouvement circulaire contrôlé du bassin en gardant les appuis stables.",move:[0,0],symbol:"⟳"},
 {id:"break-six-step",name:"Six-step",category:"Breakdance",level:"Intermédiaire",duration:4,description:"Enchaîner six appuis circulaires au sol ; nécessite une animation au sol dédiée.",move:[0,0],symbol:"↻"},
 {id:"break-coffee",name:"Coffee grinder – préparation",category:"Breakdance",level:"Intermédiaire",duration:4,description:"Préparer un passage bas avec transfert d’appui ; version sans rotation complète.",move:[0,0],symbol:"↻"},
-{id:"jazz-grapevine",name:"Grapevine",category:"Modern jazz",level:"Intermédiaire",duration:4,description:"Pas de côté, croisé derrière, pas de côté puis rassemblement.",move:[0,0],symbol:"⇢"}
+{id:"jazz-grapevine",name:"Grapevine",category:"Modern jazz",level:"Intermédiaire",duration:4,description:"Pas de côté, croisé derrière, pas de côté puis rassemblement.",move:[0,0],symbol:"⇢"},
+{id:"ballet-echappe",name:"Échappé",category:"Classique",level:"Intermédiaire",duration:4,description:"Ouvrir les pieds depuis une position fermée puis refermer en contrôle.",move:[0,0],symbol:"✧"},
+{id:"ballet-developpe",name:"Développé",category:"Classique",level:"Avancé",duration:4,description:"Déplier progressivement la jambe en maintenant l’alignement.",move:[0,0],symbol:"⌁"},
+{id:"dancehall-rockaway",name:"Rockaway",category:"Dancehall",level:"Intermédiaire",duration:4,description:"Balancer le poids du corps d’un côté à l’autre avec rebond et accent du bassin.",move:[0,0],symbol:"↔"},
+{id:"dancehall-gully-creep",name:"Gully creep – base",category:"Dancehall",level:"Intermédiaire",duration:4,description:"Avancer en petits pas contrôlés avec flexion souple et groove du haut du corps.",move:[0,0],symbol:"⇢"},
+{id:"jazz-square",name:"Jazz square",category:"Modern jazz",level:"Débutant",duration:4,description:"Croiser devant, reculer, ouvrir sur le côté puis avancer pour retrouver l’axe.",move:[0,0],symbol:"□"},
+{id:"jazz-kick-ball-change",name:"Kick-ball-change",category:"Modern jazz",level:"Intermédiaire",duration:4,description:"Petit kick, transfert rapide sur la plante du pied puis changement d’appui.",move:[0,0],symbol:"⌁"}
 ];
 
 const EXTRA_STYLE_STEPS=(()=>{
