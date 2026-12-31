@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>DMA Studio 3D — laboratoire mannequin</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--line:#29384f;--muted:#9aabc2;--text:#f4f7fb;--accent:#a78bfa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:18px 22px;border-bottom:1px solid var(--line);background:#101a2b}
+header h1{margin:0;font-size:20px}header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+main{max-width:1180px;margin:0 auto;padding:18px;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(270px,.8fr);gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.viewer-head{padding:13px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+.viewer-head strong{font-size:14px}.viewer-head span{font-size:12px;color:var(--muted)}
+#viewport{height:min(68vh,680px);min-height:420px;position:relative;background:radial-gradient(ellipse at 50% 30%,#243653,#101a2b 68%);overflow:hidden}
+#viewport canvas{display:block;width:100%;height:100%}
+.hint{position:absolute;left:12px;bottom:10px;background:#0b1220c9;border:1px solid #ffffff20;border-radius:9px;padding:7px 10px;color:#cbd5e1;font-size:11px;pointer-events:none}
+.controls{padding:16px;display:grid;gap:15px}.group{display:grid;gap:8px}.group h2{font-size:13px;margin:0;color:#dbe5f3;letter-spacing:.02em}
+button{border:1px solid #3b4b64;border-radius:10px;background:#1b2940;color:var(--text);padding:10px 12px;font-weight:650;cursor:pointer}
+button:hover{border-color:var(--accent);background:#273654}button.active{background:#47357a;border-color:#a78bfa}
+.row{display:flex;flex-wrap:wrap;gap:7px}.row button{flex:1;min-width:90px}
+.readout{border:1px solid var(--line);border-radius:11px;padding:11px;background:#0e1726}
+.readout strong{display:block;font-size:13px}.readout p{margin:5px 0 0;color:var(--muted);font-size:12px}
+#rigAudit{display:grid;grid-template-columns:1fr auto;gap:5px 12px;font-size:12px}#rigAudit span:nth-child(2n){color:#86efac}
+.note{padding:12px 14px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+footer{max-width:1180px;margin:0 auto;padding:0 18px 20px;color:var(--muted);font-size:12px}
+@media(max-width:820px){main{grid-template-columns:1fr;padding:12px}#viewport{height:55vh;min-height:360px}.viewer-head{align-items:flex-start;flex-direction:column}header{padding:15px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<header><h1>DMA Studio 3D — laboratoire du mannequin</h1><p>Prototype isolé · squelette articulé et premières animations procédurales</p></header>
+<main>
+<section class="panel">
+  <div class="viewer-head"><strong>MANNEQUIN DE RÉFÉRENCE</strong><span id="poseLabel">Pose neutre · rig initialisé</span></div>
+  <div id="viewport"><div class="hint">Glisser pour tourner · molette pour zoomer</div></div>
+  <div class="note" id="status" role="status">Initialisation du moteur 3D…</div>
+</section>
+<aside class="panel">
+  <div class="controls">
+    <div class="group"><h2>POSES DE CONTRÔLE</h2><div class="row">
+      <button class="active" data-pose="neutral">Neutre</button>
+      <button data-pose="floor">Au sol</button>
+      <button data-pose="inverted">Tête en bas</button>
+    </div></div>
+    <div class="group"><h2>ANIMATIONS DE TEST</h2><div class="row">
+      <button data-step="running" class="active">Running Man</button><button data-step="toprock">Top Rock</button><button data-step="vstep">V-Step</button><button data-step="bart">Bart Simpson</button><button data-step="cabbage">Cabbage Patch</button><button data-step="dancehall">Dancehall</button><button data-step="classique">Classique</button>
+    </div><div class="row"><button id="playMotion">Lire</button><button id="pauseMotion">Pause</button><button id="stopMotion">Arrêter</button></div><label for="motionSeek" style="font-size:12px;color:#9aabc2">Position dans l’animation <span id="motionTime">0,0 s</span></label><input id="motionSeek" type="range" min="0" max="8" step="0.05" value="0" style="width:100%;accent-color:#a78bfa"></div>
+    <div class="group"><h2>VUE CAMÉRA</h2><div class="row">
+      <button data-view="front" class="active">Face</button><button data-view="side">Profil</button><button data-view="top">Dessus</button>
+    </div></div>
+    <div class="group"><h2>OUTILS DU RIG</h2><div class="row">
+      <button id="toggleSkeleton">Afficher le squelette</button><button id="resetPose">Réinitialiser</button>
+    </div></div>
+    <div class="readout"><strong>État du mannequin</strong><p id="poseDescription">Pose de référence debout, bras légèrement écartés. Les articulations sont nommées pour préparer le retargeting des animations.</p></div>
+    <div class="readout"><strong>Contrôle des articulations</strong><div id="rigAudit" style="margin-top:9px"></div></div>
+    <div class="readout"><strong>Animation sélectionnée</strong><p id="motionDescription">Running Man : alternance des jambes et coordination des bras. Échantillon technique à valider, pas une exécution finale.</p></div>
+  </div>
+</aside>
+</main>
+<footer>Prototype de recherche — les poses au sol et inversées sont des poses de test du squelette, pas encore des animations de danse validées ni des portés.</footer>
+<script type="module" src="./dma-studio3d-lab.js?v=4"></script>
+</body></html>
