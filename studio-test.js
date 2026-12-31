@@ -332,6 +332,42 @@ function makeDmaFabricMaterial(color,kind="fabric"){
  const material=new THREE.MeshStandardMaterial({color:0xffffff,map:texture,roughness:kind==="satin"?.48:.88,metalness:0,side:THREE.DoubleSide});
  material.name="DMA_Fabric_"+kind;return material;
 }
+function makeDmaCropTop(model,color){
+ const bones=findClothingBones(model),anchor=bones.chest||bones.spine;
+ if(!anchor)return [];
+ model.updateMatrixWorld(true);anchor.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
+ const h=Math.max(.001,size.y),w=Math.max(.001,size.x),d=Math.max(.001,size.z);
+ const y0=bounds.min.y+h*.685,y1=bounds.min.y+h*.795;
+ const rx=w*.155,rz=Math.max(d*.19,w*.085);
+ const rows=7,segments=40,vertices=[],indices=[];
+ const toAnchor=(x,y,z)=>{const p=new THREE.Vector3(x,y,z);model.localToWorld(p);anchor.worldToLocal(p);return p;};
+ for(let j=0;j<=rows;j++){
+  const t=j/rows,y=y0+(y1-y0)*t;
+  const taper=1-.035*Math.cos(t*Math.PI);
+  for(let i=0;i<=segments;i++){
+   const a=i/segments*Math.PI*2;
+   const p=toAnchor(Math.cos(a)*rx*taper,y,Math.sin(a)*rz*taper);
+   vertices.push(p.x,p.y,p.z);
+   if(j<rows&&i<segments){const a0=j*(segments+1)+i,a1=a0+segments+1;indices.push(a0,a1,a0+1,a1,a1+1,a0+1);}
+  }
+ }
+ const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
+ const material=makeDmaFabricMaterial(color,"stretch-knit");material.side=THREE.DoubleSide;
+ const top=new THREE.Mesh(geo,material);top.name="DMA_RealCropTop";top.castShadow=true;top.receiveShadow=true;anchor.add(top);
+ const strapMat=makeDmaFabricMaterial(color,"stretch-knit");
+ const straps=[];
+ for(const side of [-1,1]){
+  const x=side*rx*.66,half=rx*.105;
+  const pts=[
+   toAnchor(x-half,y1,rz*.72),toAnchor(x+half,y1,rz*.72),
+   toAnchor(x+half,bounds.min.y+h*.865,rz*.34),toAnchor(x-half,bounds.min.y+h*.865,rz*.34)
+  ];
+  const sg=new THREE.BufferGeometry();sg.setAttribute("position",new THREE.Float32BufferAttribute(pts.flatMap(p=>[p.x,p.y,p.z]),3));sg.setIndex([0,2,1,0,3,2]);sg.computeVertexNormals();
+  const strap=new THREE.Mesh(sg,strapMat);strap.name="DMA_CropTop_Straps";strap.castShadow=true;anchor.add(strap);straps.push(strap);
+ }
+ return [top,...straps];
+}
 function makeSkinnedClothing(model,outfit){
  const garments=[];if(!model||!outfit)return garments;
  model.updateMatrixWorld(true);
@@ -383,9 +419,11 @@ function makeSkinnedClothing(model,outfit){
  };
  model.traverse(source=>{
   if(!source.isSkinnedMesh||source.userData.dmaCloth)return;
-  if(["tee","hoodie","tank","crop","jacket"].includes(outfit.top)){
-   addShell(source,outfit.top==="crop"?"crop":"torso",topColor,outfit.top==="crop"?.024:outfit.top==="hoodie"||outfit.top==="jacket"?.022:.017);
-   if(!["tank","crop"].includes(outfit.top))addShell(source,"sleeves",outfit.top==="hoodie"||outfit.top==="jacket"?accent:topColor,.019);
+  if(outfit.top==="crop"){
+   garments.push(...makeDmaCropTop(model,topColor));
+  }else if(["tee","hoodie","tank","jacket"].includes(outfit.top)){
+   addShell(source,"torso",topColor,outfit.top==="hoodie"||outfit.top==="jacket"?.022:.017);
+   if(outfit.top!=="tank")addShell(source,"sleeves",outfit.top==="hoodie"||outfit.top==="jacket"?accent:topColor,.019);
   }
   if(["pants","joggers","leggings"].includes(outfit.bottom))addShell(source,outfit.bottom,bottomColor,outfit.bottom==="joggers"?.022:.016);
   if(outfit.bottom==="shorts")addShell(source,"shorts",bottomColor,.018);
