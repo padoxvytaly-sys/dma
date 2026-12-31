@@ -220,7 +220,9 @@ function createDmaDancer(d){
  const boneInverses=bones.map(bone=>bone.matrixWorld.clone().invert());
  const skeleton=new THREE.Skeleton(bones,boneInverses);skeleton.update();
  skinnedLimbs.forEach(limb=>createSkinnedTube(root,skeleton,limb.a,limb.b,limb.material,limb.r0,limb.r1));
- return {root,rig:{root,pelvis,spine,chest,neck,head,legs,arms,skeleton,bones}};
+ const rig={root,pelvis,spine,chest,neck,head,legs,arms,skeleton,bones};
+ const clothingMeshes=d.outfit?makeAttachedClothing({traverse(fn){bones.forEach(fn);}},d.outfit):[];
+ return {root,rig,clothingPartCount:clothingMeshes.length,clothingMeshes};
 }
 function studioPlaybackTime(){const audio=$("studioAudio");if(audio?.src&&!audio.paused)return Number(audio.currentTime)||0;if(state.previewing)return state.previewStartTime+(performance.now()-state.previewStartedAt)/1000;return Number(audio?.currentTime)||0;}
 async function toggleStudioPreview(){const button=$("studioPreviewRender"),audio=$("studioAudio");if(state.previewing){state.previewing=false;audio?.pause();if(button)button.textContent="▶ Tester la chorégraphie en 3D";status("Aperçu arrêté.");return;}if(!state.steps.length&&!state.frames.length){status("Ajoute au moins un pas ou enregistre un placement avant de lancer le test.",true);return;}const firstTime=state.steps.length?Math.min(...state.steps.map(step=>Number(step.startTime)||0)):(state.frames.length?Number(state.frames[0].time)||0:0);state.previewing=true;state.previewStartTime=firstTime;state.previewStartedAt=performance.now();if(button)button.textContent="■ Arrêter le test";setView("3d");const ready=await init3D();if(!ready){state.previewing=false;if(button)button.textContent="▶ Tester la chorégraphie en 3D";return;}if(audio?.src){audio.currentTime=firstTime;try{await audio.play();}catch(e){status("Le test 3D est lancé, mais le navigateur a bloqué le son. Appuie sur Lecture dans le lecteur audio.",true);}}status("Test 3D en cours : mouvements et placements suivent la lecture.");}
@@ -271,6 +273,40 @@ function findClothingBones(model){
   rightShin:find(["rightleg","rightcalf","shinr","lowerlegr","rcalf"]),
   rightFoot:find(["rightfoot","footr","rfoot"])
  };
+}
+function makeAttachedClothing(model,outfit){
+ const parts=[];if(!model||!outfit)return parts;
+ const bones=findClothingBones(model);
+ const topColor=outfit.topColor||outfit.color||"#30384f";
+ const bottomColor=outfit.bottomColor||outfit.color||"#30384f";
+ const add=(parent,geometry,color,name,pos=[0,0,0],scale=null)=>{
+  if(!parent)return null;
+  const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color,roughness:.82,side:THREE.DoubleSide}));
+  mesh.name="DMA_Clothing_"+name;mesh.position.set(...pos);
+  if(scale)mesh.scale.set(...scale);
+  mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.dmaCloth=true;
+  parent.add(mesh);parts.push(mesh);return mesh;
+ };
+ const torso=bones.chest||bones.spine||bones.hips;
+ if(["tee","hoodie","tank","crop","jacket"].includes(outfit.top)&&torso){
+  const crop=outfit.top==="crop";
+  add(torso,new THREE.SphereGeometry(1,28,20),topColor,"top",[0,crop?-.015:.035,0],crop?[.225,.17,.155]:[.235,.255,.16]);
+  if(!["tank","crop"].includes(outfit.top)){
+   [bones.leftUpperArm,bones.rightUpperArm].forEach((b,i)=>add(b,new THREE.CylinderGeometry(.082,.07,.29,20),outfit.top==="hoodie"||outfit.top==="jacket"?(outfit.accentColor||topColor):topColor,"sleeve",[0,-.12,0]));
+  }
+ }
+ const leg=(upper,lower,color)=>{
+  if(upper)add(upper,new THREE.CylinderGeometry(.105,.085,.39,22),color,"leg-upper",[0,-.19,0]);
+  if(lower)add(lower,new THREE.CylinderGeometry(.078,.06,.37,22),color,"leg-lower",[0,-.18,0]);
+ };
+ if(["pants","joggers","leggings"].includes(outfit.bottom)){
+  leg(bones.leftThigh,bones.leftShin,bottomColor);leg(bones.rightThigh,bones.rightShin,bottomColor);
+ }else if(outfit.bottom==="shorts"){
+  [bones.leftThigh,bones.rightThigh].forEach(b=>add(b,new THREE.CylinderGeometry(.11,.085,.19,22),bottomColor,"shorts-leg",[0,-.085,0]));
+ }else if(outfit.bottom==="skirt"&&bones.hips){
+  add(bones.hips,new THREE.CylinderGeometry(.18,.31,.36,32,1,true),bottomColor,"skirt",[0,-.19,0]);
+ }
+ return parts;
 }
 function makeSkinnedClothing(model,outfit){
  const garments=[];if(!model||!outfit)return garments;
@@ -331,6 +367,7 @@ function makeSkinnedClothing(model,outfit){
   if(outfit.bottom==="shorts")addShell(source,"shorts",bottomColor,.018);
   if(outfit.bottom==="skirt")addShell(source,"skirt",bottomColor,.026);
  });
+ if(!garments.length)garments.push(...makeAttachedClothing(model,outfit));
  return garments;
 }
 function applyClothingToModel(model,dancer){
