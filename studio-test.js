@@ -483,7 +483,19 @@ const STEP_DANCE_CLIPS={
  "bounce":"Dance Bounce","running-man":"Dance Shuffle","v-step":"Dance Side Step","top-rock":"Dance Groove",
  "patty-duck":"Dance Groove","bart-simpson":"Dance Point","cabbage-patch":"Dance Groove","heel-toe":"Dance Twist",
  "body-wave":"Dance Sway","pas-glisse":"Dance Sway","pivot":"Dance Twist","tour":"Dance Twist","ondulation":"Dance Sway",
- "afro-rebond":"Dance Bounce","afro-lateral":"Dance Side Step","epaule":"Dance Sway","kpop-sync":"Dance Groove","kpop-arms":"Dance Point"
+ "afro-rebond":"Dance Bounce","afro-lateral":"Dance Side Step","epaule":"Dance Sway","kpop-sync":"Dance Groove","kpop-arms":"Dance Point",
+ "ballet-plie":"Dance Groove",
+ "ballet-tendu":"Dance Side Step",
+ "ballet-releve":"Dance Bounce",
+ "ballet-arabesque":"Dance Sway",
+ "ballet-pas-de-bourree":"Dance Shuffle",
+ "dancehall-skank":"Dance Groove",
+ "dancehall-dutty":"Dance Sway",
+ "dancehall-bogle":"Dance Bounce",
+ "dancehall-wine":"Dance Sway",
+ "break-six-step":"Dance Shuffle",
+ "break-coffee":"Dance Groove",
+ "jazz-grapevine":"Dance Side Step"
 };
 
 function buildHumanoidRig(model){
@@ -827,6 +839,18 @@ function update3DPose(t){
     rig.chest.rotation.z=wave*.13;rig.spine.rotation.z=alt*.09;
     arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*.24;a.rotation.x=(i===0?wave:alt)*.18;});
     left.rotation.x=wave*.08;right.rotation.x=alt*.08;break;
+   case "ballet-plie":{const bend=(1-Math.cos(beat))*.5;left.rotation.x=.12+bend*.48;right.rotation.x=.12+bend*.48;left.userData.knee.rotation.x=bend*.42;right.userData.knee.rotation.x=bend*.42;rig.root.position.y=-bend*.045;rig.spine.rotation.x=-bend*.025;arms.forEach((a,i)=>a.rotation.z=(i===0?-1:1)*(.34+bend*.08));break;}
+   case "ballet-tendu":{const e=Math.max(0,Math.sin(beat*.5)),f=Math.max(0,-Math.sin(beat*.5));left.rotation.x=-.04-e*.08;right.rotation.x=-.04-f*.08;left.rotation.z=.10+e*.08;right.rotation.z=-.10-f*.08;arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*.38;a.rotation.x=(i===0?1:-1)*.08;});break;}
+   case "ballet-releve":{const rise=(1-Math.cos(beat))*.5;rig.root.position.y=rise*.045;left.userData.ankle.rotation.x=-rise*.20;right.userData.ankle.rotation.x=-rise*.20;arms.forEach((a,i)=>a.rotation.z=(i===0?-1:1)*(.42+rise*.10));break;}
+   case "ballet-arabesque":{const lift=Math.max(0,Math.sin(beat*.5));right.rotation.x=-lift*.62;rig.spine.rotation.x=-lift*.18;rig.chest.rotation.x=-lift*.08;arms[0].rotation.z=-.72;arms[1].rotation.z=.22;break;}
+   case "ballet-pas-de-bourree":{left.rotation.x=wave*.20;right.rotation.x=alt*.20;left.rotation.z=wave*.12;right.rotation.z=alt*.12;rig.root.position.x=Math.sin(beat*1.5)*.045;arms.forEach((a,i)=>a.rotation.z=(i===0?-1:1)*(.34+(i===0?alt:wave)*.12));break;}
+   case "dancehall-skank":{left.rotation.x=wave*.30;right.rotation.x=alt*.30;left.userData.knee.rotation.x=Math.max(0,-wave)*.20;right.userData.knee.rotation.x=Math.max(0,-alt)*.20;rig.pelvis.rotation.y=wave*.12;rig.chest.rotation.z=alt*.08;arms.forEach((a,i)=>a.rotation.z=(i===0?-1:1)*(.28+(i===0?wave:alt)*.22));break;}
+   case "dancehall-dutty":{rig.pelvis.rotation.y=wave*.18;rig.pelvis.rotation.z=alt*.10;rig.chest.rotation.z=-wave*.10;rig.spine.rotation.x=soft*.06;left.rotation.x=wave*.10;right.rotation.x=alt*.10;arms.forEach((a,i)=>a.rotation.z=(i===0?-1:1)*(.32+(i===0?alt:wave)*.12));break;}
+   case "dancehall-bogle":{rig.root.position.x=wave*.045;rig.pelvis.rotation.y=wave*.14;left.rotation.x=wave*.24;right.rotation.x=alt*.24;arms.forEach((a,i)=>a.rotation.z=(i===0?-1:1)*(.24+(i===0?wave:alt)*.26));break;}
+   case "dancehall-wine":{rig.pelvis.rotation.y=wave*.22;rig.pelvis.rotation.z=alt*.12;rig.chest.rotation.z=-wave*.07;left.rotation.x=wave*.08;right.rotation.x=alt*.08;arms.forEach(a=>a.rotation.z=.40);break;}
+   case "break-six-step":{const phase=(progress*6)%6,slot=Math.floor(phase),u=phase-slot;rig.root.position.y=-.12;rig.pelvis.rotation.x=.55;rig.spine.rotation.x=.32;arms.forEach(a=>a.rotation.z=.85);left.rotation.x=(slot%2?-.35:.55)+u*.12;right.rotation.x=(slot%2?.55:-.35)-u*.12;left.rotation.z=Math.sin(phase*Math.PI/3)*.35;right.rotation.z=-Math.sin(phase*Math.PI/3)*.35;break;}
+   case "break-coffee":{rig.root.position.y=-.10;rig.pelvis.rotation.x=.38;rig.spine.rotation.x=.20;arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*.72;a.userData.elbow.rotation.x=.28;});left.rotation.x=wave*.42;right.rotation.x=alt*.42;break;}
+   case "jazz-grapevine":{const side=Math.sin(beat*.5);rig.root.position.x=side*.10;rig.pelvis.rotation.y=side*.10;left.rotation.x=wave*.22;right.rotation.x=alt*.22;left.rotation.z=wave*.14;right.rotation.z=alt*.14;arms.forEach((a,i)=>a.rotation.z=(i===0?-1:1)*(.38+Math.abs(side)*.12));break;}
    default:
     rig.root.position.y=Math.abs(wave)*.025;
     rig.pelvis.rotation.y=soft*.06;
@@ -938,7 +962,19 @@ const BASE_STEPS=[
 {id:"afro-lateral",name:"Déplacement latéral afro",category:"Afro",level:"Intermédiaire",duration:4,description:"Déplacement de côté avec transfert d’appuis.",move:[.12,0],symbol:"⇢"},
 {id:"epaule",name:"Jeu d’épaules",category:"Afro",level:"Débutant",duration:4,description:"Alterner les épaules en rythme.",move:[0,0],symbol:"↕"},
 {id:"kpop-sync",name:"Pas synchronisé",category:"K-pop",level:"Débutant",duration:4,description:"Répéter une combinaison simple et précise à l’unisson.",move:[0,-.08],symbol:"✦"},
-{id:"kpop-arms",name:"Gestes des bras",category:"K-pop",level:"Débutant",duration:4,description:"Enchaîner des positions de bras nettes sur les temps.",move:[0,0],symbol:"✧"}
+{id:"kpop-arms",name:"Gestes des bras",category:"K-pop",level:"Débutant",duration:4,description:"Enchaîner des positions de bras nettes sur les temps.",move:[0,0],symbol:"✧"},
+{id:"ballet-plie",name:"Plié",category:"Classique",level:"Intermédiaire",duration:4,description:"Fléchir les genoux dans l’axe des pieds, buste vertical, puis remonter.",move:[0,0],symbol:"⌄"},
+{id:"ballet-tendu",name:"Battement tendu",category:"Classique",level:"Intermédiaire",duration:4,description:"Allonger une jambe au sol jusqu’à la pointe, puis refermer avec contrôle.",move:[0,0],symbol:"➝"},
+{id:"ballet-releve",name:"Relevé",category:"Classique",level:"Intermédiaire",duration:4,description:"Monter sur demi-pointes en gardant l’axe et redescendre.",move:[0,0],symbol:"↑"},
+{id:"ballet-arabesque",name:"Préparation arabesque",category:"Classique",level:"Intermédiaire",duration:4,description:"Allonger une jambe vers l’arrière et incliner légèrement le buste en opposition.",move:[0,0],symbol:"⌁"},
+{id:"ballet-pas-de-bourree",name:"Pas de bourrée",category:"Classique",level:"Intermédiaire",duration:4,description:"Enchaîner trois petits transferts d’appuis avec précision.",move:[0,0],symbol:"⋯"},
+{id:"dancehall-skank",name:"Skank",category:"Dancehall",level:"Intermédiaire",duration:4,description:"Alterner les appuis avec une flexion souple et un balancement naturel des bras.",move:[0,0],symbol:"↔"},
+{id:"dancehall-dutty",name:"Dutty wine – préparation",category:"Dancehall",level:"Intermédiaire",duration:4,description:"Préparer un groove circulaire du buste et des épaules, amplitude modérée.",move:[0,0],symbol:"⟳"},
+{id:"dancehall-bogle",name:"Bogle groove",category:"Dancehall",level:"Intermédiaire",duration:4,description:"Alterner les transferts de poids et les accents du haut du corps.",move:[0,0],symbol:"✦"},
+{id:"dancehall-wine",name:"Waistline groove",category:"Dancehall",level:"Intermédiaire",duration:4,description:"Dessiner un mouvement circulaire contrôlé du bassin en gardant les appuis stables.",move:[0,0],symbol:"⟳"},
+{id:"break-six-step",name:"Six-step",category:"Breakdance",level:"Intermédiaire",duration:4,description:"Enchaîner six appuis circulaires au sol ; nécessite une animation au sol dédiée.",move:[0,0],symbol:"↻"},
+{id:"break-coffee",name:"Coffee grinder – préparation",category:"Breakdance",level:"Intermédiaire",duration:4,description:"Préparer un passage bas avec transfert d’appui ; version sans rotation complète.",move:[0,0],symbol:"↻"},
+{id:"jazz-grapevine",name:"Grapevine",category:"Modern jazz",level:"Intermédiaire",duration:4,description:"Pas de côté, croisé derrière, pas de côté puis rassemblement.",move:[0,0],symbol:"⇢"}
 ];
 
 const EXTRA_STYLE_STEPS=(()=>{
