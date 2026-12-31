@@ -131,7 +131,17 @@ body{background:#0b1120}
 .studio-step-reference{font-size:.8rem}
 @media(max-width:600px){.studio-step-card{align-items:flex-start}.studio-step-actions{min-width:72px}}
 </style>
-</head>
+\n<style id="studio-clothing-ui">
+.studio-clothing-panel{margin-top:20px;padding:16px;border:1px solid rgba(148,163,184,.25);border-radius:15px;background:rgba(15,23,42,.55)}
+.studio-clothing-panel h3{margin:4px 0 8px}.studio-clothing-panel h4{margin:15px 0 8px}
+.studio-clothing-panel select{width:100%;padding:10px;border-radius:9px;background:#0b1120;color:#fff;border:1px solid #39445b}
+.studio-clothing-color-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0}
+.studio-clothing-color-row input{width:58px;height:38px;border:0;background:transparent}
+.studio-clothing-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.studio-clothing-grid button{min-height:42px;padding:9px;border:1px solid rgba(148,163,184,.3);border-radius:9px;background:#202b42;color:#fff}
+.studio-clothing-grid button.active{border-color:#c4a7ff;background:#493477}
+#studioClothingReset{margin-top:12px}
+</style>\n</head>
 
 <body>
   <header class="header">
@@ -502,6 +512,44 @@ body{background:#0b1120}
                   <option value="man-average">Homme</option>
                 </select>
                 <p id="studioCharacterStatus" class="status-message">Les personnages représentent les placements choisis sur la scène.</p>
+
+                <section class="studio-clothing-panel">
+                  <h3>👕 Atelier vêtements</h3>
+                  <p class="status-message">Sélectionne un danseur, puis compose sa tenue. Les vêtements sont appliqués au mannequin 3D.</p>
+                  <label for="studioClothingTarget">Danseur à habiller</label>
+                  <select id="studioClothingTarget"><option value="">Ajoute d'abord un danseur</option></select>
+                  <div class="studio-clothing-color-row"><label for="studioClothingColor">Couleur du vêtement</label><input id="studioClothingColor" type="color" value="#6545a8"></div>
+                  <h4>Hauts</h4>
+                  <div class="studio-clothing-grid">
+                    <button type="button" class="studio-clothing-card" data-clothing="tee">T-shirt</button>
+                    <button type="button" class="studio-clothing-card" data-clothing="hoodie">Sweat à capuche</button>
+                    <button type="button" class="studio-clothing-card" data-clothing="tank">Débardeur</button>
+                    <button type="button" class="studio-clothing-card" data-clothing="crop">Crop top</button>
+                    <button type="button" class="studio-clothing-card" data-clothing="jacket">Veste de scène</button>
+                  </div>
+                  <h4>Bas</h4>
+                  <div class="studio-clothing-grid">
+                    <button type="button" class="studio-clothing-card" data-clothing="pants">Pantalon</button>
+                    <button type="button" class="studio-clothing-card" data-clothing="joggers">Jogging</button>
+                    <button type="button" class="studio-clothing-card" data-clothing="leggings">Legging</button>
+                    <button type="button" class="studio-clothing-card" data-clothing="shorts">Short</button>
+                    <button type="button" class="studio-clothing-card" data-clothing="skirt">Jupe</button>
+                    <button type="button" class="studio-clothing-card" data-clothing="sneakers">Baskets</button>
+                  </div>
+                  <h4>Tenues par style</h4>
+                  <div class="studio-clothing-grid">
+                    <button type="button" class="studio-dance-outfit" data-outfit="hiphop">Hip-hop</button>
+                    <button type="button" class="studio-dance-outfit" data-outfit="street">Street dance</button>
+                    <button type="button" class="studio-dance-outfit" data-outfit="kpop">K-pop</button>
+                    <button type="button" class="studio-dance-outfit" data-outfit="contemporary">Contemporain</button>
+                    <button type="button" class="studio-dance-outfit" data-outfit="lyrical">Lyrical</button>
+                    <button type="button" class="studio-dance-outfit" data-outfit="jazz">Modern jazz</button>
+                    <button type="button" class="studio-dance-outfit" data-outfit="ballet">Classique</button>
+                    <button type="button" class="studio-dance-outfit" data-outfit="afro">Afro</button>
+                  </div>
+                  <button id="studioClothingReset" type="button" class="secondary-button">Retirer la tenue</button>
+                  <p id="studioClothingStatus" class="status-message" role="status">Ajoute un danseur pour commencer.</p>
+                </section>
 
               </div>
             </aside>
