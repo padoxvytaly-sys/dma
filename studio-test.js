@@ -18,7 +18,7 @@ function startDrag(e){if(!state.editable||state.view!=="2d")return;e.preventDefa
 function moveDrag(e){if(!drag)return;const rect=$("studioStage2D").getBoundingClientRect();drag.d.x=Math.max(.04,Math.min(.96,(e.clientX-rect.left)/rect.width));drag.d.y=Math.max(.08,Math.min(.92,(e.clientY-rect.top)/rect.height));drag.node.style.left=(drag.d.x*100)+"%";drag.node.style.top=(drag.d.y*100)+"%";render3D();}
 function endDrag(e){if(drag){drag.node.removeEventListener("pointermove",moveDrag);drag=null;}}
 function makeFrame(){return {time:Number($("studioAudio").currentTime)||0,positions:state.dancers.map(d=>({id:d.id,x:d.x,y:d.y}))};}
-function saveFrame(){if(!state.editable)return;const frame=makeFrame();const at=state.frames.findIndex(f=>Math.abs(f.time-frame.time)<.15);if(at>=0)state.frames[at]=frame;else state.frames.push(frame);state.frames.sort((a,b)=>a.time-b.time);renderFrames();status("Position enregistrée à "+timeLabel(frame.time)+".");}
+async function saveFrame(){if(!state.editable)return;const frame=makeFrame();const at=state.frames.findIndex(f=>Math.abs(f.time-frame.time)<.15);if(at>=0)state.frames[at]=frame;else state.frames.push(frame);state.frames.sort((a,b)=>a.time-b.time);renderFrames();status("Position ajoutée à "+timeLabel(frame.time)+" ; sauvegarde de la chorégraphie…");await saveProject(false);}
 function renderFrames(){$("studioKeyframes").innerHTML="";state.frames.forEach((f,i)=>{const b=document.createElement("button");b.className="studio-keyframe";b.type="button";b.textContent="Position "+(i+1)+" · "+timeLabel(f.time);b.addEventListener("click",()=>{applyFrame(f);$("studioAudio").currentTime=f.time;});$("studioKeyframes").appendChild(b);});}
 function applyFrame(frame){frame.positions.forEach(p=>{const d=state.dancers.find(x=>x.id===p.id);if(d){d.x=p.x;d.y=p.y;}});drawDancers();}
 function updateAt(t){if(!state.frames.length)return;let before=state.frames[0],after=state.frames[state.frames.length-1];for(let i=0;i<state.frames.length;i++){if(state.frames[i].time<=t)before=state.frames[i];if(state.frames[i].time>=t){after=state.frames[i];break;}}const span=after.time-before.time,ratio=span>0?Math.max(0,Math.min(1,(t-before.time)/span)):0;state.dancers.forEach(d=>{const a=before.positions.find(p=>p.id===d.id),b=after.positions.find(p=>p.id===d.id);if(a&&b){d.x=a.x+(b.x-a.x)*ratio;d.y=a.y+(b.y-a.y)*ratio;}});document.querySelectorAll(".studio-avatar").forEach(el=>{const d=state.dancers.find(x=>x.id===el.dataset.id);if(d){el.style.left=(d.x*100)+"%";el.style.top=(d.y*100)+"%";}});sync3DPositions();}
@@ -43,8 +43,18 @@ async function init3D(){
    state.camera=new THREE.PerspectiveCamera(36,1,.1,100);
    state.camera.position.set(0,3.7,5.6);
    state.camera.lookAt(0,0.95,0);
-   state.renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
-   state.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+   // Crée un contexte WebGL2 léger, puis le transmet à Three.js.
+   // Le test et le rendu partagent le même canvas/contexte : pas de contexte de test perdu.
+   const canvas=document.createElement("canvas");
+   let gl=null;
+   try{
+    gl=canvas.getContext("webgl2",{alpha:false,antialias:false,depth:true,stencil:false,powerPreference:"low-power",failIfMajorPerformanceCaveat:false,preserveDrawingBuffer:false});
+   }catch(contextError){console.warn("WebGL2 indisponible :",contextError);}
+   if(!gl)throw new Error("Ce navigateur ou cet appareil ne fournit pas de contexte WebGL 2. Essaie un navigateur à jour avec l’accélération graphique activée.");
+   state.renderer=new THREE.WebGLRenderer({canvas,context:gl,antialias:false,alpha:false,powerPreference:"low-power"});
+   state.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+   canvas.addEventListener("webglcontextlost",event=>{event.preventDefault();if(state.animation)cancelAnimationFrame(state.animation);state.animation=null;status("La connexion graphique 3D a été interrompue. Reviens en 2D puis réessaie la vue 3D.",true);});
+   canvas.addEventListener("webglcontextrestored",()=>{status("Contexte graphique rétabli. Réessaie la vue 3D.");});
    mount.replaceChildren(state.renderer.domElement);
    state.scene.add(new THREE.HemisphereLight(0xffffff,0x405070,2));
    const light=new THREE.DirectionalLight(0xffffff,2);
