@@ -1388,6 +1388,9 @@ $("studioDanceAnimation")?.addEventListener("change",e=>selectDanceAnimation(e.t
 $("studioClothingTarget")?.addEventListener("change",()=>{const d=state.dancers.find(x=>x.id===$("studioClothingTarget").value);document.querySelectorAll(".studio-clothing-card").forEach(b=>b.classList.toggle("active",!!d?.outfit&&Object.values(d.outfit).includes(b.dataset.clothing)));});
 $("studioClothingColor")?.addEventListener("change",e=>{const d=state.dancers.find(x=>x.id===$("studioClothingTarget")?.value);if(d?.outfit){d.outfit.color=e.target.value;render3D();}});
 $("studioClothingReset")?.addEventListener("click",resetClothing);
+document.querySelectorAll(".studio-clothing-card").forEach(button=>button.addEventListener("click",()=>applyClothingItem(button.dataset.clothing)));
+document.querySelectorAll(".studio-dance-outfit").forEach(button=>button.addEventListener("click",()=>applyDanceOutfit(button.dataset.outfit)));
+
 renderStepLibrary();
 renderAddedSteps();
 $("studioStepCategory")?.addEventListener("change",renderStepLibrary);
