@@ -474,12 +474,12 @@ async function loadBuiltInCharacter(kind){
   }catch(animationError){console.warn("Bibliothèque de danse indisponible",animationError);}
   state.characterTemplate=body.scene;
   state.characterAnimations=clips;
-  state.selectedDanceIndex=Math.max(0,clips.findIndex(clip=>/Dance Groove/i.test(clip.name||"")));
+  state.selectedDanceIndex=0;
   state.characterModelUrl=url;
   populateDanceAnimations();
   render3D();
   if(label)label.textContent="Personnage humain 3D chargé · squelette vérifié : 65 os · "+skinnedMeshes+" maillage(s) articulé(s).";
-  $("studioDanceStatus").textContent=clips.some(clip=>/^Dance/i.test(clip.name||""))?"Personnage prêt : clips de danse chargés et synchronisés avec la chronologie.":"Personnage prêt ; animations de danse externes indisponibles, mouvements intégrés utilisés en secours.";
+  $("studioDanceStatus").textContent=clips.length?"Personnage prêt : clips disponibles listés, sans remplacement générique des pas.":"Personnage prêt, mais aucun clip dédié disponible ; aucun pas générique ne sera joué.";
  }catch(e){
   console.error("Chargement du personnage DMA impossible",e);
   if(label)label.textContent="Chargement du modèle 65 os impossible : "+e.message;
@@ -488,29 +488,6 @@ async function loadBuiltInCharacter(kind){
  }
 }
 async function loadCharacterModel(file){if(!file)return;if(!/\.(glb|gltf)$/i.test(file.name)){status("Choisis un fichier .glb ou .gltf.",true);return;}if(!GLTFLoaderClass){const ready=await init3D();if(!ready||!GLTFLoaderClass){$("studioCharacterStatus").textContent="Le moteur 3D n’a pas pu démarrer. Ouvre la vue 3D pour lire le détail dans le message du studio.";return;}}const label=$("studioCharacterStatus");label.textContent="Chargement et vérification du personnage…";try{const loader=new GLTFLoaderClass();const data=await file.arrayBuffer();const gltf=await new Promise((resolve,reject)=>loader.parse(data,"",resolve,reject));if(!gltf.scene)throw new Error("Le fichier ne contient pas de scène 3D.");state.characterTemplate=gltf.scene;state.characterAnimations=gltf.animations||[];state.selectedDanceIndex=0;state.characterModelUrl=file.name;populateDanceAnimations();render3D();label.textContent="Personnage chargé : "+file.name+" · "+(state.characterAnimations.length?state.characterAnimations.length+" animation(s) intégrée(s)":"aucun clip d’animation détecté")+". Le modèle reste chargé dans cette session.";if(state.characterAnimations.length){$("studioDanceStatus").textContent="Choisis une animation : elle se répétera en boucle et suivra le temps de la musique.";}else{$("studioDanceStatus").textContent="Ce modèle ne contient aucun mouvement. Importe un modèle riggé avec des animations de danse pour qu’il puisse réellement danser.";}status("Modèle 3D importé. "+(state.characterAnimations.length?"Sélectionne un mouvement de danse.":"Aucune animation de danse intégrée : il faut ajouter un modèle animé."));}catch(e){label.textContent="Import impossible : "+e.message;status("Le modèle 3D n’a pas pu être lu.",true);}}
-const STEP_DANCE_CLIPS={
- "step-touch":"Dance Side Step","marche-rythmee":"Dance Groove","pas-chasse":"Dance Shuffle","pas-cote":"Dance Side Step",
- "bounce":"Dance Bounce","running-man":"Dance Shuffle","v-step":"Dance Side Step","top-rock":"Dance Groove",
- "patty-duck":"Dance Groove","bart-simpson":"Dance Point","cabbage-patch":"Dance Groove","heel-toe":"Dance Twist",
- "body-wave":"Dance Sway","pas-glisse":"Dance Sway","pivot":"Dance Twist","tour":"Dance Twist","ondulation":"Dance Sway",
- "afro-rebond":"Dance Bounce","afro-lateral":"Dance Side Step","epaule":"Dance Sway","kpop-sync":"Dance Groove","kpop-arms":"Dance Point",
- "ballet-plie":"Dance Groove",
- "ballet-tendu":"Dance Side Step",
- "ballet-releve":"Dance Bounce",
- "ballet-arabesque":"Dance Sway",
- "ballet-pas-de-bourree":"Dance Shuffle",
- "dancehall-skank":"Dance Groove",
- "dancehall-dutty":"Dance Sway",
- "dancehall-bogle":"Dance Bounce",
- "dancehall-wine":"Dance Sway",
- "break-six-step":"Dance Shuffle",
- "break-coffee":"Dance Groove",
- "jazz-grapevine":"Dance Side Step",
- "ballet-echappe":"Dance Bounce","ballet-developpe":"Dance Sway",
- "dancehall-rockaway":"Dance Groove","dancehall-gully-creep":"Dance Groove",
- "jazz-square":"Dance Side Step","jazz-kick-ball-change":"Dance Shuffle"
-};
-
 function buildHumanoidRig(model){
  const bones=[];model.traverse(n=>{if(n.isBone)bones.push(n);});
  const find=(re)=>bones.find(b=>re.test((b.name||"").toLowerCase()))||null;
