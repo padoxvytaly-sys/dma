@@ -221,7 +221,7 @@ function createDmaDancer(d){
  const skeleton=new THREE.Skeleton(bones,boneInverses);skeleton.update();
  skinnedLimbs.forEach(limb=>createSkinnedTube(root,skeleton,limb.a,limb.b,limb.material,limb.r0,limb.r1));
  const rig={root,pelvis,spine,chest,neck,head,legs,arms,skeleton,bones};
- const clothingMeshes=d.outfit?makeAttachedClothing({traverse(fn){bones.forEach(fn);}},d.outfit):[];
+ const clothingMeshes=[]; // Le mannequin de secours ne reçoit pas de primitives présentées comme du textile réaliste.
  return {root,rig,clothingPartCount:clothingMeshes.length,clothingMeshes};
 }
 function studioPlaybackTime(){const audio=$("studioAudio");if(audio?.src&&!audio.paused)return Number(audio.currentTime)||0;if(state.previewing)return state.previewStartTime+(performance.now()-state.previewStartedAt)/1000;return Number(audio?.currentTime)||0;}
@@ -308,6 +308,20 @@ function makeAttachedClothing(model,outfit){
  }
  return parts;
 }
+function makeDmaFabricMaterial(color,kind="fabric"){
+ const canvas=document.createElement("canvas");canvas.width=128;canvas.height=128;
+ const ctx=canvas.getContext("2d");
+ ctx.fillStyle=color;ctx.fillRect(0,0,128,128);
+ // Trame textile fine et discrète, répétée dans les deux directions.
+ ctx.globalAlpha=.12;
+ for(let y=0;y<128;y+=4){ctx.fillStyle=y%8?"#ffffff":"#20242b";ctx.fillRect(0,y,128,1);}
+ for(let x=0;x<128;x+=4){ctx.fillStyle=x%8?"#ffffff":"#20242b";ctx.fillRect(x,0,1,128);}
+ ctx.globalAlpha=1;
+ const texture=new THREE.CanvasTexture(canvas);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+ texture.repeat.set(2,2);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;
+ const material=new THREE.MeshStandardMaterial({color:0xffffff,map:texture,roughness:kind==="satin"?.48:.88,metalness:0,side:THREE.DoubleSide});
+ material.name="DMA_Fabric_"+kind;return material;
+}
 function makeSkinnedClothing(model,outfit){
  const garments=[];if(!model||!outfit)return garments;
  model.updateMatrixWorld(true);
@@ -343,7 +357,7 @@ function makeSkinnedClothing(model,outfit){
   if(n)for(let i=0;i<p.count;i++){const normal=new THREE.Vector3().fromBufferAttribute(n,i).normalize(),v=new THREE.Vector3().fromBufferAttribute(p,i).addScaledVector(normal,extra);p.setXYZ(i,v.x,v.y,v.z);}
   p.needsUpdate=true;geometry.computeVertexNormals();
   const flowing=region==="skirt";
-  const material=new THREE.MeshStandardMaterial({color,roughness:flowing?.78:.9,metalness:0,side:THREE.DoubleSide});
+  const material=makeDmaFabricMaterial(color,flowing?"flowing":"woven");
   material.onBeforeCompile=shader=>{
    shader.uniforms.uDmaClothTime={value:0};shader.vertexShader="uniform float uDmaClothTime;\n"+shader.vertexShader;
    const sway=flowing?".018":region==="sleeves"?".004":".001";
@@ -367,7 +381,7 @@ function makeSkinnedClothing(model,outfit){
   if(outfit.bottom==="shorts")addShell(source,"shorts",bottomColor,.018);
   if(outfit.bottom==="skirt")addShell(source,"skirt",bottomColor,.026);
  });
- if(!garments.length)garments.push(...makeAttachedClothing(model,outfit));
+ // Pas de faux vêtements en primitives : si le modèle ne permet pas une pièce skinnée, on le signale.
  return garments;
 }
 function applyClothingToModel(model,dancer){
