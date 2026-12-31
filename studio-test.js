@@ -544,13 +544,17 @@ function update3DPose(t){
   .sort((a,b)=>Number(b.startTime||0)-Number(a.startTime||0))[0]||null;
  state.avatarParts.forEach((avatar,index)=>{
   if(avatar?.mixer&&!avatar?.rig){
+   // Aucun clip générique ne doit remplacer un pas demandé.
+   // Un personnage sans rig pilotable ne joue un pas que si un clip dédié
+   // est explicitement fourni avec ce pas (animationName / clipName).
    const isVirtualLift=activeStep?.category==="Portés & figures";
    const participates=!isVirtualLift||index<Math.max(2,Number(activeStep.participantCount)||2);
-   const wanted=activeStep?(participates?(STEP_DANCE_CLIPS[activeStep.motionKey||activeStep.baseId]||"Dance Groove"):"Idle"):"Idle";
-   const clip=state.characterAnimations.find(c=>(c.name||"").toLowerCase()===wanted.toLowerCase())
-    ||(activeStep?state.characterAnimations.find(c=>/^dance/i.test(c.name||"")):null)
-    ||state.characterAnimations.find(c=>/idle/i.test(c.name||""))
-    ||state.characterAnimations[0];
+   const requestedName=activeStep?(activeStep.animationName||activeStep.clipName||""):"Idle";
+   const clip=activeStep
+    ?(participates&&requestedName
+      ?state.characterAnimations.find(c=>(c.name||"").toLowerCase()===String(requestedName).toLowerCase())
+      :null)
+    :state.characterAnimations.find(c=>/^idle$/i.test(c.name||""));
    if(clip){
     if(avatar.activeClipName!==clip.name){
      avatar.mixer.stopAllAction();
@@ -559,6 +563,9 @@ function update3DPose(t){
     }
     const localTime=activeStep?Math.max(0,t-Number(activeStep.startTime||0)):Math.max(0,t);
     avatar.mixer.setTime((localTime+(activeStep?.motionKey==="domino-wave"?index*.28:0))%Math.max(.001,clip.duration));
+   }else{
+    avatar.mixer.stopAllAction();
+    avatar.activeClipName=null;
    }
    return;
   }
