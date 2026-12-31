@@ -346,7 +346,7 @@ function makeSkinnedClothing(model,outfit){
   const selected=[],point=new THREE.Vector3(),world=new THREE.Vector3();
   const rules={
    torso:p=>p.y>=.615&&p.y<=.865&&Math.abs(p.x)<=width*.225,
-   crop:p=>p.y>=.675&&p.y<=.815&&Math.abs(p.x)<=width*.225,
+   crop:p=>p.y>=.685&&p.y<=.795&&Math.abs(p.x)<=width*.185,
    sleeves:p=>p.y>=.635&&p.y<=.855&&Math.abs(p.x)>width*.205&&Math.abs(p.x)<=width*.46,
    pants:p=>p.y>=.035&&p.y<=.555&&Math.abs(p.x)<=width*.455,
    joggers:p=>p.y>=.035&&p.y<=.555&&Math.abs(p.x)<=width*.455,
@@ -384,7 +384,7 @@ function makeSkinnedClothing(model,outfit){
  model.traverse(source=>{
   if(!source.isSkinnedMesh||source.userData.dmaCloth)return;
   if(["tee","hoodie","tank","crop","jacket"].includes(outfit.top)){
-   addShell(source,outfit.top==="crop"?"crop":"torso",topColor,outfit.top==="hoodie"||outfit.top==="jacket"?.022:.017);
+   addShell(source,outfit.top==="crop"?"crop":"torso",topColor,outfit.top==="crop"?.024:outfit.top==="hoodie"||outfit.top==="jacket"?.022:.017);
    if(!["tank","crop"].includes(outfit.top))addShell(source,"sleeves",outfit.top==="hoodie"||outfit.top==="jacket"?accent:topColor,.019);
   }
   if(["pants","joggers","leggings"].includes(outfit.bottom))addShell(source,outfit.bottom,bottomColor,outfit.bottom==="joggers"?.022:.016);
