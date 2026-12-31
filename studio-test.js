@@ -396,10 +396,13 @@ function render3D(){
    model.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;if(node.material){const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(mat=>{if(mat){mat.needsUpdate=true;}});}}});
    g.add(model);
    g.updateMatrixWorld(true);model.updateMatrixWorld(true);
+   // Les vêtements sont générés sur la copie du mannequin après sa mise à l'échelle.
+   // Ils réutilisent exactement le squelette du modèle afin de suivre ses articulations.
+   const clothing=applyClothingToModel(model,d);
    const mixer=new THREE.AnimationMixer(model);
    const idle=state.characterAnimations.find(clip=>/idle/i.test(clip.name||""))||state.characterAnimations[0];
    if(idle)mixer.clipAction(idle).reset().play();
-   avatar={root:model,mixer,activeClipName:idle?.name||"",rig:buildHumanoidRig(model)};
+   avatar={root:model,mixer,activeClipName:idle?.name||"",rig:buildHumanoidRig(model),clothingPartCount:clothing.count,clothingMeshes:clothing.meshes};
    state.mixers.push(mixer);
   }else{
    avatar=createDmaDancer(d);g.add(avatar.root);
