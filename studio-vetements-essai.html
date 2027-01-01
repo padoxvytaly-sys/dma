@@ -94,7 +94,7 @@ function pinTop(){hip.updateWorldMatrix(true,false);const center=hip.getWorldPos
 function collide(p,center,q,inv,segments){_local.copy(p).sub(center).applyQuaternion(inv);const rx=.255,ry=.20,rz=.225,d=(_local.x/rx)**2+(_local.y/ry)**2+(_local.z/rz)**2;if(d<1.04){_local.multiplyScalar(1.025/Math.sqrt(Math.max(d,.001))).applyQuaternion(q).add(center);p.copy(_local)}for(const seg of segments){const ax=seg.a.x,ay=seg.a.y,az=seg.a.z,dx=seg.b.x-ax,dy=seg.b.y-ay,dz=seg.b.z-az,den=dx*dx+dy*dy+dz*dz;if(den<1e-8)continue;const t=THREE.MathUtils.clamp(((p.x-ax)*dx+(p.y-ay)*dy+(p.z-az)*dz)/den,0,1),cx=ax+dx*t,cy=ay+dy*t,cz=az+dz*t,ex=p.x-cx,ey=p.y-cy,ez=p.z-cz,dist2=ex*ex+ey*ey+ez*ez,rr=seg.r;if(dist2<rr*rr&&dist2>1e-10){const f=(rr+.025)/Math.sqrt(dist2);p.set(cx+ex*f,cy+ey*f,cz+ez*f)}else if(dist2<=1e-10){p.x=cx+rr+.025;p.y=cy;p.z=cz}}}
 
 /* Collision avec la peau : triangles du SkinnedMesh, recalculés depuis la pose courante. */
-let skinCollisionMeshes=[],skinGrid=new Map(),skinCell=.075,skinCollisionReady=false;
+let skinCollisionMeshes=[],skinGrid=new Map(),skinCell=.10,skinCollisionReady=false;
 const skinA=new THREE.Vector3(),skinB=new THREE.Vector3(),skinC=new THREE.Vector3(),skinClosest=new THREE.Vector3(),skinNormal=new THREE.Vector3(),skinCentroid=new THREE.Vector3(),skinWorldCenter=new THREE.Vector3();
 function prepareSkinCollision(){
  skinCollisionMeshes=[];
@@ -136,13 +136,13 @@ function updateSkinCollision(){
 function collideWithSkin(point){
  if(!skinCollisionReady||!skinGrid.size)return;
  const key=cellKey(point.x,point.y,point.z),parts=key.split(',').map(Number);let best=Infinity,bestPoint=null,bestNormal=null;
- for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++)for(let oz=-1;oz<=1;oz++){
+ for(let ox=-2;ox<=2;ox++)for(let oy=-2;oy<=2;oy++)for(let oz=-2;oz<=2;oz++){
   const list=skinGrid.get((parts[0]+ox)+','+(parts[1]+oy)+','+(parts[2]+oz));if(!list)continue;
   for(const tri of list){
    skinA.copy(tri.a);skinB.copy(tri.b);skinC.copy(tri.c);
    skinClosest.copy(point);THREE.Triangle.getBarycoord(skinClosest,skinA,skinB,skinC,new THREE.Vector3());
    const triangle=new THREE.Triangle(skinA,skinB,skinC);triangle.closestPointToPoint(point,skinClosest);
-   const d2=point.distanceToSquared(skinClosest);if(d2>best||d2>0.0064)continue;
+   const d2=point.distanceToSquared(skinClosest);if(d2>best||d2>0.0625)continue;
    skinNormal.subVectors(skinB,skinA).cross(new THREE.Vector3().subVectors(skinC,skinA)).normalize();
    skinCentroid.copy(skinA).add(skinB).add(skinC).multiplyScalar(1/3);
    if(skinNormal.dot(skinCentroid.clone().sub(skinWorldCenter))<0)skinNormal.negate();
@@ -152,11 +152,11 @@ function collideWithSkin(point){
  }
  if(bestPoint&&bestNormal){
   const signed=bestNormal.dot(new THREE.Vector3().subVectors(point,bestPoint));
-  point.addScaledVector(bestNormal,Math.max(0,.034-signed));
+  point.addScaledVector(bestNormal,Math.max(0,.045-signed));
  }
 }
 
-function simulate(dt,time){const h=Math.min(.022,Math.max(.008,dt));pinTop();updateSkinCollision();const center=hip.getWorldPosition(v()),q=hip.getWorldQuaternion(new THREE.Quaternion()),inv=q.clone().invert(),segments=[];for(const item of legBones){const a=item.parent.getWorldPosition(v()),b=item.bone.getWorldPosition(v());segments.push({a,b,r:item.r})}for(const p of particles){if(p.pin)continue;const vx=(p.p.x-p.old.x)*.978,vy=(p.p.y-p.old.y)*.978,vz=(p.p.z-p.old.z)*.978;p.old.copy(p.p);p.p.x+=vx;p.p.y+=vy-9.81*h*h;p.p.z+=vz;const gust=Math.sin(time*2.4+p.angle*1.7+p.t*3)+.45*Math.sin(time*5.1+p.angle*3.2),force=(5+gust*2.2)*(wind/100)*(.45+p.t*.9)*h*h;p.p.x+=windDir.x*force;p.p.z+=windDir.y*force}for(let k=0;k<5;k++){for(const c of constraints){const a=particles[c.a],b=particles[c.b],dx=b.p.x-a.p.x,dy=b.p.y-a.p.y,dz=b.p.z-a.p.z,len=Math.sqrt(dx*dx+dy*dy+dz*dz);if(len<1e-7)continue;const f=(len-c.rest)/len*c.stiff*.5,ox=dx*f,oy=dy*f,oz=dz*f;if(!a.pin){a.p.x+=ox;a.p.y+=oy;a.p.z+=oz}if(!b.pin){b.p.x-=ox;b.p.y-=oy;b.p.z-=oz}}for(const p of particles)if(!p.pin)collide(p,center,q,inv,segments)}for(let pass=0;pass<3;pass++)for(const p of particles)if(!p.pin){collide(p,center,q,inv,segments);collideWithSkin(p.p)}}
+function simulate(dt,time){const h=Math.min(.022,Math.max(.008,dt));pinTop();updateSkinCollision();const center=hip.getWorldPosition(v()),q=hip.getWorldQuaternion(new THREE.Quaternion()),inv=q.clone().invert(),segments=[];for(const item of legBones){const a=item.parent.getWorldPosition(v()),b=item.bone.getWorldPosition(v());segments.push({a,b,r:item.r})}for(const p of particles){if(p.pin)continue;const vx=(p.p.x-p.old.x)*.978,vy=(p.p.y-p.old.y)*.978,vz=(p.p.z-p.old.z)*.978;p.old.copy(p.p);p.p.x+=vx;p.p.y+=vy-9.81*h*h;p.p.z+=vz;const gust=Math.sin(time*2.4+p.angle*1.7+p.t*3)+.45*Math.sin(time*5.1+p.angle*3.2),force=(5+gust*2.2)*(wind/100)*(.45+p.t*.9)*h*h;p.p.x+=windDir.x*force;p.p.z+=windDir.y*force}for(let k=0;k<5;k++){for(const c of constraints){const a=particles[c.a],b=particles[c.b],dx=b.p.x-a.p.x,dy=b.p.y-a.p.y,dz=b.p.z-a.p.z,len=Math.sqrt(dx*dx+dy*dy+dz*dz);if(len<1e-7)continue;const f=(len-c.rest)/len*c.stiff*.5,ox=dx*f,oy=dy*f,oz=dz*f;if(!a.pin){a.p.x+=ox;a.p.y+=oy;a.p.z+=oz}if(!b.pin){b.p.x-=ox;b.p.y-=oy;b.p.z-=oz}}for(const p of particles)if(!p.pin)collide(p,center,q,inv,segments)}for(let pass=0;pass<5;pass++)for(const p of particles)if(!p.pin){collide(p,center,q,inv,segments);collideWithSkin(p.p)}}
 function frame(ms){raf=requestAnimationFrame(frame);const dt=last?Math.min(.033,Math.max(.008,(ms-last)/1000)):1/60;last=ms;if(!paused){if(mixer&&dancing){mixer.update(dt);model.updateMatrixWorld(true)}simClock+=dt;simulate(dt,simClock)}for(let i=0;i<particles.length;i++){const p=particles[i].p;positions[i*3]=p.x;positions[i*3+1]=p.y;positions[i*3+2]=p.z}geometry.attributes.position.needsUpdate=true;geometry.computeVertexNormals();if(stitchLines){const arr=stitchLines.geometry.attributes.position.array;let k=0;for(let s=0;s<8;s++){const col=Math.round(s*(quality*3)/8);for(let j=0;j<=quality;j++){const a=particles[j*(quality*3+1)+col].p,b=particles[Math.min(quality,j+1)*(quality*3+1)+col].p;arr[k++]=a.x;arr[k++]=a.y;arr[k++]=a.z;arr[k++]=b.x;arr[k++]=b.y;arr[k++]=b.z}}stitchLines.geometry.attributes.position.needsUpdate=true}renderer.render(scene,camera)}
 async function start(){renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.setSize(view.clientWidth,view.clientHeight);view.appendChild(renderer.domElement);scene=new THREE.Scene();scene.background=new THREE.Color(0x101a2b);camera=new THREE.PerspectiveCamera(35,view.clientWidth/view.clientHeight,.1,100);camera.position.set(0,1.1,3.8);scene.add(new THREE.HemisphereLight(0xffffff,0x405070,2));const light=new THREE.DirectionalLight(0xffffff,2.4);light.position.set(3,5,4);scene.add(light);
  const loader=new GLTFLoader(),gltf=await loader.loadAsync(MODEL);model=gltf.scene;let boneCount=0,skinCount=0;model.traverse(n=>{if(n.isSkinnedMesh&&n.skeleton){skinCount++;boneCount=Math.max(boneCount,n.skeleton.bones.length)}});if(!skinCount||boneCount!==65)throw new Error('Modèle reçu invalide : '+skinCount+' maillage(s) skinné(s), '+boneCount+' os détectés au lieu de 65.');
