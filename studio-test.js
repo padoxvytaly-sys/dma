@@ -43,15 +43,10 @@ async function init3D(){
    state.camera=new THREE.PerspectiveCamera(36,1,.1,100);
    state.camera.position.set(0,3.7,5.6);
    state.camera.lookAt(0,0.95,0);
-   // Crée un contexte WebGL2 léger, puis le transmet à Three.js.
-   // Le test et le rendu partagent le même canvas/contexte : pas de contexte de test perdu.
-   const canvas=document.createElement("canvas");
-   let gl=null;
-   try{
-    gl=canvas.getContext("webgl2",{alpha:false,antialias:false,depth:true,stencil:false,powerPreference:"low-power",failIfMajorPerformanceCaveat:false,preserveDrawingBuffer:false});
-   }catch(contextError){console.warn("WebGL2 indisponible :",contextError);}
-   if(!gl)throw new Error("Ce navigateur ou cet appareil ne fournit pas de contexte WebGL 2. Essaie un navigateur à jour avec l’accélération graphique activée.");
-   state.renderer=new THREE.WebGLRenderer({canvas,context:gl,antialias:false,alpha:false,powerPreference:"low-power"});
+   // Laisse Three.js créer et gérer lui-même son contexte WebGL2.
+   // Un contexte créé manuellement puis transmis peut échouer sur certains navigateurs
+   // et certains pilotes graphiques, même lorsque WebGL2 est disponible.
+   state.renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:"low-power",failIfMajorPerformanceCaveat:false});
    state.renderer.setPixelRatio(1);
    state.renderer.outputColorSpace=THREE.SRGBColorSpace;
    state.renderer.toneMapping=THREE.ACESFilmicToneMapping;
