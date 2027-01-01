@@ -20,39 +20,88 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const MODEL='https://dma-model-proxy.padoxvytaly.workers.dev/woman-average.glb';
 const DANCE='https://dma-model-proxy.padoxvytaly.workers.dev/dance.glb';
 const $=id=>document.getElementById(id),status=$('status'),view=$('view');
-let renderer,scene,camera,model,mixer,action,hip,clothMesh,geometry,positions,particles=[],constraints=[],quality=32,wind=0,paused=false,dancing=true,last=0,raf=0;
+let renderer,scene,camera,model,mixer,action,hip,clothMesh,waistband,stitchLines,geometry,positions,particles=[],constraints=[],quality=28,wind=0,paused=false,dancing=true,last=0,raf=0,qualityTimer=0;
 const v=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 function addConstraint(a,b,rest,stiff){constraints.push({a,b,rest,stiff,lambda:0})}
-function disposeCloth(){if(clothMesh){scene.remove(clothMesh);geometry.dispose();clothMesh.material.dispose();clothMesh=null}}
+function disposeCloth(){if(clothMesh){scene.remove(clothMesh);geometry.dispose();clothMesh.material.map?.dispose();clothMesh.material.dispose();clothMesh=null}if(waistband){scene.remove(waistband);waistband.geometry.dispose();waistband.material.dispose();waistband=null}if(stitchLines){scene.remove(stitchLines);stitchLines.geometry.dispose();stitchLines.material.dispose();stitchLines=null}}
 function hipPoint(x,y,z){return v(x,y,z).applyMatrix4(hip.matrixWorld)}
 function buildCloth(){
- disposeCloth();particles=[];constraints=[];const rows=quality,cols=quality*3;
+ disposeCloth();particles=[];constraints=[];
+ const rows=quality,cols=quality*4;
  hip.updateWorldMatrix(true,false);
- const center=hip.getWorldPosition(v());
- const worldQ=hip.getWorldQuaternion(new THREE.Quaternion());
+ const center=hip.getWorldPosition(v()),worldQ=hip.getWorldQuaternion(new THREE.Quaternion());
  const radial=(a,r)=>v(Math.cos(a)*r,0,Math.sin(a)*r).applyQuaternion(worldQ);
- for(let j=0;j<=rows;j++){const t=j/rows;for(let i=0;i<=cols;i++){const a=i/cols*Math.PI*2,pleat=(Math.cos(a*12)+.35*Math.cos(a*24))*.008*t,r=.19+.12*t+pleat,p=center.clone().add(radial(a,r)).add(v(0,-.055-t*.47,0));particles.push({p,old:p.clone(),pin:j===0,angle:a,t})}}
  const idx=(i,j)=>j*(cols+1)+i;
- for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){const a=idx(i,j);if(i<cols)addConstraint(a,idx(i+1,j),particles[a].p.distanceTo(particles[idx(i+1,j)].p),.95);if(j<rows)addConstraint(a,idx(i,j+1),particles[a].p.distanceTo(particles[idx(i,j+1)].p),.9);if(i<cols&&j<rows){addConstraint(a,idx(i+1,j+1),particles[a].p.distanceTo(particles[idx(i+1,j+1)].p),.28);addConstraint(idx(i+1,j),idx(i,j+1),particles[idx(i+1,j)].p.distanceTo(particles[idx(i,j+1)].p),.28)}if(i+2<=cols)addConstraint(a,idx(i+2,j),particles[a].p.distanceTo(particles[idx(i+2,j)].p),.12);if(j+2<=rows)addConstraint(a,idx(i,j+2),particles[a].p.distanceTo(particles[idx(i,j+2)].p),.12)}
- const ids=[];for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const a=idx(i,j),b=idx(i+1,j),c=idx(i,j+1),d=idx(i+1,j+1);ids.push(a,c,b,b,c,d)}
- positions=new Float32Array(particles.length*3);geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));const uvs=new Float32Array(particles.length*2);for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){const n=idx(i,j);uvs[n*2]=i/cols*5;uvs[n*2+1]=j/rows*9}geometry.setAttribute('uv',new THREE.BufferAttribute(uvs,2));geometry.setIndex(ids);
- const texSize=64,texData=new Uint8Array(texSize*texSize*4);for(let y=0;y<texSize;y++)for(let x=0;x<texSize;x++){const k=(y*texSize+x)*4,thread=((x%4===0)||(y%4===0))?13:0,grain=((x*17+y*31)%7)-3,val=178+thread+grain;texData[k]=val;texData[k+1]=val;texData[k+2]=val;texData[k+3]=255}const weave=new THREE.DataTexture(texData,texSize,texSize,THREE.RGBAFormat);weave.wrapS=weave.wrapT=THREE.RepeatWrapping;weave.repeat.set(2,2);weave.magFilter=THREE.LinearFilter;weave.minFilter=THREE.LinearMipmapLinearFilter;weave.generateMipmaps=true;weave.needsUpdate=true;
- const material=new THREE.MeshPhysicalMaterial({color:0x9b6bd5,map:weave,bumpMap:weave,bumpScale:.018,roughness:.94,metalness:0,sheen:.32,sheenRoughness:.88,side:THREE.DoubleSide});
- clothMesh=new THREE.Mesh(geometry,material);clothMesh.frustumCulled=false;scene.add(clothMesh);$('qval').textContent=quality;
+ for(let j=0;j<=rows;j++){
+  const t=j/rows;
+  for(let i=0;i<=cols;i++){
+   const a=i/cols*Math.PI*2;
+   const panelPhase=(a/(Math.PI/4))%1;
+   const seamD=Math.min(panelPhase,1-panelPhase);
+   const panelFold=(Math.cos(a*8)*.006+Math.cos(a*16)*.0025)*Math.pow(t,.8);
+   const softDrape=Math.sin(a*3+0.4)*.009*t;
+   const radius=.19+.165*t+panelFold+softDrape;
+   const y=-.055-t*.49;
+   const p=center.clone().add(radial(a,radius)).add(v(0,y,0));
+   particles.push({p,old:p.clone(),pin:j===0,angle:a,t});
+  }
+ }
+ for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+  const a=idx(i,j);
+  if(i<cols)addConstraint(a,idx(i+1,j),particles[a].p.distanceTo(particles[idx(i+1,j)].p),.92);
+  if(j<rows)addConstraint(a,idx(i,j+1),particles[a].p.distanceTo(particles[idx(i,j+1)].p),.88);
+  if(i<cols&&j<rows){
+   addConstraint(a,idx(i+1,j+1),particles[a].p.distanceTo(particles[idx(i+1,j+1)].p),.32);
+   addConstraint(idx(i+1,j),idx(i,j+1),particles[idx(i+1,j)].p.distanceTo(particles[idx(i,j+1)].p),.32);
+  }
+  if(i+2<=cols)addConstraint(a,idx(i+2,j),particles[a].p.distanceTo(particles[idx(i+2,j)].p),.16);
+  if(j+2<=rows)addConstraint(a,idx(i,j+2),particles[a].p.distanceTo(particles[idx(i,j+2)].p),.14);
+ }
+ const ids=[];
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+  const a=idx(i,j),b=idx(i+1,j),c=idx(i,j+1),d=idx(i+1,j+1);
+  ids.push(a,c,b,b,c,d);
+ }
+ positions=new Float32Array(particles.length*3);
+ geometry=new THREE.BufferGeometry();
+ geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
+ const uvs=new Float32Array(particles.length*2);
+ for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){const n=idx(i,j);uvs[n*2]=i/cols*7;uvs[n*2+1]=j/rows*5}
+ geometry.setAttribute('uv',new THREE.BufferAttribute(uvs,2));geometry.setIndex(ids);
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
+ const ctx=canvas.getContext('2d');ctx.fillStyle='#b9a2d4';ctx.fillRect(0,0,512,512);
+ for(let y=0;y<512;y+=3)for(let x=0;x<512;x+=3){
+  const n=((x*19+y*37+(x*y)%97)%17)-8;
+  ctx.fillStyle=n>0?'rgba(255,255,255,'+(n/100)+')':'rgba(40,20,65,'+(-n/125)+')';
+  ctx.fillRect(x,y,2,2);
+ }
+ ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=1;
+ for(let n=0;n<512;n+=6){ctx.beginPath();ctx.moveTo(n,0);ctx.lineTo(n,512);ctx.stroke();ctx.beginPath();ctx.moveTo(0,n);ctx.lineTo(512,n);ctx.stroke()}
+ const weave=new THREE.CanvasTexture(canvas);weave.wrapS=weave.wrapT=THREE.RepeatWrapping;weave.repeat.set(2.4,2.4);weave.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());weave.colorSpace=THREE.SRGBColorSpace;
+ const material=new THREE.MeshPhysicalMaterial({color:0xb18bce,map:weave,bumpMap:weave,bumpScale:.027,roughness:.9,metalness:0,sheen:.48,sheenColor:0xe9dafa,sheenRoughness:.82,side:THREE.DoubleSide});
+ clothMesh=new THREE.Mesh(geometry,material);clothMesh.frustumCulled=false;scene.add(clothMesh);
+ const bandGeo=new THREE.CylinderGeometry(.197,.197,.052,96,1,true);
+ waistband=new THREE.Mesh(bandGeo,new THREE.MeshPhysicalMaterial({color:0x68428e,roughness:.78,sheen:.25,side:THREE.DoubleSide}));
+ scene.add(waistband);
+ const seamPositions=new Float32Array(8*(rows+1)*2*3);
+ const seamGeo=new THREE.BufferGeometry();seamGeo.setAttribute('position',new THREE.BufferAttribute(seamPositions,3));
+ stitchLines=new THREE.LineSegments(seamGeo,new THREE.LineBasicMaterial({color:0xe5d2f3,transparent:true,opacity:.8}));
+ stitchLines.frustumCulled=false;scene.add(stitchLines);
+ $('qval').textContent=quality;
 }
-function pinTop(){hip.updateWorldMatrix(true,false);const center=hip.getWorldPosition(v()),q=hip.getWorldQuaternion(new THREE.Quaternion());for(const p of particles){if(!p.pin)continue;const r=.19;const offset=v(Math.cos(p.angle)*r,0,Math.sin(p.angle)*r).applyQuaternion(q);p.p.copy(center).add(offset).add(v(0,-.055,0));p.old.copy(p.p)}}
+function pinTop(){hip.updateWorldMatrix(true,false);const center=hip.getWorldPosition(v()),q=hip.getWorldQuaternion(new THREE.Quaternion());for(const p of particles){if(!p.pin)continue;const offset=v(Math.cos(p.angle)*.19,0,Math.sin(p.angle)*.19).applyQuaternion(q);p.p.copy(center).add(offset).add(v(0,-.055,0));p.old.copy(p.p)}if(waistband){waistband.position.copy(center).add(v(0,-.055,0).applyQuaternion(q));waistband.quaternion.copy(q)}}
 function collide(p){hip.updateWorldMatrix(true,false);const c=hip.getWorldPosition(v()),q=hip.getWorldQuaternion(new THREE.Quaternion()),inv=q.clone().invert(),local=p.clone().sub(c).applyQuaternion(inv);const rx=.205,ry=.19,rz=.17;const d=(local.x/rx)**2+(local.y/ry)**2+(local.z/rz)**2;if(d<1.04){const s=1.025/Math.sqrt(Math.max(d,.001));local.set(local.x*s,local.y*s,local.z*s);p.copy(local.applyQuaternion(q).add(c))}}
-function simulate(dt,time){const h=Math.min(.022,Math.max(.008,dt));pinTop();for(const p of particles){if(p.pin)continue;const vel=p.p.clone().sub(p.old).multiplyScalar(.986);p.old.copy(p.p);p.p.add(vel);p.p.y-=9.81*h*h;const gust=Math.sin(time*2.4+p.angle*1.7+p.t*3);p.p.x+=gust*wind*.000055;p.p.z+=(.55+Math.cos(time*1.8+p.angle))*wind*.000032}
+function simulate(dt,time){const h=Math.min(.022,Math.max(.008,dt));pinTop();for(const p of particles){if(p.pin)continue;const vel=p.p.clone().sub(p.old).multiplyScalar(.986);p.old.copy(p.p);p.p.add(vel);p.p.y-=9.81*h*h;const gust=Math.sin(time*2.4+p.angle*1.7+p.t*3),strength=wind/100;p.p.x+=(2.8+gust*3.4)*strength*h*h;p.p.z+=(Math.cos(time*1.8+p.angle*1.4)*2.1)*strength*h*h}
  for(let k=0;k<5;k++)for(const c of constraints){const a=particles[c.a],b=particles[c.b],delta=b.p.clone().sub(a.p),len=delta.length();if(len<1e-7)continue;const correction=delta.multiplyScalar((len-c.rest)/len*c.stiff*.5);if(!a.pin)a.p.add(correction);if(!b.pin)b.p.sub(correction)}
  for(const p of particles)if(!p.pin)collide(p)}
-function frame(ms){raf=requestAnimationFrame(frame);const time=ms/1000,dt=last?Math.min(.04,(ms-last)/1000):1/60;last=ms;if(!paused){if(mixer&&dancing)mixer.update(dt);simulate(dt,time)}for(let i=0;i<particles.length;i++){const p=particles[i].p;positions[i*3]=p.x;positions[i*3+1]=p.y;positions[i*3+2]=p.z}geometry.attributes.position.needsUpdate=true;geometry.computeVertexNormals();renderer.render(scene,camera)}
+function frame(ms){raf=requestAnimationFrame(frame);const time=ms/1000,dt=last?Math.min(.04,(ms-last)/1000):1/60;last=ms;if(!paused){if(mixer&&dancing)mixer.update(dt);simulate(dt,time)}for(let i=0;i<particles.length;i++){const p=particles[i].p;positions[i*3]=p.x;positions[i*3+1]=p.y;positions[i*3+2]=p.z}geometry.attributes.position.needsUpdate=true;geometry.computeVertexNormals();if(stitchLines){const arr=stitchLines.geometry.attributes.position.array;let k=0;for(let s=0;s<8;s++){const col=Math.round(s*(quality*4)/8);for(let j=0;j<=quality;j++){const a=particles[j*(quality*4+1)+col].p,b=particles[Math.min(quality,j+1)*(quality*4+1)+col].p;arr[k++]=a.x;arr[k++]=a.y;arr[k++]=a.z;arr[k++]=b.x;arr[k++]=b.y;arr[k++]=b.z}}stitchLines.geometry.attributes.position.needsUpdate=true}renderer.render(scene,camera)}
 async function start(){renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.setSize(view.clientWidth,view.clientHeight);view.appendChild(renderer.domElement);scene=new THREE.Scene();scene.background=new THREE.Color(0x101a2b);camera=new THREE.PerspectiveCamera(35,view.clientWidth/view.clientHeight,.1,100);camera.position.set(0,1.1,3.8);scene.add(new THREE.HemisphereLight(0xffffff,0x405070,2));const light=new THREE.DirectionalLight(0xffffff,2.4);light.position.set(3,5,4);scene.add(light);
  const loader=new GLTFLoader(),gltf=await loader.loadAsync(MODEL);model=gltf.scene;let boneCount=0,skinCount=0;model.traverse(n=>{if(n.isSkinnedMesh&&n.skeleton){skinCount++;boneCount=Math.max(boneCount,n.skeleton.bones.length)}});if(!skinCount||boneCount!==65)throw new Error('Modèle reçu invalide : '+skinCount+' maillage(s) skinné(s), '+boneCount+' os détectés au lieu de 65.');
  model.updateMatrixWorld(true);const bodyBounds=new THREE.Box3().setFromObject(model),bodySize=bodyBounds.getSize(v()),bodyCenter=bodyBounds.getCenter(v());const scale=1.65/Math.max(.001,bodySize.y);model.scale.multiplyScalar(scale);model.position.set(-bodyCenter.x*scale,-bodyBounds.min.y*scale,-bodyCenter.z*scale);model.traverse(node=>{if(node.isMesh){node.visible=true;node.castShadow=true;node.receiveShadow=true;node.frustumCulled=false;if(node.material){const mats=Array.isArray(node.material)?node.material:[node.material];mats.forEach(mat=>{if(mat){mat.visible=true;mat.needsUpdate=true;}});}}});scene.add(model);scene.updateMatrixWorld(true);model.updateMatrixWorld(true);hip=null;model.traverse(n=>{if(n.isBone&&/^(hips|pelvis|mixamorig:hips)$/i.test(n.name))hip=n});if(!hip)model.traverse(n=>{if(n.isBone&&!hip&&/hips|pelvis/i.test(n.name))hip=n});if(!hip)throw new Error('Os du bassin introuvable dans le modèle.');
  const fitted=new THREE.Box3().setFromObject(model);const fsize=fitted.getSize(v()),fitCenter=fitted.getCenter(v()),fitSphere=fitted.getBoundingSphere(new THREE.Sphere()),distance=Math.max(3.2,fitSphere.radius/Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))*1.35);camera.near=.01;camera.far=Math.max(100,distance*8);camera.position.copy(fitCenter).add(v(0,fitSphere.radius*.08,distance));camera.lookAt(fitCenter);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);const floor=new THREE.Mesh(new THREE.PlaneGeometry(10,7),new THREE.MeshStandardMaterial({color:0x263954,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.04;scene.add(floor);const grid=new THREE.GridHelper(10,20,0x91a6c4,0x526783);grid.position.y=-.02;scene.add(grid);buildCloth();
  try{const anim=await loader.loadAsync(DANCE);const clip=(anim.animations||[]).find(c=>/^Dance/i.test(c.name||''))||anim.animations?.[0];if(clip){mixer=new THREE.AnimationMixer(model);action=mixer.clipAction(clip);action.play();}}catch(e){console.warn('Clips de danse non chargés',e)}
  status.className='status ok';status.textContent='Mannequin DMA chargé et cadré automatiquement · squelette 65 os vérifié · rendu 3D actif.';$('result').textContent='Modèle réel chargé ('+skinCount+' maillage(s) articulé(s), 65 os). Le tissu simulé suit l’os du bassin et reçoit la gravité, le vent et les collisions locales.';raf=requestAnimationFrame(frame)}
-$('pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'Reprendre':'Pause'};$('reset').onclick=()=>{pinTop();for(const p of particles)p.old.copy(p.p)};$('dance').onclick=e=>{dancing=!dancing;if(action){if(dancing)action.play();else action.stop()}e.target.textContent='Danse : '+(dancing?'lecture':'arrêt')};$('wind').oninput=e=>{wind=+e.target.value;$('windval').textContent=wind};$('quality').oninput=e=>{quality=+e.target.value;$('qval').textContent=quality;if(hip)buildCloth()};
+$('pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'Reprendre':'Pause'};$('reset').onclick=()=>{pinTop();for(const p of particles)p.old.copy(p.p)};$('dance').onclick=e=>{dancing=!dancing;if(action){if(dancing)action.play();else action.stop()}e.target.textContent='Danse : '+(dancing?'lecture':'arrêt')};$('wind').oninput=e=>{wind=+e.target.value;$('windval').textContent=wind};$('quality').oninput=e=>{quality=+e.target.value;$('qval').textContent=quality;clearTimeout(qualityTimer);qualityTimer=setTimeout(()=>{if(hip)buildCloth()},140)};
 new ResizeObserver(()=>{if(!renderer)return;const w=view.clientWidth,h=view.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}).observe(view);
 start().catch(e=>{console.error(e);status.className='status bad';status.textContent='Échec : '+e.message;$('result').textContent='Le modèle DMA ou le moteur 3D n’a pas pu être chargé. Aucun mannequin de substitution n’est affiché.'});
 </script></body></html>
