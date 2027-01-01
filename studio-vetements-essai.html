@@ -8,8 +8,8 @@
 <p>Cette page charge le vrai modèle GLB DMA et vérifie son squelette. La jupe est un maillage textile XPBD calculé sur CPU, attaché au bassin animé, avec gravité, inertie, vent et collision de sécurité autour du bassin. Ce test ne prétend pas encore fournir toute une bibliothèque de vêtements.</p>
 <div id="status" class="status">Chargement du mannequin DMA…</div>
 <div class="panel"><div id="view"></div><div style="margin-top:10px"><button id="pause">Pause</button><button id="reset" class="alt">Réinitialiser le tissu</button><button id="dance" class="alt">Danse : lecture</button></div>
-<label for="wind">Vent : <span id="windval">0</span></label><input id="wind" type="range" min="0" max="18" value="0">
-<label for="quality">Détail du tissu : <span id="qval">24</span></label><input id="quality" type="range" min="12" max="36" step="2" value="24">
+<label for="wind">Vent : <span id="windval">0</span></label><input id="wind" type="range" min="0" max="100" step="1" value="0">
+<label for="quality">Détail du tissu : <span id="qval">32</span></label><input id="quality" type="range" min="16" max="48" step="2" value="32">
 </div>
 <div class="panel"><b>Contrôle du modèle</b><p id="result">Vérification du GLB et du squelette en cours…</p><small>La compatibilité de ce prototype avec le rendu WebGL de ton téléphone doit encore être confirmée sur ton appareil. Le solveur textile ne remplace pas le travail de patronage, de fitting et de skinning nécessaire pour des T-shirts, pantalons ou vestes réalistes.</small></div>
 </main>
@@ -20,18 +20,18 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const MODEL='https://dma-model-proxy.padoxvytaly.workers.dev/woman-average.glb';
 const DANCE='https://dma-model-proxy.padoxvytaly.workers.dev/dance.glb';
 const $=id=>document.getElementById(id),status=$('status'),view=$('view');
-let renderer,scene,camera,model,mixer,action,hip,clothMesh,geometry,positions,particles=[],constraints=[],quality=24,wind=0,paused=false,dancing=true,last=0,raf=0;
+let renderer,scene,camera,model,mixer,action,hip,clothMesh,geometry,positions,particles=[],constraints=[],quality=32,wind=0,paused=false,dancing=true,last=0,raf=0;
 const v=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 function addConstraint(a,b,rest,stiff){constraints.push({a,b,rest,stiff,lambda:0})}
 function disposeCloth(){if(clothMesh){scene.remove(clothMesh);geometry.dispose();clothMesh.material.dispose();clothMesh=null}}
 function hipPoint(x,y,z){return v(x,y,z).applyMatrix4(hip.matrixWorld)}
 function buildCloth(){
- disposeCloth();particles=[];constraints=[];const rows=quality,cols=quality*2;
+ disposeCloth();particles=[];constraints=[];const rows=quality,cols=quality*3;
  hip.updateWorldMatrix(true,false);
  const center=hip.getWorldPosition(v());
  const worldQ=hip.getWorldQuaternion(new THREE.Quaternion());
  const radial=(a,r)=>v(Math.cos(a)*r,0,Math.sin(a)*r).applyQuaternion(worldQ);
- for(let j=0;j<=rows;j++){const t=j/rows;for(let i=0;i<=cols;i++){const a=i/cols*Math.PI*2,r=.19+.12*t,p=center.clone().add(radial(a,r)).add(v(0,-.055-t*.47,0));particles.push({p,old:p.clone(),pin:j===0,angle:a,t})}}
+ for(let j=0;j<=rows;j++){const t=j/rows;for(let i=0;i<=cols;i++){const a=i/cols*Math.PI*2,pleat=(Math.cos(a*12)+.35*Math.cos(a*24))*.008*t,r=.19+.12*t+pleat,p=center.clone().add(radial(a,r)).add(v(0,-.055-t*.47,0));particles.push({p,old:p.clone(),pin:j===0,angle:a,t})}}
  const idx=(i,j)=>j*(cols+1)+i;
  for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){const a=idx(i,j);if(i<cols)addConstraint(a,idx(i+1,j),particles[a].p.distanceTo(particles[idx(i+1,j)].p),.95);if(j<rows)addConstraint(a,idx(i,j+1),particles[a].p.distanceTo(particles[idx(i,j+1)].p),.9);if(i<cols&&j<rows){addConstraint(a,idx(i+1,j+1),particles[a].p.distanceTo(particles[idx(i+1,j+1)].p),.28);addConstraint(idx(i+1,j),idx(i,j+1),particles[idx(i+1,j)].p.distanceTo(particles[idx(i,j+1)].p),.28)}if(i+2<=cols)addConstraint(a,idx(i+2,j),particles[a].p.distanceTo(particles[idx(i+2,j)].p),.12);if(j+2<=rows)addConstraint(a,idx(i,j+2),particles[a].p.distanceTo(particles[idx(i,j+2)].p),.12)}
  const ids=[];for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const a=idx(i,j),b=idx(i+1,j),c=idx(i,j+1),d=idx(i+1,j+1);ids.push(a,c,b,b,c,d)}
@@ -42,7 +42,7 @@ function buildCloth(){
 }
 function pinTop(){hip.updateWorldMatrix(true,false);const center=hip.getWorldPosition(v()),q=hip.getWorldQuaternion(new THREE.Quaternion());for(const p of particles){if(!p.pin)continue;const r=.19;const offset=v(Math.cos(p.angle)*r,0,Math.sin(p.angle)*r).applyQuaternion(q);p.p.copy(center).add(offset).add(v(0,-.055,0));p.old.copy(p.p)}}
 function collide(p){hip.updateWorldMatrix(true,false);const c=hip.getWorldPosition(v()),q=hip.getWorldQuaternion(new THREE.Quaternion()),inv=q.clone().invert(),local=p.clone().sub(c).applyQuaternion(inv);const rx=.205,ry=.19,rz=.17;const d=(local.x/rx)**2+(local.y/ry)**2+(local.z/rz)**2;if(d<1.04){const s=1.025/Math.sqrt(Math.max(d,.001));local.set(local.x*s,local.y*s,local.z*s);p.copy(local.applyQuaternion(q).add(c))}}
-function simulate(dt,time){const h=Math.min(.022,Math.max(.008,dt));pinTop();for(const p of particles){if(p.pin)continue;const vel=p.p.clone().sub(p.old).multiplyScalar(.986);p.old.copy(p.p);p.p.add(vel);p.p.y-=9.81*h*h;p.p.x+=Math.sin(time*2+p.t*5+p.angle)*wind*.000018;p.p.z+=wind*.000012}
+function simulate(dt,time){const h=Math.min(.022,Math.max(.008,dt));pinTop();for(const p of particles){if(p.pin)continue;const vel=p.p.clone().sub(p.old).multiplyScalar(.986);p.old.copy(p.p);p.p.add(vel);p.p.y-=9.81*h*h;const gust=Math.sin(time*2.4+p.angle*1.7+p.t*3);p.p.x+=gust*wind*.000055;p.p.z+=(.55+Math.cos(time*1.8+p.angle))*wind*.000032}
  for(let k=0;k<5;k++)for(const c of constraints){const a=particles[c.a],b=particles[c.b],delta=b.p.clone().sub(a.p),len=delta.length();if(len<1e-7)continue;const correction=delta.multiplyScalar((len-c.rest)/len*c.stiff*.5);if(!a.pin)a.p.add(correction);if(!b.pin)b.p.sub(correction)}
  for(const p of particles)if(!p.pin)collide(p)}
 function frame(ms){raf=requestAnimationFrame(frame);const time=ms/1000,dt=last?Math.min(.04,(ms-last)/1000):1/60;last=ms;if(!paused){if(mixer&&dancing)mixer.update(dt);simulate(dt,time)}for(let i=0;i<particles.length;i++){const p=particles[i].p;positions[i*3]=p.x;positions[i*3+1]=p.y;positions[i*3+2]=p.z}geometry.attributes.position.needsUpdate=true;geometry.computeVertexNormals();renderer.render(scene,camera)}
@@ -52,7 +52,7 @@ async function start(){renderer=new THREE.WebGLRenderer({antialias:false,powerPr
  const fitted=new THREE.Box3().setFromObject(model);const fsize=fitted.getSize(v()),fitCenter=fitted.getCenter(v()),fitSphere=fitted.getBoundingSphere(new THREE.Sphere()),distance=Math.max(3.2,fitSphere.radius/Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))*1.35);camera.near=.01;camera.far=Math.max(100,distance*8);camera.position.copy(fitCenter).add(v(0,fitSphere.radius*.08,distance));camera.lookAt(fitCenter);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);const floor=new THREE.Mesh(new THREE.PlaneGeometry(10,7),new THREE.MeshStandardMaterial({color:0x263954,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.04;scene.add(floor);const grid=new THREE.GridHelper(10,20,0x91a6c4,0x526783);grid.position.y=-.02;scene.add(grid);buildCloth();
  try{const anim=await loader.loadAsync(DANCE);const clip=(anim.animations||[]).find(c=>/^Dance/i.test(c.name||''))||anim.animations?.[0];if(clip){mixer=new THREE.AnimationMixer(model);action=mixer.clipAction(clip);action.play();}}catch(e){console.warn('Clips de danse non chargés',e)}
  status.className='status ok';status.textContent='Mannequin DMA chargé et cadré automatiquement · squelette 65 os vérifié · rendu 3D actif.';$('result').textContent='Modèle réel chargé ('+skinCount+' maillage(s) articulé(s), 65 os). Le tissu simulé suit l’os du bassin et reçoit la gravité, le vent et les collisions locales.';raf=requestAnimationFrame(frame)}
-$('pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'Reprendre':'Pause'};$('reset').onclick=()=>{pinTop();for(const p of particles)p.old.copy(p.p)};$('dance').onclick=e=>{dancing=!dancing;if(action){if(dancing)action.play();else action.stop()}e.target.textContent='Danse : '+(dancing?'lecture':'arrêt')};$('wind').oninput=e=>{wind=+e.target.value;$('windval').textContent=wind};$('quality').onchange=e=>{quality=+e.target.value;if(hip)buildCloth()};
+$('pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'Reprendre':'Pause'};$('reset').onclick=()=>{pinTop();for(const p of particles)p.old.copy(p.p)};$('dance').onclick=e=>{dancing=!dancing;if(action){if(dancing)action.play();else action.stop()}e.target.textContent='Danse : '+(dancing?'lecture':'arrêt')};$('wind').oninput=e=>{wind=+e.target.value;$('windval').textContent=wind};$('quality').oninput=e=>{quality=+e.target.value;$('qval').textContent=quality;if(hip)buildCloth()};
 new ResizeObserver(()=>{if(!renderer)return;const w=view.clientWidth,h=view.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}).observe(view);
 start().catch(e=>{console.error(e);status.className='status bad';status.textContent='Échec : '+e.message;$('result').textContent='Le modèle DMA ou le moteur 3D n’a pas pu être chargé. Aucun mannequin de substitution n’est affiché.'});
 </script></body></html>
