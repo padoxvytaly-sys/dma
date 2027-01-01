@@ -1,72 +1,66 @@
 <!doctype html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#111827">
-<title>DMA — Essai physique textile</title>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="theme-color" content="#0b1120"><title>DMA — Test textile XPBD</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0b1120;color:#eef2ff;font:16px system-ui,sans-serif}
-main{width:min(900px,92%);margin:28px auto 60px}.tag{color:#fbbf24;font-weight:800;letter-spacing:.08em;font-size:12px}
-h1{font-size:clamp(26px,5vw,40px);margin:8px 0}p{line-height:1.55;color:#cbd5e1}
-.card{background:#141e31;border:1px solid #334155;border-radius:16px;padding:18px;margin:16px 0}
-.status{padding:12px;border-radius:10px;background:#1e293b;margin:10px 0}
-.ok{color:#86efac}.warn{color:#fcd34d}.bad{color:#fca5a5}
-a.btn{display:inline-block;background:#8b5cf6;color:white;text-decoration:none;padding:13px 18px;border-radius:10px;font-weight:700;margin:8px 8px 8px 0}
-a.secondary{background:#263449;border:1px solid #475569}
-ul{padding-left:22px;color:#cbd5e1;line-height:1.8}
-small{color:#94a3b8}
-</style>
-</head>
-<body>
-<main>
-<div class="tag">DMA · ENVIRONNEMENT DE TEST SÉPARÉ</div>
-<h1>Essai de physique textile 3D</h1>
-<p>Cette page permet de vérifier le moteur textile three-drape sur ton appareil, sans modifier le Studio DMA principal ni ses fichiers.</p>
-<section class="card">
-<h2>1. Compatibilité de ton navigateur</h2>
-<div id="gpu" class="status">Vérification de WebGPU…</div>
-<p id="details"><small>Le moteur utilise WebGPU. Le mode CPU de secours peut être beaucoup trop lent pour une tenue animée.</small></p>
-</section>
-<section class="card">
-<h2>2. Essai réel du moteur et du vêtement</h2>
-<p>La démonstration officielle contient un personnage riggé portant une robe dont le tissu réagit à l'animation. Tu peux y tester les mouvements, la qualité et le vent.</p>
-<a class="btn" href="https://three-drape.pages.dev/" target="_blank" rel="noopener noreferrer">Ouvrir la démonstration three-drape</a>
-<a class="btn secondary" href="https://github.com/serdarozturk/three-drape" target="_blank" rel="noopener noreferrer">Voir le moteur et son code</a>
-</section>
-<section class="card">
-<h2>3. Ce que cet essai valide — et ne valide pas</h2>
-<ul>
-<li>Validation du chargement du moteur textile et de ses ressources.</li>
-<li>Observation du tissu pendant l'animation du personnage de démonstration.</li>
-<li>Vérification du vent, de la gravité et des contacts avec le corps.</li>
-<li><strong>Pas encore validé :</strong> adaptation d'un vêtement au mannequin DMA à 65 os.</li>
-<li><strong>Pas encore validé :</strong> collisions pendant les portés, les inversions et les mouvements au sol de DMA.</li>
-</ul>
-<p>Le raccordement au mannequin DMA sera une étape séparée : un vêtement doit être préparé, ajusté et attaché au bon squelette avant d'être simulé.</p>
-</section>
-<p><small>Test technique indépendant · aucune modification du Studio principal.</small></p>
+*{box-sizing:border-box}body{margin:0;background:#0b1120;color:#eef2ff;font:15px system-ui}main{max-width:900px;margin:auto;padding:16px}h1{font-size:27px;margin:6px 0}p{color:#cbd5e1;line-height:1.5}.panel{background:#152238;border:1px solid #334155;border-radius:14px;padding:14px;margin:12px 0}#view{height:min(58vh,520px);min-height:320px;border-radius:12px;overflow:hidden;background:radial-gradient(#263b5a,#080e1a);position:relative}canvas{display:block;width:100%;height:100%;touch-action:pan-y}.status{padding:10px;border-radius:9px;background:#1e293b;color:#fcd34d}.ok{color:#86efac}.bad{color:#fca5a5}button{border:0;border-radius:9px;padding:11px 14px;background:#8054e8;color:white;font-weight:700;margin:4px}button.alt{background:#334155}label{display:block;color:#cbd5e1;margin:10px 0 4px}input{width:100%;accent-color:#a78bfa}small{color:#94a3b8}
+</style></head><body><main>
+<div style="color:#fbbf24;font-weight:800;font-size:12px;letter-spacing:.08em">DMA · PROTOTYPE ISOLÉ</div>
+<h1>Physique textile XPBD</h1>
+<p>Simulation locale sur CPU, affichage WebGL2. Le tissu est un maillage simulé par contraintes XPBD : gravité, inertie, étirement, flexion et collision avec le mannequin de démonstration. Aucun accès WebGPU requis.</p>
+<div id="status" class="status">Initialisation du moteur 3D…</div>
+<div class="panel"><div id="view"></div><div style="margin-top:10px"><button id="pause">Pause</button><button id="reset" class="alt">Recommencer</button><button id="motion" class="alt">Mouvement du mannequin : activé</button></div>
+<label for="wind">Vent : <span id="windval">0</span></label><input id="wind" type="range" min="0" max="12" value="0">
+<label for="quality">Résolution du tissu : <span id="qval">12</span></label><input id="quality" type="range" min="8" max="18" value="12">
+</div>
+<div class="panel"><b>Résultat du prototype</b><p id="result">Chargement…</p><small>Ce prototype valide le solveur textile indépendant. Il ne prétend pas encore être ajusté au mannequin DMA à 65 os : cette adaptation et les tests de portés / inversions restent à faire.</small></div>
 </main>
-<script>
-(async()=>{
- const el=document.getElementById('gpu');
- const detail=document.getElementById('details');
- if(!('gpu' in navigator)){
-  el.className='status bad';el.textContent='WebGPU non détecté dans ce navigateur.';
-  detail.textContent='La démonstration peut ne pas démarrer sur cet appareil. Essaie un navigateur récent compatible WebGPU.';
-  return;
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const status=document.querySelector('#status'),view=document.querySelector('#view');
+let renderer,scene,camera,cloth,paused=false,moving=true,wind=0,raf=0,quality=12;
+try{
+ renderer=new THREE.WebGLRenderer({antialias:false,alpha:true,powerPreference:'low-power'});
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.setSize(view.clientWidth,view.clientHeight);view.appendChild(renderer.domElement);
+ scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(36,view.clientWidth/view.clientHeight,.1,30);camera.position.set(0,1.35,4.8);camera.lookAt(0,1.05,0);
+ scene.add(new THREE.HemisphereLight(0xdceaff,0x263044,2));const light=new THREE.DirectionalLight(0xffffff,2.1);light.position.set(2,4,3);scene.add(light);
+ const floor=new THREE.Mesh(new THREE.CircleGeometry(2.4,48),new THREE.MeshStandardMaterial({color:0x17243a,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.03;scene.add(floor);
+ const mat=new THREE.MeshStandardMaterial({color:0x8c55e8,roughness:.82,side:THREE.DoubleSide});
+ const bodyMat=new THREE.MeshStandardMaterial({color:0xb8c5d8,roughness:.8});
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.78,6,12),bodyMat);torso.position.y=1.18;scene.add(torso);
+ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,.18,12),bodyMat);neck.position.y=1.72;scene.add(neck);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.2,16,12),bodyMat);head.position.y=1.98;scene.add(head);
+ const hip=new THREE.Mesh(new THREE.CapsuleGeometry(.31,.28,4,12),bodyMat);hip.position.y=.63;scene.add(hip);
+ const arms=[];for(const s of [-1,1]){const a=new THREE.Mesh(new THREE.CapsuleGeometry(.095,.58,4,8),bodyMat);a.position.set(s*.48,1.2,0);a.rotation.z=s*.16;scene.add(a);arms.push(a)}
+ let particles=[],constraints=[],rest=[],positions,geometry,mesh,indices=[],normals;
+ const idx=(u,v)=>v*(quality+1)+u;
+ function addConstraint(a,b,dist,type){constraints.push({a,b,rest:dist,lambda:0,type})}
+ function build(){
+  if(mesh){scene.remove(mesh);geometry.dispose()}
+  particles=[];constraints=[];indices=[];const rows=quality,cols=quality*2;
+  for(let y=0;y<=rows;y++){const t=y/rows;for(let x=0;x<=cols;x++){const ang=x/cols*Math.PI*2;const r=.39+.07*t;particles.push({p:new THREE.Vector3(Math.sin(ang)*r,1.62-t*.93,Math.cos(ang)*r),old:new THREE.Vector3(Math.sin(ang)*r,1.62-t*.93,Math.cos(ang)*r),pin:y===0})}}
+  for(let y=0;y<=rows;y++)for(let x=0;x<=cols;x++){const a=idx(x,y);if(x<cols)addConstraint(a,idx(x+1,y),particles[a].p.distanceTo(particles[idx(x+1,y)].p),0);if(y<rows)addConstraint(a,idx(x,y+1),particles[a].p.distanceTo(particles[idx(x,y+1)].p),0);if(x<cols&&y<rows){addConstraint(a,idx(x+1,y+1),particles[a].p.distanceTo(particles[idx(x+1,y+1)].p),1);addConstraint(idx(x+1,y),idx(x,y+1),particles[idx(x+1,y)].p.distanceTo(particles[idx(x,y+1)].p),1)}}
+  positions=new Float32Array(particles.length*3);for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const a=idx(x,y),b=idx(x+1,y),c=idx(x,y+1),d=idx(x+1,y+1);indices.push(a,c,b,b,c,d)}
+  geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));geometry.setIndex(indices);mesh=new THREE.Mesh(geometry,mat);scene.add(mesh);document.querySelector('#qval').textContent=rows;
  }
- try{
-  const adapter=await navigator.gpu.requestAdapter();
-  if(!adapter)throw new Error('Aucun adaptateur graphique WebGPU disponible.');
-  el.className='status ok';el.textContent='WebGPU détecté : un adaptateur graphique est disponible.';
-  const info=adapter.info||{};
-  detail.textContent=[info.vendor,info.architecture,info.device].filter(Boolean).join(' · ')||'Adaptateur détecté. La démonstration officielle doit encore confirmer que le moteur peut créer son appareil graphique.';
- }catch(error){
-  el.className='status warn';el.textContent='WebGPU présent, mais aucun adaptateur utilisable : '+error.message;
-  detail.textContent='La simulation GPU risque de ne pas démarrer sur cet appareil.';
+ function reset(){for(const p of particles){p.old.copy(p.p)}}
+ function simulate(dt,time){
+  const sub=1/60,gravity=-9.81,steps=2,h=sub/steps;
+  for(let k=0;k<steps;k++){
+   for(let i=0;i<particles.length;i++){const p=particles[i];if(p.pin)continue;const vx=(p.p.x-p.old.x)*.992,vy=(p.p.y-p.old.y)*.992,vz=(p.p.z-p.old.z)*.992;p.old.copy(p.p);p.p.x+=vx+Math.sin(time*1.7+p.p.y*2)*wind*.0008;p.p.y+=vy+gravity*h*h;p.p.z+=vz+wind*.0007}
+   for(let it=0;it<5;it++)for(const c of constraints){const a=particles[c.a],b=particles[c.b],d=new THREE.Vector3().subVectors(b.p,a.p),len=d.length();if(len<1e-8)continue;const alpha=(c.type===0?.000018:.0008)/(h*h),dl=(-(len-c.rest)-alpha*c.lambda)/(2+alpha);c.lambda+=dl;d.multiplyScalar(dl/len);if(!a.pin)a.p.sub(d);if(!b.pin)b.p.add(d)}
+   // Ellipsoid collision against the torso and hips. Push cloth outward, with a small clearance.
+   for(const p of particles){if(p.pin)continue;for(const [cy,rx,ry,rz] of [[1.18,.39,.57,.39],[.63,.35,.3,.35]]){const x=p.p.x/rx,y=(p.p.y-cy)/ry,z=p.p.z/rz,q=x*x+y*y+z*z;if(q<1.035){const scale=1.018/Math.sqrt(Math.max(q,.001));p.p.set(x*scale*rx,cy+y*scale*ry,z*scale*rz)}}}
+  }
  }
-})();
-</script>
-</body>
-</html>
+ function frame(ms){raf=requestAnimationFrame(frame);const t=ms/1000;if(!paused){simulate(1/60,t);if(moving){const sway=Math.sin(t*1.5)*.11;torso.rotation.z=sway;hip.rotation.z=sway;arms[0].rotation.z=-.16+Math.sin(t*1.7)*.18;arms[1].rotation.z=.16-Math.sin(t*1.7)*.18}}
+  for(let i=0;i<particles.length;i++){const p=particles[i].p;positions[i*3]=p.x;positions[i*3+1]=p.y;positions[i*3+2]=p.z}geometry.attributes.position.needsUpdate=true;geometry.computeVertexNormals();renderer.render(scene,camera)}
+ build();status.className='status ok';status.textContent='Moteur démarré : solveur XPBD CPU + rendu WebGL2.';document.querySelector('#result').textContent='Simulation active : le tissu est calculé à chaque image avec contraintes de distance et collisions ellipsoïdales.';
+ document.querySelector('#pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'Reprendre':'Pause'};
+ document.querySelector('#reset').onclick=reset;
+ document.querySelector('#motion').onclick=e=>{moving=!moving;e.target.textContent='Mouvement du mannequin : '+(moving?'activé':'désactivé')};
+ document.querySelector('#wind').oninput=e=>{wind=+e.target.value;document.querySelector('#windval').textContent=wind};
+ document.querySelector('#quality').onchange=e=>{quality=+e.target.value;build();reset()};
+ const resize=()=>{const w=view.clientWidth,h=view.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)};new ResizeObserver(resize).observe(view);
+ raf=requestAnimationFrame(frame);
+}catch(e){status.className='status bad';status.textContent='Échec du démarrage : '+e.message;document.querySelector('#result').textContent='Le rendu 3D n’a pas pu démarrer sur cet appareil.'}
+</script></body></html>
