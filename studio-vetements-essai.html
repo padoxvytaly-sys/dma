@@ -1,66 +1,57 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="theme-color" content="#0b1120"><title>DMA — Test textile XPBD</title>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="theme-color" content="#0b1120"><title>DMA — Essai vêtement 3D et textile</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0b1120;color:#eef2ff;font:15px system-ui}main{max-width:900px;margin:auto;padding:16px}h1{font-size:27px;margin:6px 0}p{color:#cbd5e1;line-height:1.5}.panel{background:#152238;border:1px solid #334155;border-radius:14px;padding:14px;margin:12px 0}#view{height:min(58vh,520px);min-height:320px;border-radius:12px;overflow:hidden;background:radial-gradient(#263b5a,#080e1a);position:relative}canvas{display:block;width:100%;height:100%;touch-action:pan-y}.status{padding:10px;border-radius:9px;background:#1e293b;color:#fcd34d}.ok{color:#86efac}.bad{color:#fca5a5}button{border:0;border-radius:9px;padding:11px 14px;background:#8054e8;color:white;font-weight:700;margin:4px}button.alt{background:#334155}label{display:block;color:#cbd5e1;margin:10px 0 4px}input{width:100%;accent-color:#a78bfa}small{color:#94a3b8}
+*{box-sizing:border-box}body{margin:0;background:#0b1120;color:#eef2ff;font:15px system-ui}main{max-width:920px;margin:auto;padding:16px}h1{font-size:25px;margin:6px 0}p{color:#cbd5e1;line-height:1.5}.panel{background:#152238;border:1px solid #334155;border-radius:14px;padding:14px;margin:12px 0}#view{height:min(62vh,560px);min-height:340px;border-radius:12px;overflow:hidden;background:radial-gradient(#263b5a,#080e1a)}canvas{display:block;width:100%;height:100%;touch-action:pan-y}.status{padding:10px;border-radius:9px;background:#1e293b;color:#fcd34d}.ok{color:#86efac}.bad{color:#fca5a5}button{border:0;border-radius:9px;padding:11px 14px;background:#8054e8;color:white;font-weight:700;margin:4px}button.alt{background:#334155}label{display:block;color:#cbd5e1;margin:10px 0 4px}input{width:100%;accent-color:#a78bfa}small{color:#94a3b8}
 </style></head><body><main>
-<div style="color:#fbbf24;font-weight:800;font-size:12px;letter-spacing:.08em">DMA · PROTOTYPE ISOLÉ</div>
-<h1>Physique textile XPBD</h1>
-<p>Simulation locale sur CPU, affichage WebGL2. Le tissu est un maillage simulé par contraintes XPBD : gravité, inertie, étirement, flexion et collision avec le mannequin de démonstration. Aucun accès WebGPU requis.</p>
-<div id="status" class="status">Initialisation du moteur 3D…</div>
-<div class="panel"><div id="view"></div><div style="margin-top:10px"><button id="pause">Pause</button><button id="reset" class="alt">Recommencer</button><button id="motion" class="alt">Mouvement du mannequin : activé</button></div>
-<label for="wind">Vent : <span id="windval">0</span></label><input id="wind" type="range" min="0" max="12" value="0">
-<label for="quality">Résolution du tissu : <span id="qval">12</span></label><input id="quality" type="range" min="8" max="18" value="12">
+<div style="color:#fbbf24;font-weight:800;font-size:12px;letter-spacing:.08em">DMA · PAGE D’ESSAI ISOLÉE</div>
+<h1>Vêtement 3D sur le mannequin DMA</h1>
+<p>Cette page charge le vrai modèle GLB DMA et vérifie son squelette. La jupe est un maillage textile XPBD calculé sur CPU, attaché au bassin animé, avec gravité, inertie, vent et collision de sécurité autour du bassin. Ce test ne prétend pas encore fournir toute une bibliothèque de vêtements.</p>
+<div id="status" class="status">Chargement du mannequin DMA…</div>
+<div class="panel"><div id="view"></div><div style="margin-top:10px"><button id="pause">Pause</button><button id="reset" class="alt">Réinitialiser le tissu</button><button id="dance" class="alt">Danse : lecture</button></div>
+<label for="wind">Vent : <span id="windval">0</span></label><input id="wind" type="range" min="0" max="18" value="0">
+<label for="quality">Détail du tissu : <span id="qval">14</span></label><input id="quality" type="range" min="8" max="20" value="14">
 </div>
-<div class="panel"><b>Résultat du prototype</b><p id="result">Chargement…</p><small>Ce prototype valide le solveur textile indépendant. Il ne prétend pas encore être ajusté au mannequin DMA à 65 os : cette adaptation et les tests de portés / inversions restent à faire.</small></div>
+<div class="panel"><b>Contrôle du modèle</b><p id="result">Vérification du GLB et du squelette en cours…</p><small>La compatibilité de ce prototype avec le rendu WebGL de ton téléphone doit encore être confirmée sur ton appareil. Le solveur textile ne remplace pas le travail de patronage, de fitting et de skinning nécessaire pour des T-shirts, pantalons ou vestes réalistes.</small></div>
 </main>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
-const status=document.querySelector('#status'),view=document.querySelector('#view');
-let renderer,scene,camera,cloth,paused=false,moving=true,wind=0,raf=0,quality=12;
-try{
- renderer=new THREE.WebGLRenderer({antialias:false,alpha:true,powerPreference:'low-power'});
- renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.setSize(view.clientWidth,view.clientHeight);view.appendChild(renderer.domElement);
- scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(36,view.clientWidth/view.clientHeight,.1,30);camera.position.set(0,1.35,4.8);camera.lookAt(0,1.05,0);
- scene.add(new THREE.HemisphereLight(0xdceaff,0x263044,2));const light=new THREE.DirectionalLight(0xffffff,2.1);light.position.set(2,4,3);scene.add(light);
- const floor=new THREE.Mesh(new THREE.CircleGeometry(2.4,48),new THREE.MeshStandardMaterial({color:0x17243a,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.03;scene.add(floor);
- const mat=new THREE.MeshStandardMaterial({color:0x8c55e8,roughness:.82,side:THREE.DoubleSide});
- const bodyMat=new THREE.MeshStandardMaterial({color:0xb8c5d8,roughness:.8});
- const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.78,6,12),bodyMat);torso.position.y=1.18;scene.add(torso);
- const neck=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,.18,12),bodyMat);neck.position.y=1.72;scene.add(neck);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.2,16,12),bodyMat);head.position.y=1.98;scene.add(head);
- const hip=new THREE.Mesh(new THREE.CapsuleGeometry(.31,.28,4,12),bodyMat);hip.position.y=.63;scene.add(hip);
- const arms=[];for(const s of [-1,1]){const a=new THREE.Mesh(new THREE.CapsuleGeometry(.095,.58,4,8),bodyMat);a.position.set(s*.48,1.2,0);a.rotation.z=s*.16;scene.add(a);arms.push(a)}
- let particles=[],constraints=[],rest=[],positions,geometry,mesh,indices=[],normals;
- const idx=(u,v)=>v*(quality+1)+u;
- function addConstraint(a,b,dist,type){constraints.push({a,b,rest:dist,lambda:0,type})}
- function build(){
-  if(mesh){scene.remove(mesh);geometry.dispose()}
-  particles=[];constraints=[];indices=[];const rows=quality,cols=quality*2;
-  for(let y=0;y<=rows;y++){const t=y/rows;for(let x=0;x<=cols;x++){const ang=x/cols*Math.PI*2;const r=.39+.07*t;particles.push({p:new THREE.Vector3(Math.sin(ang)*r,1.62-t*.93,Math.cos(ang)*r),old:new THREE.Vector3(Math.sin(ang)*r,1.62-t*.93,Math.cos(ang)*r),pin:y===0})}}
-  for(let y=0;y<=rows;y++)for(let x=0;x<=cols;x++){const a=idx(x,y);if(x<cols)addConstraint(a,idx(x+1,y),particles[a].p.distanceTo(particles[idx(x+1,y)].p),0);if(y<rows)addConstraint(a,idx(x,y+1),particles[a].p.distanceTo(particles[idx(x,y+1)].p),0);if(x<cols&&y<rows){addConstraint(a,idx(x+1,y+1),particles[a].p.distanceTo(particles[idx(x+1,y+1)].p),1);addConstraint(idx(x+1,y),idx(x,y+1),particles[idx(x+1,y)].p.distanceTo(particles[idx(x,y+1)].p),1)}}
-  positions=new Float32Array(particles.length*3);for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const a=idx(x,y),b=idx(x+1,y),c=idx(x,y+1),d=idx(x+1,y+1);indices.push(a,c,b,b,c,d)}
-  geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));geometry.setIndex(indices);mesh=new THREE.Mesh(geometry,mat);scene.add(mesh);document.querySelector('#qval').textContent=rows;
- }
- function reset(){for(const p of particles){p.old.copy(p.p)}}
- function simulate(dt,time){
-  const sub=1/60,gravity=-9.81,steps=2,h=sub/steps;
-  for(let k=0;k<steps;k++){
-   for(let i=0;i<particles.length;i++){const p=particles[i];if(p.pin)continue;const vx=(p.p.x-p.old.x)*.992,vy=(p.p.y-p.old.y)*.992,vz=(p.p.z-p.old.z)*.992;p.old.copy(p.p);p.p.x+=vx+Math.sin(time*1.7+p.p.y*2)*wind*.0008;p.p.y+=vy+gravity*h*h;p.p.z+=vz+wind*.0007}
-   for(let it=0;it<5;it++)for(const c of constraints){const a=particles[c.a],b=particles[c.b],d=new THREE.Vector3().subVectors(b.p,a.p),len=d.length();if(len<1e-8)continue;const alpha=(c.type===0?.000018:.0008)/(h*h),dl=(-(len-c.rest)-alpha*c.lambda)/(2+alpha);c.lambda+=dl;d.multiplyScalar(dl/len);if(!a.pin)a.p.sub(d);if(!b.pin)b.p.add(d)}
-   // Ellipsoid collision against the torso and hips. Push cloth outward, with a small clearance.
-   for(const p of particles){if(p.pin)continue;for(const [cy,rx,ry,rz] of [[1.18,.39,.57,.39],[.63,.35,.3,.35]]){const x=p.p.x/rx,y=(p.p.y-cy)/ry,z=p.p.z/rz,q=x*x+y*y+z*z;if(q<1.035){const scale=1.018/Math.sqrt(Math.max(q,.001));p.p.set(x*scale*rx,cy+y*scale*ry,z*scale*rz)}}}
-  }
- }
- function frame(ms){raf=requestAnimationFrame(frame);const t=ms/1000;if(!paused){simulate(1/60,t);if(moving){const sway=Math.sin(t*1.5)*.11;torso.rotation.z=sway;hip.rotation.z=sway;arms[0].rotation.z=-.16+Math.sin(t*1.7)*.18;arms[1].rotation.z=.16-Math.sin(t*1.7)*.18}}
-  for(let i=0;i<particles.length;i++){const p=particles[i].p;positions[i*3]=p.x;positions[i*3+1]=p.y;positions[i*3+2]=p.z}geometry.attributes.position.needsUpdate=true;geometry.computeVertexNormals();renderer.render(scene,camera)}
- build();status.className='status ok';status.textContent='Moteur démarré : solveur XPBD CPU + rendu WebGL2.';document.querySelector('#result').textContent='Simulation active : le tissu est calculé à chaque image avec contraintes de distance et collisions ellipsoïdales.';
- document.querySelector('#pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'Reprendre':'Pause'};
- document.querySelector('#reset').onclick=reset;
- document.querySelector('#motion').onclick=e=>{moving=!moving;e.target.textContent='Mouvement du mannequin : '+(moving?'activé':'désactivé')};
- document.querySelector('#wind').oninput=e=>{wind=+e.target.value;document.querySelector('#windval').textContent=wind};
- document.querySelector('#quality').onchange=e=>{quality=+e.target.value;build();reset()};
- const resize=()=>{const w=view.clientWidth,h=view.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)};new ResizeObserver(resize).observe(view);
- raf=requestAnimationFrame(frame);
-}catch(e){status.className='status bad';status.textContent='Échec du démarrage : '+e.message;document.querySelector('#result').textContent='Le rendu 3D n’a pas pu démarrer sur cet appareil.'}
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const MODEL='https://dma-model-proxy.padoxvytaly.workers.dev/woman-average.glb';
+const DANCE='https://dma-model-proxy.padoxvytaly.workers.dev/dance.glb';
+const $=id=>document.getElementById(id),status=$('status'),view=$('view');
+let renderer,scene,camera,model,mixer,action,hip,clothMesh,geometry,positions,particles=[],constraints=[],quality=14,wind=0,paused=false,dancing=true,last=0,raf=0;
+const v=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+function addConstraint(a,b,rest,stiff){constraints.push({a,b,rest,stiff,lambda:0})}
+function disposeCloth(){if(clothMesh){scene.remove(clothMesh);geometry.dispose();clothMesh.material.dispose();clothMesh=null}}
+function hipPoint(x,y,z){return v(x,y,z).applyMatrix4(hip.matrixWorld)}
+function buildCloth(){
+ disposeCloth();particles=[];constraints=[];const rows=quality,cols=quality*2;
+ hip.updateWorldMatrix(true,false);
+ const center=hip.getWorldPosition(v());
+ const worldQ=hip.getWorldQuaternion(new THREE.Quaternion());
+ const radial=(a,r)=>v(Math.cos(a)*r,0,Math.sin(a)*r).applyQuaternion(worldQ);
+ for(let j=0;j<=rows;j++){const t=j/rows;for(let i=0;i<=cols;i++){const a=i/cols*Math.PI*2,r=.19+.12*t,p=center.clone().add(radial(a,r)).add(v(0,-.055-t*.47,0));particles.push({p,old:p.clone(),pin:j===0,angle:a,t})}}
+ const idx=(i,j)=>j*(cols+1)+i;
+ for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){const a=idx(i,j);if(i<cols)addConstraint(a,idx(i+1,j),particles[a].p.distanceTo(particles[idx(i+1,j)].p),.95);if(j<rows)addConstraint(a,idx(i,j+1),particles[a].p.distanceTo(particles[idx(i,j+1)].p),.9);if(i<cols&&j<rows){addConstraint(a,idx(i+1,j+1),particles[a].p.distanceTo(particles[idx(i+1,j+1)].p),.28);addConstraint(idx(i+1,j),idx(i,j+1),particles[idx(i+1,j)].p.distanceTo(particles[idx(i,j+1)].p),.28)}}
+ const ids=[];for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const a=idx(i,j),b=idx(i+1,j),c=idx(i,j+1),d=idx(i+1,j+1);ids.push(a,c,b,b,c,d)}
+ positions=new Float32Array(particles.length*3);geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));geometry.setIndex(ids);
+ const material=new THREE.MeshStandardMaterial({color:0x9b6bd5,roughness:.82,side:THREE.DoubleSide});
+ clothMesh=new THREE.Mesh(geometry,material);clothMesh.frustumCulled=false;scene.add(clothMesh);$('qval').textContent=quality;
+}
+function pinTop(){hip.updateWorldMatrix(true,false);const center=hip.getWorldPosition(v()),q=hip.getWorldQuaternion(new THREE.Quaternion());for(const p of particles){if(!p.pin)continue;const r=.19;const offset=v(Math.cos(p.angle)*r,0,Math.sin(p.angle)*r).applyQuaternion(q);p.p.copy(center).add(offset).add(v(0,-.055,0));p.old.copy(p.p)}}
+function collide(p){hip.updateWorldMatrix(true,false);const c=hip.getWorldPosition(v()),q=hip.getWorldQuaternion(new THREE.Quaternion()),inv=q.clone().invert(),local=p.clone().sub(c).applyQuaternion(inv);const rx=.205,ry=.19,rz=.17;const d=(local.x/rx)**2+(local.y/ry)**2+(local.z/rz)**2;if(d<1.04){const s=1.025/Math.sqrt(Math.max(d,.001));local.set(local.x*s,local.y*s,local.z*s);p.copy(local.applyQuaternion(q).add(c))}}
+function simulate(dt,time){const h=Math.min(.022,Math.max(.008,dt));pinTop();for(const p of particles){if(p.pin)continue;const vel=p.p.clone().sub(p.old).multiplyScalar(.986);p.old.copy(p.p);p.p.add(vel);p.p.y-=9.81*h*h;p.p.x+=Math.sin(time*2+p.t*5+p.angle)*wind*.000018;p.p.z+=wind*.000012}
+ for(let k=0;k<5;k++)for(const c of constraints){const a=particles[c.a],b=particles[c.b],delta=b.p.clone().sub(a.p),len=delta.length();if(len<1e-7)continue;const correction=delta.multiplyScalar((len-c.rest)/len*c.stiff*.5);if(!a.pin)a.p.add(correction);if(!b.pin)b.p.sub(correction)}
+ for(const p of particles)if(!p.pin)collide(p)}
+function frame(ms){raf=requestAnimationFrame(frame);const time=ms/1000,dt=last?Math.min(.04,(ms-last)/1000):1/60;last=ms;if(!paused){if(mixer&&dancing)mixer.update(dt);simulate(dt,time)}for(let i=0;i<particles.length;i++){const p=particles[i].p;positions[i*3]=p.x;positions[i*3+1]=p.y;positions[i*3+2]=p.z}geometry.attributes.position.needsUpdate=true;geometry.computeVertexNormals();renderer.render(scene,camera)}
+async function start(){renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.setSize(view.clientWidth,view.clientHeight);view.appendChild(renderer.domElement);scene=new THREE.Scene();scene.background=new THREE.Color(0x101a2b);camera=new THREE.PerspectiveCamera(35,view.clientWidth/view.clientHeight,.1,100);camera.position.set(0,1.1,3.8);scene.add(new THREE.HemisphereLight(0xffffff,0x405070,2));const light=new THREE.DirectionalLight(0xffffff,2.4);light.position.set(3,5,4);scene.add(light);
+ const loader=new GLTFLoader(),gltf=await loader.loadAsync(MODEL);model=gltf.scene;let boneCount=0,skinCount=0;model.traverse(n=>{if(n.isSkinnedMesh&&n.skeleton){skinCount++;boneCount=Math.max(boneCount,n.skeleton.bones.length)}});if(!skinCount||boneCount!==65)throw new Error('Modèle reçu invalide : '+skinCount+' maillage(s) skinné(s), '+boneCount+' os détectés au lieu de 65.');
+ model.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(model),size=box.getSize(v()),center=box.getCenter(v());model.position.sub(center);model.position.y-=box.min.y-center.y;const scale=1.85/Math.max(size.y,.01);model.scale.setScalar(scale);model.updateMatrixWorld(true);scene.add(model);hip=null;model.traverse(n=>{if(n.isBone&&/^(hips|pelvis|mixamorig:hips)$/i.test(n.name))hip=n});if(!hip)model.traverse(n=>{if(n.isBone&&!hip&&/hips|pelvis/i.test(n.name))hip=n});if(!hip)throw new Error('Os du bassin introuvable dans le modèle.');
+ const fitted=new THREE.Box3().setFromObject(model),fsize=fitted.getSize(v());camera.position.set(0,fsize.y*.53,fsize.y*2.35);camera.lookAt(0,fsize.y*.48,0);buildCloth();
+ try{const anim=await loader.loadAsync(DANCE);const clip=(anim.animations||[]).find(c=>/^Dance/i.test(c.name||''))||anim.animations?.[0];if(clip){mixer=new THREE.AnimationMixer(model);action=mixer.clipAction(clip);action.play();}}catch(e){console.warn('Clips de danse non chargés',e)}
+ status.className='status ok';status.textContent='Mannequin DMA chargé · squelette 65 os vérifié · simulation textile CPU active.';$('result').textContent='Modèle réel chargé ('+skinCount+' maillage(s) articulé(s), 65 os). Le tissu simulé suit l’os du bassin et reçoit la gravité, le vent et les collisions locales.';raf=requestAnimationFrame(frame)}
+$('pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'Reprendre':'Pause'};$('reset').onclick=()=>{pinTop();for(const p of particles)p.old.copy(p.p)};$('dance').onclick=e=>{dancing=!dancing;if(action){if(dancing)action.play();else action.stop()}e.target.textContent='Danse : '+(dancing?'lecture':'arrêt')};$('wind').oninput=e=>{wind=+e.target.value;$('windval').textContent=wind};$('quality').onchange=e=>{quality=+e.target.value;if(hip)buildCloth()};
+new ResizeObserver(()=>{if(!renderer)return;const w=view.clientWidth,h=view.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}).observe(view);
+start().catch(e=>{console.error(e);status.className='status bad';status.textContent='Échec : '+e.message;$('result').textContent='Le modèle DMA ou le moteur 3D n’a pas pu être chargé. Aucun mannequin de substitution n’est affiché.'});
 </script></body></html>
