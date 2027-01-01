@@ -9,7 +9,7 @@
 <div id="status" class="status">Chargement du mannequin DMA…</div>
 <div class="panel"><div id="view"></div><div style="margin-top:10px"><button id="pause">Pause</button><button id="reset" class="alt">Réinitialiser le tissu</button><button id="dance" class="alt">Danse : lecture</button></div>
 <label for="wind">Vent : <span id="windval">0</span></label><input id="wind" type="range" min="0" max="18" value="0">
-<label for="quality">Détail du tissu : <span id="qval">14</span></label><input id="quality" type="range" min="8" max="20" value="14">
+<label for="quality">Détail du tissu : <span id="qval">24</span></label><input id="quality" type="range" min="12" max="36" step="2" value="24">
 </div>
 <div class="panel"><b>Contrôle du modèle</b><p id="result">Vérification du GLB et du squelette en cours…</p><small>La compatibilité de ce prototype avec le rendu WebGL de ton téléphone doit encore être confirmée sur ton appareil. Le solveur textile ne remplace pas le travail de patronage, de fitting et de skinning nécessaire pour des T-shirts, pantalons ou vestes réalistes.</small></div>
 </main>
@@ -20,7 +20,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const MODEL='https://dma-model-proxy.padoxvytaly.workers.dev/woman-average.glb';
 const DANCE='https://dma-model-proxy.padoxvytaly.workers.dev/dance.glb';
 const $=id=>document.getElementById(id),status=$('status'),view=$('view');
-let renderer,scene,camera,model,mixer,action,hip,clothMesh,geometry,positions,particles=[],constraints=[],quality=14,wind=0,paused=false,dancing=true,last=0,raf=0;
+let renderer,scene,camera,model,mixer,action,hip,clothMesh,geometry,positions,particles=[],constraints=[],quality=24,wind=0,paused=false,dancing=true,last=0,raf=0;
 const v=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 function addConstraint(a,b,rest,stiff){constraints.push({a,b,rest,stiff,lambda:0})}
 function disposeCloth(){if(clothMesh){scene.remove(clothMesh);geometry.dispose();clothMesh.material.dispose();clothMesh=null}}
@@ -33,10 +33,11 @@ function buildCloth(){
  const radial=(a,r)=>v(Math.cos(a)*r,0,Math.sin(a)*r).applyQuaternion(worldQ);
  for(let j=0;j<=rows;j++){const t=j/rows;for(let i=0;i<=cols;i++){const a=i/cols*Math.PI*2,r=.19+.12*t,p=center.clone().add(radial(a,r)).add(v(0,-.055-t*.47,0));particles.push({p,old:p.clone(),pin:j===0,angle:a,t})}}
  const idx=(i,j)=>j*(cols+1)+i;
- for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){const a=idx(i,j);if(i<cols)addConstraint(a,idx(i+1,j),particles[a].p.distanceTo(particles[idx(i+1,j)].p),.95);if(j<rows)addConstraint(a,idx(i,j+1),particles[a].p.distanceTo(particles[idx(i,j+1)].p),.9);if(i<cols&&j<rows){addConstraint(a,idx(i+1,j+1),particles[a].p.distanceTo(particles[idx(i+1,j+1)].p),.28);addConstraint(idx(i+1,j),idx(i,j+1),particles[idx(i+1,j)].p.distanceTo(particles[idx(i,j+1)].p),.28)}}
+ for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){const a=idx(i,j);if(i<cols)addConstraint(a,idx(i+1,j),particles[a].p.distanceTo(particles[idx(i+1,j)].p),.95);if(j<rows)addConstraint(a,idx(i,j+1),particles[a].p.distanceTo(particles[idx(i,j+1)].p),.9);if(i<cols&&j<rows){addConstraint(a,idx(i+1,j+1),particles[a].p.distanceTo(particles[idx(i+1,j+1)].p),.28);addConstraint(idx(i+1,j),idx(i,j+1),particles[idx(i+1,j)].p.distanceTo(particles[idx(i,j+1)].p),.28)}if(i+2<=cols)addConstraint(a,idx(i+2,j),particles[a].p.distanceTo(particles[idx(i+2,j)].p),.12);if(j+2<=rows)addConstraint(a,idx(i,j+2),particles[a].p.distanceTo(particles[idx(i,j+2)].p),.12)}
  const ids=[];for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const a=idx(i,j),b=idx(i+1,j),c=idx(i,j+1),d=idx(i+1,j+1);ids.push(a,c,b,b,c,d)}
- positions=new Float32Array(particles.length*3);geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));geometry.setIndex(ids);
- const material=new THREE.MeshStandardMaterial({color:0x9b6bd5,roughness:.82,side:THREE.DoubleSide});
+ positions=new Float32Array(particles.length*3);geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));const uvs=new Float32Array(particles.length*2);for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){const n=idx(i,j);uvs[n*2]=i/cols*5;uvs[n*2+1]=j/rows*9}geometry.setAttribute('uv',new THREE.BufferAttribute(uvs,2));geometry.setIndex(ids);
+ const texSize=64,texData=new Uint8Array(texSize*texSize*4);for(let y=0;y<texSize;y++)for(let x=0;x<texSize;x++){const k=(y*texSize+x)*4,thread=((x%4===0)||(y%4===0))?13:0,grain=((x*17+y*31)%7)-3,val=178+thread+grain;texData[k]=val;texData[k+1]=val;texData[k+2]=val;texData[k+3]=255}const weave=new THREE.DataTexture(texData,texSize,texSize,THREE.RGBAFormat);weave.wrapS=weave.wrapT=THREE.RepeatWrapping;weave.repeat.set(2,2);weave.magFilter=THREE.LinearFilter;weave.minFilter=THREE.LinearMipmapLinearFilter;weave.generateMipmaps=true;weave.needsUpdate=true;
+ const material=new THREE.MeshPhysicalMaterial({color:0x9b6bd5,map:weave,bumpMap:weave,bumpScale:.018,roughness:.94,metalness:0,sheen:.32,sheenRoughness:.88,side:THREE.DoubleSide});
  clothMesh=new THREE.Mesh(geometry,material);clothMesh.frustumCulled=false;scene.add(clothMesh);$('qval').textContent=quality;
 }
 function pinTop(){hip.updateWorldMatrix(true,false);const center=hip.getWorldPosition(v()),q=hip.getWorldQuaternion(new THREE.Quaternion());for(const p of particles){if(!p.pin)continue;const r=.19;const offset=v(Math.cos(p.angle)*r,0,Math.sin(p.angle)*r).applyQuaternion(q);p.p.copy(center).add(offset).add(v(0,-.055,0));p.old.copy(p.p)}}
