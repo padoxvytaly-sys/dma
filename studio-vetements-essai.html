@@ -94,25 +94,25 @@ function pinTop(){hip.updateWorldMatrix(true,false);const center=hip.getWorldPos
 function collide(p,center,q,inv,segments){_local.copy(p).sub(center).applyQuaternion(inv);const rx=.255,ry=.20,rz=.225,d=(_local.x/rx)**2+(_local.y/ry)**2+(_local.z/rz)**2;if(d<1.04){_local.multiplyScalar(1.025/Math.sqrt(Math.max(d,.001))).applyQuaternion(q).add(center);p.copy(_local)}for(const seg of segments){const ax=seg.a.x,ay=seg.a.y,az=seg.a.z,dx=seg.b.x-ax,dy=seg.b.y-ay,dz=seg.b.z-az,den=dx*dx+dy*dy+dz*dz;if(den<1e-8)continue;const t=THREE.MathUtils.clamp(((p.x-ax)*dx+(p.y-ay)*dy+(p.z-az)*dz)/den,0,1),cx=ax+dx*t,cy=ay+dy*t,cz=az+dz*t,ex=p.x-cx,ey=p.y-cy,ez=p.z-cz,dist2=ex*ex+ey*ey+ez*ez,rr=seg.r;if(dist2<rr*rr&&dist2>1e-10){const f=(rr+.025)/Math.sqrt(dist2);p.set(cx+ex*f,cy+ey*f,cz+ez*f)}else if(dist2<=1e-10){p.x=cx+rr+.025;p.y=cy;p.z=cz}}}
 
 /* Collision avec la peau : triangles du SkinnedMesh, recalculés depuis la pose courante. */
-let skinCollisionMeshes=[],skinGrid=new Map(),skinCell=.10,skinCollisionReady=false;
-const skinA=new THREE.Vector3(),skinB=new THREE.Vector3(),skinC=new THREE.Vector3(),skinClosest=new THREE.Vector3(),skinNormal=new THREE.Vector3(),skinCentroid=new THREE.Vector3(),skinWorldCenter=new THREE.Vector3();
+let skinCollisionMeshes=[],skinGrid=new Map(),skinCell=.075,skinCollisionReady=false;
+const skinA=new THREE.Vector3(),skinB=new THREE.Vector3(),skinC=new THREE.Vector3(),skinClosest=new THREE.Vector3(),skinNormal=new THREE.Vector3(),skinDelta=new THREE.Vector3(),skinTriangle=new THREE.Triangle();
 function prepareSkinCollision(){
  skinCollisionMeshes=[];
  model.updateMatrixWorld(true);
  model.traverse(mesh=>{
   if(!mesh.isSkinnedMesh||!mesh.geometry?.attributes?.position)return;
-  const g=mesh.geometry,idx=g.index,triCount=idx?idx.count/3:g.attributes.position.count/3;
+  const g=mesh.geometry,idx=g.index,triCount=Math.floor((idx?idx.count:g.attributes.position.count)/3);
   skinCollisionMeshes.push({mesh,g,idx,triCount});
  });
- skinWorldCenter.set(0,.82,0);skinCollisionReady=skinCollisionMeshes.length>0;
+ skinCollisionReady=skinCollisionMeshes.length>0;
 }
 function cellKey(x,y,z){return Math.floor(x/skinCell)+','+Math.floor(y/skinCell)+','+Math.floor(z/skinCell)}
 function addSkinTriangle(a,b,c){
- const minX=Math.floor(Math.min(a.x,b.x,c.x)/skinCell),maxX=Math.floor(Math.max(a.x,b.x,c.x)/skinCell);
- const minY=Math.floor(Math.min(a.y,b.y,c.y)/skinCell),maxY=Math.floor(Math.max(a.y,b.y,c.y)/skinCell);
- const minZ=Math.floor(Math.min(a.z,b.z,c.z)/skinCell),maxZ=Math.floor(Math.max(a.z,b.z,c.z)/skinCell);
- // Les cellules trop grandes sont ignorées pour garder un coût borné.
- if((maxX-minX+1)*(maxY-minY+1)*(maxZ-minZ+1)>64)return;
+ // Élargir légèrement les boîtes évite les trous entre cellules voisines.
+ const pad=.055;
+ const minX=Math.floor((Math.min(a.x,b.x,c.x)-pad)/skinCell),maxX=Math.floor((Math.max(a.x,b.x,c.x)+pad)/skinCell);
+ const minY=Math.floor((Math.min(a.y,b.y,c.y)-pad)/skinCell),maxY=Math.floor((Math.max(a.y,b.y,c.y)+pad)/skinCell);
+ const minZ=Math.floor((Math.min(a.z,b.z,c.z)-pad)/skinCell),maxZ=Math.floor((Math.max(a.z,b.z,c.z)+pad)/skinCell);
  const tri={a:a.clone(),b:b.clone(),c:c.clone()};
  for(let x=minX;x<=maxX;x++)for(let y=minY;y<=maxY;y++)for(let z=minZ;z<=maxZ;z++){
   const key=x+','+y+','+z;let list=skinGrid.get(key);if(!list){list=[];skinGrid.set(key,list)}list.push(tri);
@@ -135,24 +135,28 @@ function updateSkinCollision(){
 }
 function collideWithSkin(point){
  if(!skinCollisionReady||!skinGrid.size)return;
- const key=cellKey(point.x,point.y,point.z),parts=key.split(',').map(Number);let best=Infinity,bestPoint=null,bestNormal=null;
- for(let ox=-2;ox<=2;ox++)for(let oy=-2;oy<=2;oy++)for(let oz=-2;oz<=2;oz++){
+ const parts=cellKey(point.x,point.y,point.z).split(',').map(Number);
+ let best=Infinity,bestPoint=null,bestNormal=null;
+ const visited=new Set();
+ // 3 cellules dans chaque direction : couvre la marge de collision sans dépendre d'une cellule unique.
+ for(let ox=-3;ox<=3;ox++)for(let oy=-3;oy<=3;oy++)for(let oz=-3;oz<=3;oz++){
   const list=skinGrid.get((parts[0]+ox)+','+(parts[1]+oy)+','+(parts[2]+oz));if(!list)continue;
   for(const tri of list){
+   if(visited.has(tri))continue;visited.add(tri);
    skinA.copy(tri.a);skinB.copy(tri.b);skinC.copy(tri.c);
-   skinClosest.copy(point);THREE.Triangle.getBarycoord(skinClosest,skinA,skinB,skinC,new THREE.Vector3());
-   const triangle=new THREE.Triangle(skinA,skinB,skinC);triangle.closestPointToPoint(point,skinClosest);
-   const d2=point.distanceToSquared(skinClosest);if(d2>best||d2>0.0625)continue;
-   skinNormal.subVectors(skinB,skinA).cross(new THREE.Vector3().subVectors(skinC,skinA)).normalize();
-   skinCentroid.copy(skinA).add(skinB).add(skinC).multiplyScalar(1/3);
-   if(skinNormal.dot(skinCentroid.clone().sub(skinWorldCenter))<0)skinNormal.negate();
-   const signed=skinNormal.dot(new THREE.Vector3().subVectors(point,skinClosest));
-   if(signed<.032){best=d2;bestPoint=skinClosest.clone();bestNormal=skinNormal.clone()}
+   skinTriangle.set(skinA,skinB,skinC);skinTriangle.closestPointToPoint(point,skinClosest);
+   const d2=point.distanceToSquared(skinClosest);if(d2>best||d2>.09)continue;
+   // Le winding du maillage glTF donne la normale extérieure de la peau.
+   skinNormal.subVectors(skinB,skinA).cross(skinDelta.subVectors(skinC,skinA));
+   if(skinNormal.lengthSq()<1e-12)continue;skinNormal.normalize();
+   const signed=skinNormal.dot(skinDelta.subVectors(point,skinClosest));
+   // Seule la face extérieure est une position autorisée pour le tissu.
+   if(signed<.038){best=d2;bestPoint=skinClosest.clone();bestNormal=skinNormal.clone()}
   }
  }
  if(bestPoint&&bestNormal){
-  const signed=bestNormal.dot(new THREE.Vector3().subVectors(point,bestPoint));
-  point.addScaledVector(bestNormal,Math.max(0,.045-signed));
+  const signed=bestNormal.dot(skinDelta.subVectors(point,bestPoint));
+  point.addScaledVector(bestNormal,Math.max(0,.052-signed));
  }
 }
 
