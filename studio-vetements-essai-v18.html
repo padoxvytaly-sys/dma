@@ -109,7 +109,7 @@ function prepareSkinCollision(){
 function cellKey(x,y,z){return Math.floor(x/skinCell)+','+Math.floor(y/skinCell)+','+Math.floor(z/skinCell)}
 function addSkinTriangle(a,b,c){
  // Élargir légèrement les boîtes évite les trous entre cellules voisines.
- const pad=.085;
+ const pad=.055;
  const minX=Math.floor((Math.min(a.x,b.x,c.x)-pad)/skinCell),maxX=Math.floor((Math.max(a.x,b.x,c.x)+pad)/skinCell);
  const minY=Math.floor((Math.min(a.y,b.y,c.y)-pad)/skinCell),maxY=Math.floor((Math.max(a.y,b.y,c.y)+pad)/skinCell);
  const minZ=Math.floor((Math.min(a.z,b.z,c.z)-pad)/skinCell),maxZ=Math.floor((Math.max(a.z,b.z,c.z)+pad)/skinCell);
@@ -129,7 +129,7 @@ function updateSkinCollision(){
    skinB.fromBufferAttribute(pos,ib);mesh.applyBoneTransform(ib,skinB);skinB.applyMatrix4(mesh.matrixWorld);
    skinC.fromBufferAttribute(pos,ic);mesh.applyBoneTransform(ic,skinC);skinC.applyMatrix4(mesh.matrixWorld);
    const hipY=hip.getWorldPosition(skinDelta).y;
-   if(Math.max(skinA.y,skinB.y,skinC.y)<hipY-1.05||Math.min(skinA.y,skinB.y,skinC.y)>hipY+.78)continue;
+   if(Math.max(skinA.y,skinB.y,skinC.y)<hipY-.78||Math.min(skinA.y,skinB.y,skinC.y)>hipY+.22)continue;
    addSkinTriangle(skinA,skinB,skinC);
   }
  }
@@ -140,13 +140,13 @@ function collideWithSkin(point){
  let best=Infinity,bestPoint=null,bestNormal=null;
  const visited=new Set();
  // 3 cellules dans chaque direction : couvre la marge de collision sans dépendre d'une cellule unique.
- for(let ox=-4;ox<=4;ox++)for(let oy=-4;oy<=4;oy++)for(let oz=-4;oz<=4;oz++){
+ for(let ox=-3;ox<=3;ox++)for(let oy=-3;oy<=3;oy++)for(let oz=-3;oz<=3;oz++){
   const list=skinGrid.get((parts[0]+ox)+','+(parts[1]+oy)+','+(parts[2]+oz));if(!list)continue;
   for(const tri of list){
    if(visited.has(tri))continue;visited.add(tri);
    skinA.copy(tri.a);skinB.copy(tri.b);skinC.copy(tri.c);
    skinTriangle.set(skinA,skinB,skinC);skinTriangle.closestPointToPoint(point,skinClosest);
-   const d2=point.distanceToSquared(skinClosest);if(d2>best||d2>.16)continue;
+   const d2=point.distanceToSquared(skinClosest);if(d2>best||d2>.09)continue;
    // Orienter chaque normale vers l'extérieur du volume du mannequin ; ne jamais dépendre du winding GLB.
    skinNormal.subVectors(skinB,skinA).cross(skinDelta.subVectors(skinC,skinA));
    if(skinNormal.lengthSq()<1e-12)continue;skinNormal.normalize();
